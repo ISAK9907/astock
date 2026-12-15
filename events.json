@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-12T00:50:45.565Z",
+ "generatedAt": "2026-12-15T04:04:32.461Z",
  "bilateralAsOf": "2026-09-21",
  "events": [
   {
@@ -11,8 +11,8 @@
    "note": "中美元首通常出席 · 美国佛州",
    "src": "official",
    "source": "美财政部（Yonhap 报道）",
-   "days": 2,
-   "endDays": 3
+   "days": -1,
+   "endDays": 0
   },
   {
    "date": "2026-12-15",
@@ -20,8 +20,8 @@
    "name": "中央经济工作会议",
    "note": "按惯例：定调次年经济",
    "src": "habit",
-   "days": 3,
-   "endDays": 3
+   "days": 0,
+   "endDays": 0
   },
   {
    "date": "2026-12-21",
@@ -29,8 +29,8 @@
    "name": "LPR 报价",
    "note": "官方固定：每月 20 日（遇周末顺延）",
    "src": "habit",
-   "days": 9,
-   "endDays": 9
+   "days": 6,
+   "endDays": 6
   },
   {
    "date": "2026-12-28",
@@ -38,8 +38,8 @@
    "name": "中央政治局会议",
    "note": "按惯例：分析经济形势（4/7/10/12 月下旬）",
    "src": "habit",
-   "days": 16,
-   "endDays": 16
+   "days": 13,
+   "endDays": 13
   },
   {
    "date": "2026-12-31",
@@ -47,8 +47,8 @@
    "name": "官方制造业 PMI",
    "note": "按惯例：每月最后一天 09:30",
    "src": "habit",
-   "days": 19,
-   "endDays": 19
+   "days": 16,
+   "endDays": 16
   },
   {
    "date": "2027-01-20",
@@ -57,8 +57,8 @@
    "name": "世界经济论坛年会（达沃斯）",
    "note": "每年 1 月于瑞士 · 达沃斯 · 官方尚未公布具体日期，按惯例月份推算",
    "src": "habit",
-   "days": 39,
-   "endDays": 39
+   "days": 36,
+   "endDays": 36
   },
   {
    "date": "2027-01-27",
@@ -67,8 +67,8 @@
    "name": "FOMC 议息会议",
    "note": "无点阵图",
    "src": "official",
-   "days": 46,
-   "endDays": 46
+   "days": 43,
+   "endDays": 43
   },
   {
    "date": "2027-03-05",
@@ -76,8 +76,8 @@
    "name": "全国两会",
    "note": "按惯例：政府工作报告",
    "src": "habit",
-   "days": 83,
-   "endDays": 83
+   "days": 80,
+   "endDays": 80
   },
   {
    "date": "2027-03-17",
@@ -86,8 +86,8 @@
    "name": "FOMC 议息会议",
    "note": "含经济预测 + 点阵图",
    "src": "official",
-   "days": 95,
-   "endDays": 95
+   "days": 92,
+   "endDays": 92
   },
   {
    "date": "2027-03-27",
@@ -96,8 +96,8 @@
    "name": "博鳌亚洲论坛年会",
    "note": "每年 3–4 月于海南 · 海南博鳌 · 官方尚未公布具体日期，按惯例月份推算",
    "src": "habit",
-   "days": 105,
-   "endDays": 105
+   "days": 102,
+   "endDays": 102
   },
   {
    "date": "2027-04-28",
@@ -106,8 +106,8 @@
    "name": "FOMC 议息会议",
    "note": "无点阵图",
    "src": "official",
-   "days": 137,
-   "endDays": 137
+   "days": 134,
+   "endDays": 134
   },
   {
    "date": "2027-06-09",
@@ -116,8 +116,8 @@
    "name": "FOMC 议息会议",
    "note": "含经济预测 + 点阵图",
    "src": "official",
-   "days": 179,
-   "endDays": 179
+   "days": 176,
+   "endDays": 176
   },
   {
    "date": "2027-07-28",
@@ -126,8 +126,8 @@
    "name": "FOMC 议息会议",
    "note": "无点阵图",
    "src": "official",
-   "days": 228,
-   "endDays": 228
+   "days": 225,
+   "endDays": 225
   },
   {
    "date": "2027-09-15",
@@ -136,8 +136,8 @@
    "name": "FOMC 议息会议",
    "note": "含经济预测 + 点阵图",
    "src": "official",
-   "days": 277,
-   "endDays": 277
+   "days": 274,
+   "endDays": 274
   },
   {
    "date": "2027-09-22",
@@ -146,8 +146,8 @@
    "name": "联合国大会一般性辩论",
    "note": "每年 9 月于纽约；中美元首可能场边会晤 · 纽约 · 官方尚未公布具体日期，按惯例月份推算",
    "src": "habit",
-   "days": 284,
-   "endDays": 284
+   "days": 281,
+   "endDays": 281
   },
   {
    "date": "2027-10-27",
@@ -156,8 +156,8 @@
    "name": "FOMC 议息会议",
    "note": "无点阵图",
    "src": "official",
-   "days": 319,
-   "endDays": 319
+   "days": 316,
+   "endDays": 316
   }
  ]
 }
