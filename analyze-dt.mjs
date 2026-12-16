@@ -51,7 +51,10 @@ for (const d of allDates) {
 //    也就是小盘和大盘都没有明显主导时才触发。它的真实含义是「没有显著结构」，
 //    却起了一个听起来像踩踏的名字。实测 2026-10-12 只有 19 家跌停（score 0.32，很平常的一天），
 //    兜底命中 → 推送里写成「恐慌情绪 58.7/100 · 全面抛售」，两句都不对。
-const type = v.dt < 10 ? null : sSmall >= 0.65 ? '小盘主导' : sBig >= 0.5 ? '大盘主导' : '无明显结构';
+/* 市值分层未知（补数据时只有家数，如 pushlog/dt-touch 补的日子）→ 不贴结构标签，
+   否则 big/small 全 0 会被误判成「无明显结构」 */
+  const splitKnown = (v.big || 0) + (v.mid || 0) + (v.small || 0) > 0;
+  const type = (!splitKnown || v.dt < 10) ? null : sSmall >= 0.65 ? '小盘主导' : sBig >= 0.5 ? '大盘主导' : '无明显结构';
   const fwd = (n) => (i + n < sh.length ? (sh[i + n].c / sh[i].c - 1) * 100 : null);
   rows.push({
     d, dt: v.dt, cap: +cap.toFixed(2), mem: v.mem, big: v.big,

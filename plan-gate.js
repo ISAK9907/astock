@@ -1,4 +1,4 @@
-// 持仓闸门（客户端）：把用户定的规则变成"点加仓时能不能通过"的判定 + 渲染
+﻿// 持仓闸门（客户端）：把用户定的规则变成"点加仓时能不能通过"的判定 + 渲染
 //
 // 数据来源三个，都是**客户端**的（持仓和交易记录只在手机上，不能上行）：
 //   window.GATE        ← stock-gate.json（服务端算好的企稳等级），build-plan.mjs 内联
@@ -18,11 +18,65 @@
   const HKEY = 'astock.holdings.v1', AKEY = 'astock.acct.v1', LKEY = 'astock.exlog.v1';
   const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(d)); } catch { return d; } };
 
+  /**
+   * 持仓（股数 / 成本 / 赛道）是本机的，但**现价 / 市值 / 盈亏必须用最新收盘**。
+   * 用户 2026-10-23 报「持仓计划台的个股信息没更新」——根因就在这里：
+   * 存储里存的是**同步那天**的价格，而每天更新的是闸门数据（window.GATE.stocks），
+   * 两边从不对齐，于是 ④ 我的持仓停在旧价、⑤ 个股闸门却是新价，同一页给出两个世界。
+   * 这里只覆盖价格类字段（price / value / pnl / priceDate），**绝不动 qty / cost / sector**，
+   * 免得把用户手工改过的持仓改坏。
+   */
+  function liveHoldings(raw) {
+    const rows = raw || rd(HKEY, []);
+    const GG = (window.GATE && window.GATE.stocks) || {};
+    const byName = {};
+    for (const s of Object.values(GG)) if (s && s.name) byName[s.name] = s;
+    if (!Object.keys(byName).length) return rows;
+    return rows.map((r) => {
+      const s = byName[r.name];
+      if (!s || !(s.last > 0) || !(r.qty > 0)) return r;
+      const price = s.last;
+      const value = price * r.qty;
+      const cost = (r.cost ?? 0) * r.qty;
+      return Object.assign({}, r, {
+        price,
+        value,
+        pnl: cost ? value - cost : r.pnl,
+        priceDate: s.lastDate || null,
+      });
+    });
+  }
+  window.GATE_LIVE_HOLDINGS = liveHoldings;
+
+  /**
+   * 账户总资产也得跟着现价走。恒等式：总资产 = 现金 + 市值；现金不随价格变，所以
+   *   新总资产 = 旧总资产 + (最新市值 − 同步时市值)
+   * 不修这个的话，闸门算出来的「占账户 X%」「可投空间」「每档金额」全部用的是旧分母。
+   */
+  function liveAcct(holdings) {
+    const a = rd(AKEY, null);
+    if (!a || !a.assets) return a;
+    const mv1 = (holdings || []).reduce((s, h) => s + (h.value ?? (h.price ?? 0) * (h.qty ?? 0)), 0);
+    const mv0 = a.marketValue ?? mv1;
+    const assets = Math.max(0, a.assets + (mv1 - mv0));
+    return Object.assign({}, a, {
+      assets,
+      marketValue: mv1,
+      posPct: assets ? (mv1 / assets) * 100 : a.posPct,
+    });
+  }
+
   // 赛道归类：用来判「同一赛道 ≤ 40%」这条硬约束。名字必须与持仓里的 name 完全一致。
-  // 2026-10-16 新增 科创200ETF；华特气体/中船特气 已清仓，但条目保留 —— 万一再买回来，
+  // 2026-11-02 清仓 中矿资源 / 科创200ETF，新买 寒武纪（AI芯片）、中证2000ETF、科创50ETF。
+// 已清仓的条目保留 —— 万一再买回来，赛道不用重新填。
   // 缺条目会让赛道硬约束**静默跳过**（checkAdd 里 `if (sec && ...)`），比多一条危险得多。
-  const SECTOR = { 华特气体: '电子特气', 中船特气: '电子特气', 融捷股份: '锂资源', 中矿资源: '锂资源', 比亚迪: '新能源汽车', 科创200ETF: '科创板宽基', 港股互联: '港股互联' };
-  const capOf = (name) => (R.maxSingle[name] ?? R.maxSingle.default);
+  const SECTOR = { 寒武纪: 'AI芯片', 中韩半导体ETF: '半导体ETF',  比亚迪: '新能源汽车', 中证2000ETF: '中证2000宽基', 科创50ETF: '科创板宽基', 融捷股份: '锂资源', 港股互联: '港股互联', 中矿资源: '锂资源', 科创200ETF: '科创板宽基', 华特气体: '电子特气', 中船特气: '电子特气' };
+  // 单只上限：maxSingleUntil 里登记过的（如寒武纪 35% 的 60 天豁免）到期自动失效
+  const capOf = (name) => {
+    const until = R.maxSingleUntil && R.maxSingleUntil[name];
+    const expired = until && Date.now() > Date.parse(until + 'T00:00:00+08:00');
+    return expired ? R.maxSingle.default : (R.maxSingle[name] ?? R.maxSingle.default);
+  };
 
   /** 总资产：优先用账户总览，否则用持仓市值兜底 */
   function assets(holdings, acct) {
@@ -62,7 +116,7 @@
     // ---- 企稳：无企稳直接不许加 ----
     const soft = [];
     if (!g) blocked.push('没有该标的的闸门数据（stocks.json 里没有）');
-    else if (g.level === '无') blocked.push(`企稳「无」—— 仍在创新低或站不上 MA20（已 ${g.streakNoLow} 天不创 20 日新低，需 ${R.stability.弱.minNoLow} 天）`);
+    else if (g.level === '微') blocked.push(`企稳「微」—— 仍在创新低或站不上 MA20（已 ${g.streakNoLow} 天不创 20 日新低，需 ${R.stability.弱.minNoLow} 天）`);
     else {
       // 只有企稳等级成立时才谈时空（互相换算：等级决定要求）
       const lastAdd = log.filter((r) => r.action === 'add' && r.target === name).slice(-1)[0];
@@ -79,7 +133,10 @@
     // ---- 价格确认：视频《不破不立》「止跌五件事」的最后一步（且要放量），用户定为放行的必要条件 ----
     // 前三条（绿柱变短／底背离／金叉柱翻红）只是黄灯，不拦；只有"收盘站回前一个反弹高点"才放行。
     const fs = fiveSteps(name);
-    if (fs && !fs.steps[4].ok) blocked.push('价格未确认：' + fs.steps[4].value);
+    // ⚠️ 2026-11-03：原来把整句 steps[4].value 塞进标签，被 shortReason 截到 10 个字符，
+    //    正好截在数字中间，又紧跟行尾的价格，于是渲染成「价格未确认：收盘 7767.93」。
+    //    标签只放短语，具体数值留给卡片里的「止跌五件事」。
+    if (fs && !fs.steps[4].ok) blocked.push('价格未确认（止跌第⑤项没放量站回前高）');
 
     const ok = blocked.length === 0 && soft.length === 0;
     const steps = fiveSteps(name);
@@ -88,7 +145,7 @@
 
   /** 把一条拒绝理由压成一个短标签（人眼扫的是颜色+短语，不是整句） */
   function shortReason(s) {
-    if (/企稳「无」/.test(s)) return '仍在创新低';
+    if (/企稳「微」/.test(s)) return '仍在创新低';
     if (/现金底线/.test(s)) return '现金不够';
     if (/总仓位/.test(s)) return '总仓位满';
     if (/单只上限/.test(s)) return '单只满';
@@ -96,14 +153,15 @@
     if (/档已用完/.test(s)) return '4档用完';
     if (/距上次加仓只有/.test(s)) return '时间不够';
     if (/距上次加仓价/.test(s)) return '空间不够';
+    if (/价格未确认/.test(s)) return '价格没确认';
     return s.slice(0, 10);
   }
 
   function render() {
     const box = $('pGate');
     if (!box) return;
-    const holdings = rd(HKEY, []);
-    const acct = rd(AKEY, null);
+    const holdings = liveHoldings();
+    const acct = liveAcct(holdings);
     const log = rd(LKEY, []);
     const A = assets(holdings, acct);
     const mvNow = acct?.marketValue ?? holdings.reduce((s, h) => s + (h.value ?? 0), 0);
@@ -116,6 +174,11 @@
     const tranche = Math.round(room / R.tranches);
     const used = log.filter((r) => r.action === 'add').length;
 
+    // 持仓里出现了闸门数据里没有的标的 —— 大概率已清仓。它还在占分母，
+    // 会把仓位占比、赛道集中度、「可投空间」全部算错（用户 2026-10-20 卖掉华特/中船后就是这样）。
+    const gateNames = new Set(Object.values(G.stocks).map((s) => s.name));
+    const unknown = holdings.filter((h) => h.name && !gateNames.has(h.name)).map((h) => h.name);
+
     let head =
       `<div class="hintbox" style="margin-bottom:9px;line-height:1.8;font-size:12px">` +
       `<b>加仓闸门</b>（你定的规则，工具只执行）：总仓位 ≤ ${(R.maxTotalPos * 100).toFixed(0)}% · <b>现金底线 ≥ ${R.minCash != null ? (R.minCash * 100).toFixed(0) + '%' : '—'}</b> · 单只 比亚迪 ${(R.maxSingle.比亚迪 * 100).toFixed(0)}%/其余 ${(R.maxSingle.default * 100).toFixed(0)}% · 赛道 ≤ ${(R.maxSector * 100).toFixed(0)}% · 账户级 ${R.tranches} 档 · 止损只对新买入逐笔 −${(R.stopLoss * 100).toFixed(0)}%<br>` +
@@ -125,6 +188,13 @@
       `</div>`;
 
     if (!holdings.length) { box.innerHTML = head; return; }
+
+    const staleHtml = unknown.length
+      ? `<div class="hintbox" style="border-color:#e0803a;margin-bottom:9px;font-size:12px;line-height:1.8">` +
+        `<b>⚠️ 有 ${unknown.length} 只不在本次闸门数据里：${unknown.map(esc).join('、')}</b> —— 如果你已经清仓，` +
+        `它们还占着分母，会把仓位占比、赛道集中度和「可投空间」全算低。` +
+        `<button id="gateDropStale" type="button" style="margin-left:6px;font:inherit;font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid #e0803a;background:transparent;color:#e0803a;cursor:pointer">移除这几只</button></div>`
+      : '';
 
     // 状态灯一行一只：颜色就是结论，短语就是原因。细节折叠，不占视线。
     const rows = Object.values(G.stocks).map((g) => {
@@ -138,17 +208,56 @@
         `<span class="gname">${esc(g.name)}</span>` +
         `<span class="gbig" style="color:${ok ? '#2f9e6b' : '#e0803a'}">${ok ? '可加' : '不可加'}</span>` +
         `<span class="gtags">${tags}</span>` +
+        (ok
+          ? `<button class="grec" data-n="${esc(g.name)}" data-p="${g.last}" data-amt="${tranche}" type="button" ` +
+            `style="flex:0 0 auto;font:inherit;font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid #2f9e6b;background:transparent;color:#2f9e6b;cursor:pointer">记一笔</button>`
+          : '') +
         `<span class="gnum">${g.last}</span>` +
         `</div>`
       );
     });
 
-    box.innerHTML = head + rows.join('') +
-      `<div class="dim" style="font-size:11px;line-height:1.8;margin-top:-2px">` +
+    box.innerHTML = head + staleHtml + rows.join('') +
+      `<details class="fold" style="margin-top:8px"><summary>为什么这么判 —— 企稳、层级换算、「记一笔」▸</summary>` +
+      `<div class="dim" style="font-size:11px;line-height:1.8;margin:0 0 2px">` +
       `「企稳」只回答一个问题：<b>能不能在自由落体里补仓</b>。它不预测涨跌 —— ` +
-      `我拿 MA60 分档验过（华特是均值回归、融捷/中矿是动量，方向相反），均线当不了预测。<br>` +
+      `我拿 MA60 分档在这几只上验过：<b>同一套规则给出相反的答案</b>（锂两只走动量、比亚迪偏均值回归），均线当不了预测。<br>` +
       `层级换算是「有机结合」的落地方式：企稳强 → 短时间小价差也能加；企稳弱 → 必须拉得更开。` +
-      `<b>但仓位硬约束不参与交换</b>。</div>`;
+      `<b>但仓位硬约束不参与交换</b>。<br>` +
+      `<b>「记一笔」什么时候点</b>：真正成交之后点一下，它只做两件事 —— 把「已用 N/${R.tranches} 档」加一，` +
+      `并记下上次加仓的日期与价格（「时间不够」「空间不够」两条软条件靠它算）。` +
+      `<b>不点，档数就永远是 0，那两条约束会静默失效。</b></div></details>`;
+
+    box.querySelectorAll('.grec').forEach((b) => {
+      b.addEventListener('click', () => {
+        const name = b.dataset.n;
+        const price = Number(b.dataset.p) || null;
+        const amt = Number(b.dataset.amt) || 0;
+        const qty = price && amt ? Math.max(100, Math.floor(amt / price / 100) * 100) : null;
+        const rows2 = rd('astock.exlog.v1', []);
+        rows2.push({
+          at: new Date().toISOString(),
+          target: name,
+          action: 'add',
+          price,
+          qty,
+          note: '闸门放行 · 一键记录',
+          judged: true,
+          why: '闸门可加',
+        });
+        localStorage.setItem('astock.exlog.v1', JSON.stringify(rows2));
+        render();
+      });
+    });
+
+    const dropStale = box.querySelector('#gateDropStale');
+    if (dropStale) {
+      dropStale.addEventListener('click', () => {
+        const kept = rd(HKEY, []).filter((h) => gateNames.has(h.name));
+        localStorage.setItem(HKEY, JSON.stringify(kept));
+        document.dispatchEvent(new CustomEvent('astock:changed'));
+      });
+    }
   }
 
   /**
@@ -160,8 +269,8 @@
   function renderVerdict() {
     const box = $('pAction');
     if (!box) return;
-    const holdings = rd(HKEY, []);
-    const acct = rd(AKEY, null);
+    const holdings = liveHoldings();
+    const acct = liveAcct(holdings);
     const log = rd(LKEY, []);
     if (!holdings.length) {
       box.innerHTML = '<div class="perm" style="border-color:#5b8def"><div class="permk">明天做什么</div>' +
@@ -204,7 +313,7 @@
     const g = Object.values(G.stocks).find((s) => s.name === name);
     if (!g) return [];
     const out = [];
-    if (g.level !== '无') out.push(['站上 MA20（企稳前提）', '≥ ' + g.ma20.toFixed(2), g.last >= g.ma20]);
+    if (g.level !== '微') out.push(['站上 MA20（企稳前提）', '≥ ' + g.ma20.toFixed(2), g.last >= g.ma20]);
     else out.push(['站上 MA20（企稳前提）', '≥ ' + g.ma20.toFixed(2) + '（现 ' + g.last + '）', false]);
     out.push(['连续不创 20 日新低', g.streakNoLow + ' / ' + R.stability.弱.minNoLow + ' 天', g.streakNoLow >= R.stability.弱.minNoLow]);
     const lastAdd = log.filter((r) => r.action === 'add' && r.target === name).slice(-1)[0];
@@ -214,6 +323,152 @@
     } else {
       out.push(['距上次加仓的空间', '本机还没有加仓记录', true]);
     }
+    return out;
+  }
+
+  // ==================== 明日价位：加仓价 / 做T 网格 ====================
+  // ⚠️ 这里**一条预测都没有**。两条线完全由用户已经定下的规则反算出来：
+  //
+  //   加仓价 —— 价格侧条件是「与」关系，交集：
+  //     ① 收盘 ≥ MA20（企稳的地基；站不上去，连"可以考虑"都谈不上）
+  //     ② 若有过加仓记录：收盘 ≤ 上次加仓价 × (1 − 空间要求%)
+  //     两条打架（MA20 高于空间价）时**无解**，如实说"无解"，不硬凑一个数。
+  //   做T（卖点 / 买回点）—— 用户 2026-10-21 纠正过：减仓不是降仓位，是**降成本**，
+  //     高抛之后还要在低位买回来。所以给的是一对网格线（卖 +g / 买回 −g），
+  //     格宽 g 由近 20 日实测日波动定，并把「每趟扣费后降多少成本、要多少趟做到现价」全算出来。
+  //     （他早就否掉了"估值价格线"：周期股 PE 是反的。）
+  //
+  // 可达性用**实测频率**，不用正态分布假设（本项目的正态外衣已经被扒过一次）：
+  // 过去 250 个交易日里，单日涨跌幅达到这个距离出现过几天。这一步把「+16.5%」翻译成人话。
+  const REACH_N = 250;
+
+  function reachOf(closes, dist, dir) {
+    const from = Math.max(1, closes.length - REACH_N);
+    let hits = 0, best = 0;
+    for (let i = from; i < closes.length; i++) {
+      const m = closes[i] / closes[i - 1] - 1;
+      const v = dir > 0 ? m : -m;
+      if (v > best) best = v;
+      if (v >= dist - 1e-9) hits++;
+    }
+    return { hits, total: closes.length - from, best };
+  }
+
+  const pctS = (x) => (x >= 0 ? '+' : '') + (x * 100).toFixed(1) + '%';
+
+  /** 一句话可达性。方向由 dir 决定：+1 涨这么多 / −1 跌这么多 */
+  function reachLine(rc, dist, dir) {
+    if (!rc || !(dist > 0)) return '';
+    const b = (rc.best * 100).toFixed(1);
+    const word = dir > 0 ? '涨' : '跌';
+    if (rc.hits === 0) return '明天基本到不了：过去 ' + rc.total + ' 个交易日里，单日' + word + '这么远 0 次（最大 ' + b + '%）。';
+    return '有可能：过去 ' + rc.total + ' 个交易日里，单日' + word + '这么远出现过 ' + rc.hits + ' 次（最大 ' + b + '%）。';
+  }
+
+  /**
+   * @returns {{add:{off:boolean,title:string,body:string}, t:{off:boolean,title:string,body:string}}|null}
+   */
+  function tomorrowLevels(name, qty, holdings, acct, log) {
+    const g = Object.values(G.stocks).find((s) => s.name === name);
+    if (!g) return null;
+    const HS = holdings || [];
+    const S = window.STOCKS && window.STOCKS[name];
+    const closes = S && S.length > 25 ? S.map((x) => x[1]) : null;
+    const last = g.last;
+    const A = assets(HS, acct);
+    const val = (h) => h.value ?? (h.price ?? h.cost ?? 0) * (h.qty ?? 0);
+    const thisV = HS.filter((h) => h.name === name).reduce((s, h) => s + val(h), 0);
+    const LG = log || [];
+    const out = {};
+
+    // ---------- 加仓价 ----------
+    const needGap = g.needGap ?? R.stability.弱.gap;
+    const lastAdd = LG.filter((r) => r.action === 'add' && r.target === name).slice(-1)[0];
+    const spacePrice = lastAdd && lastAdd.price ? lastAdd.price * (1 - needGap / 100) : null;
+    const ma20 = g.ma20;
+    if (spacePrice != null && ma20 > spacePrice + 1e-9) {
+      out.add = {
+        off: true,
+        title: '加仓价：无解',
+        body: 'MA20 ' + ma20.toFixed(2) + ' 已经高于「距上次加仓 ≥' + needGap + '%」的空间价 ' +
+          spacePrice.toFixed(2) + '。两条价格条件互相打架 —— 要么等 MA20 下来，要么这次不加。',
+      };
+    } else {
+      const dist = ma20 / last - 1;
+      const rc = closes ? reachOf(closes, Math.abs(dist), 1) : null;
+      const tagR = dist > 0 && rc ? (rc.hits === 0 ? '·明天到不了' : '·有可能') : '';
+      const core = ma20.toFixed(2) + '（' +
+        (dist <= 0 ? '现价已在 MA20 上方 ' + pctS(-dist) : pctS(dist) + tagR) + '）';
+      // 企稳「微」的时候给的不是"可以加的价"，而是"解禁门槛"——标题必须说清楚，否则会被读成买入信号
+      const title = g.level === '微' ? '暂不可加 · 门槛 ' + core : '加仓 ≥ ' + core;
+      out.add = {
+        off: g.level === '微',
+        title,
+        body: (g.level === '微'
+          ? '企稳「微」：现在任何价格都不许加仓，站回 MA20 只是「解禁的前提」，不是买入信号。'
+          : '企稳「' + g.level + '」：站回 MA20 且不创新低，才进入可加区。') +
+          ' ' + reachLine(rc, Math.abs(dist), 1) +
+          (spacePrice != null ? ' 另外按「距上次加仓 ≥' + needGap + '%」算，价格还得 ≤ ' + spacePrice.toFixed(2) + '。' : ' 本机还没有这只的加仓记录，所以暂时不叠加空间条件。'),
+      };
+    }
+
+    // ---------- 做T：卖点 / 买回点（用户 2026-10-21 纠正）----------
+    // 原稿给的是「仓位上限反算价」（涨到多少必须减仓），用户否掉了，原话：
+    //   「减仓是为了进一步做低成本，然后在后面的时间再把它买回来，相当于做T」
+    // 所以这里不是"减仓线"，而是一对**成对出现的网格线**：
+    //   卖出 ≥ 收盘 × (1+g)　　买回 ≤ 收盘 × (1−g)
+    // 一趟赚 2g，再扣来回费用（佣金双边 + 印花税 0.05% 只在卖出 + 过户费；ETF 免印花税）。
+    // g 不拍脑袋：max(1.5%, 0.8 × 近 20 日日收益标准差)，取整到 0.5%。
+    //   g 小于日波动 → 成交频繁但利润被费用吃光；g 远大于日波动 → 一年也成交不了几次。
+    // ⚠️ 手上只有收盘价、没有盘中高低点，所以"涨≥g 的天数"是**按收盘**统计的；
+    //    实际盘中触达会更多，别把这个次数当成上限。
+    const shares = Number(qty || (HS.find((h) => h.name === name) || {}).qty) || 0;
+    const rets = [];
+    if (closes) for (let i = 1; i < closes.length; i++) rets.push(closes[i] / closes[i - 1] - 1);
+    const win = rets.slice(-20);
+    const costPx = Number((HS.find((h) => h.name === name) || {}).cost) || null;
+    if (!win.length || !shares) {
+      out.t = { off: true, title: '做T：缺数据', body: '没有这只的收盘序列或股数，算不出卖点和买回点。同步持仓后再看。' };
+      return out;
+    }
+    const mu = win.reduce((s, x) => s + x, 0) / win.length;
+    const sd = Math.sqrt(win.reduce((s, x) => s + (x - mu) * (x - mu), 0) / win.length);
+    const gw = Math.round(Math.max(1.5, sd * 100 * 0.8) * 2) / 2;
+    const sellP = last * (1 + gw / 100);
+    const backP = last * (1 - gw / 100);
+    const upHits = rets.filter((r) => r >= gw / 100).length;
+    const dnHits = rets.filter((r) => r <= -gw / 100).length;
+    const isEtf = /ETF/i.test(name);
+    const feeOf = (px, n, isSell) => {
+      const amt = px * n;
+      return Math.max(5, amt * 0.00025) + (isSell && !isEtf ? amt * 0.0005 : 0) + amt * 0.00001;
+    };
+    const roundTrip = (n) => (sellP - backP) * n - feeOf(sellP, n, true) - feeOf(backP, n, false);
+    // 用户 m02130 确认：做T 用 **1/4 仓**。A股最小 100 股，所以不足 100 股的按 100 股，
+    // 但不能超过持仓本身（持仓 200 股时 100 股是半仓，得明说，别让"1/4"骗人）。
+    const qIdeal = Math.floor(shares / 4 / 100) * 100;
+    const qT = Math.min(shares, Math.max(100, qIdeal));
+    const tPct = shares ? (qT / shares) * 100 : 0;
+    const netT = roundTrip(qT);
+    const perT = netT / shares;                 // 股数不变 → 净赚摊到每股就是成本降幅
+    const netAll = roundTrip(Math.floor(shares / 100) * 100);
+    const perAll = netAll / shares;
+    const trips = costPx && perT > 0 && costPx > last ? Math.ceil((costPx - last) / perT) : null;
+    out.t = {
+      off: perT <= 0,
+      title: '做T 卖 ≥ ' + sellP.toFixed(2) + ' / 买回 ≤ ' + backP.toFixed(2),
+      body:
+        '格宽 g = ' + gw.toFixed(1) + '%（近 20 日日波动 ' + (sd * 100).toFixed(2) + '% × 0.8，下限 1.5%）。' +
+        '过去 ' + rets.length + ' 个交易日里，收盘涨过 +' + gw.toFixed(1) + '% 有 ' + upHits + ' 天、跌过 −' + gw.toFixed(1) + '% 有 ' + dnHits + ' 天（按收盘算，盘中触达更多）。' +
+        '用法是「先卖后买」：卖出单成交后才谈买回；卖单没成交，买回单不成立 —— 那不是做T，是加仓。' +
+        ' 同一天两条都成交很少见（要日内振幅 ≥ ' + (2 * gw).toFixed(1) + '%）；更常见的是今天卖掉、过几天才在买回价成交 —— ' +
+        '这段真空期你手上是现金、少了股数，跌了是好事，涨了就是踏空。' +
+        ' 一趟用 1/4 仓（' + qT + ' 股' + (qIdeal === 0 ? '，1/4 不足 100 股只能按最小单位 100 股算 = 持仓的 ' + tPct.toFixed(0) + '%' : '') + '）：毛利 ¥' + Math.round((sellP - backP) * qT) + '，扣费后 ¥' + Math.round(netT) +
+        '，摊到每股降 ¥' + perT.toFixed(3) + (costPx ? '（成本 ' + costPx.toFixed(3) + ' → ' + (costPx - perT).toFixed(3) + '）' : '') +
+        (trips ? '，照这个节奏要约 ' + trips + ' 趟才能把成本做到现价附近' : '') + '。' +
+        ' 满仓做T 一趟降 ¥' + perAll.toFixed(3) + '，约 4 倍速度；但卖了买不回来就等于清仓，这个风险自己掂量。' +
+        ' ⚠️ 单笔金额低于 2 万时，最低佣金 5 元/笔会吃掉大半利润。',
+    };
     return out;
   }
 
@@ -655,6 +910,7 @@
 
   window.GATE_ADD = checkAdd;
   window.GATE_PRICES = planPrices;
+  window.GATE_LEVELS = tomorrowLevels;
   window.GATE_CHART = renderChart;
   window.GATE_DIVERGENCE = divergence;
   window.GATE_STEPS = fiveSteps;
@@ -668,8 +924,8 @@
   function renderChecklist() {
     const box = $('pCheck');
     if (!box) return;
-    const holdings = rd(HKEY, []);
-    const acct = rd(AKEY, null);
+    const holdings = liveHoldings();
+    const acct = liveAcct(holdings);
     if (!holdings.length) { box.innerHTML = '<div class="chk wait"><span class="chki">■</span><span>先在 ④ 导入持仓</span></div>'; return; }
     const A = assets(holdings, acct);
     const val = (h) => h.value ?? (h.price ?? h.cost ?? 0) * (h.qty ?? 0);
@@ -698,7 +954,7 @@
     const g0 = window.GATE;
     if (g0) {
       const lv = Object.values(g0.stocks);
-      const none = lv.filter((s) => s.level === '无').length;
+      const none = lv.filter((s) => s.level === '微').length;
       if (none) items.push({ k: 'wait', t: none + ' 只仍在创新低 / 站不上 MA20 —— 按规则今天不许加仓' });
     }
     // ⑤ 日历（只在与个股有关时出现）
@@ -772,7 +1028,12 @@
       '<div class="dim" style="margin-top:8px;font-size:11.5px">这一节只列<b>你的持仓</b>里需要回答的问题。大盘估值那部分在 ③。</div>';
   }
 
-  const boot = () => { renderVerdict(); renderChecklist(); render(); };
+  const boot = () => {
+    renderVerdict(); renderChecklist(); render();
+    // 持仓卡片上的「加仓价 / 减仓价」要用本文件的 GATE_LEVELS，而 plan-holdings.js 先于本文件加载，
+    // 它第一次渲染时还看不到 —— 这里让它补渲染一次。
+    if (typeof window.GATE_HOLDINGS_REFRESH === 'function') window.GATE_HOLDINGS_REFRESH();
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   // 持仓或记录变化后重算（plan-holdings.js / plan-log.js 保存时会派发这个事件）

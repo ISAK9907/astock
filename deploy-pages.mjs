@@ -87,6 +87,10 @@ const FILES = [
   // version.json：手机端靠轮询它发现自己看到的是旧版本 → 自动刷新。
   // 必须一并上传，否则线上页面永远等不到版本变化。
   ['version.json', 'version.json'],
+  // automation.json：状态带的原始数据。页面里已经内联了一份，但线上这份是给人（和以后
+  // 的排查脚本）直接 curl 看的。之前没上传，线上一直留着云端构建的那份 —— 它写的是
+  // 「本机日志不可用」，和页面上的「✓ 正常 15:44」自相矛盾。
+  ['automation.json', 'automation.json'],
   ['manifest.webmanifest', 'manifest.webmanifest'],
   ['sw.js', 'sw.js'],
   ['icon-192.png', 'icon-192.png'],
@@ -95,6 +99,8 @@ const FILES = [
   // ---- 工具二：持仓计划台（独立页面，和日更看板并存）----
   // ⚠️ 这里只上传**工具代码**。持仓数据按设计只存在手机浏览器的 localStorage 里，
   //    绝不上仓库 —— 这个仓库是公开的（Pages 免费版要求公开）。
+  // 事件触发独立页（与看板同源发布；App 的第三个 tab 也读它）
+  ['event-triggers.html', 'event-triggers.html'],
   ['plan.html', 'plan.html'],
   // ---- 公开的持仓快照（用户 2026-10-13 明确同意公开）----
   // 文件名故意不显眼；但它**确实在公开仓库里**，不是保护措施。

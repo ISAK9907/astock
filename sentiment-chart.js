@@ -33,6 +33,19 @@
     .map(([d, v]) => ({ d, sent: v.sent, dt: v.dt ?? 0, score: v.score ?? 0 }))
     .sort((a, b) => (a.d < b.d ? -1 : 1));
   const N = B.length;
+  const LINK = window.__CHLINK || (window.__CHLINK = (function () {
+    const items = []; let guard = 0;
+    return {
+      add(o) { items.push(o); },
+      push(src, a, b) {
+        if (guard || !a || !b) return;
+        guard++;
+        try { for (const it of items) { if (it !== src && it.setByDate) it.setByDate(a, b); } } finally { guard--; }
+      },
+    };
+  })());
+  let syncing = false;
+  let me = null;
   if (!N) {
     host.innerHTML = '<div class="tiny">暂无情绪数据</div>';
     return;
@@ -113,7 +126,9 @@
   /** 当日颜色：恐慌档 > 乐观档 > 中性蓝 */
   const dotColor = (sent) => tierColor(sent) || optColor(100 - sent) || '#5b8def';
 
-  let i0 = 0;
+  // 默认只看最近 60 个交易日（用户要求：散点太稀/太挤都不好），双击复位回全部
+  const INIT_N = Math.min(N, 60);
+  let i0 = Math.max(0, N - INIT_N);
   let i1 = N;
   let hover = -1;
   let mouse = null;
@@ -297,6 +312,20 @@
 
     // ---- 散点 ----
     gDots.textContent = '';
+    // 盘中口径的日子（window.DTTOUCH）：先画一个**饱和度减半、半径大一圈**的底圈，
+    // 再把收盘口径的实心点画在上面 —— 重叠时是一枚「光晕 + 实心核」，两层都看得见。
+    const INTRA = window.DTTOUCH || {};
+    const tierClr = (sent) => tierColor(sent) || (TIERS.length ? TIERS[TIERS.length - 1].color : '#ec4899');
+    for (let i = a; i <= b; i++) {
+      const r = B[i];
+      const intra = INTRA[r.d];
+      if (intra) {
+        gDots.appendChild(mk('circle', {
+          cx: +xOf(i, span).toFixed(2), cy: +yOf(r.sent).toFixed(2),
+          r: 4.6, fill: tierClr(r.sent), 'fill-opacity': 0.42, stroke: tierClr(r.sent), 'stroke-opacity': 0.55, 'stroke-width': 0.8,
+        }));
+      }
+    }
     for (let i = a; i <= b; i++) {
       const r = B[i];
       const c = dotColor(r.sent);
@@ -370,6 +399,10 @@
       }
     }
     drawHover();
+    if (me && !syncing) {
+      const ia = Math.max(0, Math.floor(i0)), ib = Math.min(N - 1, Math.ceil(i1) - 1);
+      if (B[ia] && B[ib]) LINK.push(me, B[ia].d, B[ib].d);
+    }
   }
 
   function drawHover() {
@@ -485,7 +518,6 @@
     i0 += dIdx; i1 += dIdx;
     render();
   });
-  svg.addEventListener('dblclick', () => { i0 = 0; i1 = N; render(); });
 
   // ---------------- 触屏 ----------------
   if (window.dzTouch) {
@@ -510,7 +542,7 @@
         clampRange();
         render();
       },
-      onDoubleTap() { i0 = 0; i1 = N; render(); },
+      onDoubleTap() { },
     });
   }
 
@@ -525,6 +557,22 @@
       if (host.clientWidth !== lastW) { lastW = host.clientWidth; later(); }
     }).observe(host);
   }
+
+  me = {
+    id: 'sentChart',
+    setByDate(a, b) {
+      if (!B.length) return;
+      let s0 = 0;
+      for (let i = 0; i < B.length; i++) { if (B[i].d >= a) { s0 = i; break; } }
+      let e0 = B.length - 1;
+      for (let i = B.length - 1; i >= 0; i--) { if (B[i].d <= b) { e0 = i; break; } }
+      if (e0 - s0 < MIN_SPAN) e0 = Math.min(B.length - 1, s0 + MIN_SPAN);
+      syncing = true;
+      try { i0 = s0; i1 = e0 + 1; render(); } finally { syncing = false; }
+    },
+  };
+  LINK.add(me);
+  window.__sentSync = me;
 
   render();
 })();

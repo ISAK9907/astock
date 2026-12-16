@@ -58,10 +58,19 @@ const steps = [
   //    2026-09-28 发现：dt-counts 已有当天（744 天），统计窗口却仍是 742 天、末日 09-24，
   //    还连带报出「与 sentiment.json 的 sent 有 27/742 天不一致」（两边窗口差一天）。
   ['长历史日线', 'fetch-daily-long.mjs'],
+  // 事件触发：重大会议/政策通稿落地后的市场反应（读 policy 台账 + 指数日线，不联网）
+  ['事件分时', 'fetch-event-intraday.mjs'],
+  ['事件触发', 'event-triggers.mjs'],
+  ['事件触发页', 'build-events.mjs'],
   ['跌停三维', 'update-dt-daily.mjs'],
+  // 2026-11-23 补：跌停三维每步只写「最新一个交易日」，前一步挂了或目标日取错，
+  // 就会整段漏天而日更仍然 rc=0（9-25~11-19 漏了 34 天，散点图右端空了两个月）。
+  ['跌停补缺', 'check-dt-gap.mjs'],
   // 情绪/回测 必须排在 统计重算 之前：它写 sentiment.json，而 analyze-dt 的一致性自检
   // 就是拿自己算的 sent 去比 sentiment.json。反过来的话比的是上一版文件（窗口差一天），
   // 每天都报一堆假不一致。sentiment-backtest 只读 dt-counts + daily-long，不依赖 dt-stats，所以能安全前移。
+  // 盘中能否触及跌停（半透明大圈）：baostock 断供后改抓新浪日线，只补缺口
+  ['盘中跌停补', 'sync-dt-touch.mjs'],
   ['情绪/回测', 'sentiment-backtest.mjs'],
   ['统计重算', 'analyze-dt.mjs'],
   // 开盘跳空情景统计：只依赖 daily-long，排在它之后、生成看板之前即可
@@ -77,11 +86,25 @@ const steps = [
   // 用户实际持仓的 5 只个股日线 —— 计划台判「企稳」要用它自己的价格序列，
   // 宽基指数的日线判不了个股。必须排在计划台分析之前。
   ['持仓个股日线', 'fetch-stocks.mjs'],
+  // 开盘缺口回测（活的参考表）：读 fetch-stocks 刚更新的 stocks.json + gap-symbols.json，
+  // 每只个股用自身 σ 分档、近一年窗口、二项显著性检验，输出 gap-stats.json 给计划台渲染。
+  // 必须排在 fetch-stocks 之后（否则今天这根开盘缺口进不了历史），在计划台生成之前。
+  ['开盘缺口回测', 'gap-stats.mjs'],
   // 个股闸门：企稳判定（用户定的加仓前置条件）。必须排在计划台生成之前，
   // 因为企稳等级要一起内联进 plan.html 给「明日操作」用。
   ['个股闸门', 'analyze-stocks.mjs'],
+  // ETF 份额变化（「国家队有没有真金白银进来」的代理指标，2026-11-27 加）：
+  // 纯联网读东财 push2 f84 + 上交所官方表交叉校验，约 8 秒。
+  // 期次是 T−1（份额必然慢一天，实测非偶发），所以放在盘后日更里最合适。
+  // 产 etf-flow.json / etf-flow.jsonl —— 以后给 policy-watch 判「表态有没有配套的钱」用。
+  ['ETF 份额', 'etf-flow.mjs'],
   ['计划台分析', 'plan-analysis.mjs'],
   ['计划台生成', 'build-plan.mjs'],
+  // 风控提醒（2026-11-03 加，用户要求「涨多了提醒减、跌多了提醒加」）：
+  // 纯读本机文件、不联网，约 50ms。依赖 stock-gate.json（企稳等级/单只上限）
+  // 与 plan-data.json（指数加减仓线），所以必须排在它们之后。
+  // 产出 risk-alerts.json —— agent 可随时读它推给用户，页面以后也能直接渲染。
+  ['风控提醒', 'risk-watch.mjs'],
   ['生成看板', 'build-dashboard.mjs'],
   // ---- 兜底性质的长任务：必须排在**最后** ----
   // ⚠️ 2026-10-13 挪到这里，原因是它把一整天的产出都拖掉了：
@@ -115,6 +138,12 @@ console.log(`===== 盘后日更 ${new Date().toLocaleString('zh-CN')} =====`);
 // ⚠️ 流水线内的步骤看不到"本次运行"（runs.jsonl/日志都在结束时才写）。
 //    置这个标记让 analyze-automation 知道"今天这次正在进行、还没到记账的时候"，
 //    否则日更成功的当天页面会显示"计划任务未跑成"（2026-10-14 实际发生）。
+// 「软失败」步骤：脚本自己承诺"抓不到就沿用旧数据、绝不丢数据"，
+// 所以退出码非 0 只代表这次没拿到新数据，不该让整盘日更被记为失败。
+// 2026-10-22 之前 fetch-daily-long 偶发 exit=1（东财 kline 整段封禁 + 同花顺残缺 bar 被挡），
+// 结果日更天天显示「⚠️ 失败 1 项」，用户以为数据坏了 —— 数据其实是旧的、完整的。
+const SOFT_STEPS = new Set(['长历史日线', '全球市场日线', 'ETF 份额']);
+
 process.env.DSH_IN_PIPELINE = '1';
 for (const [name, script] of steps) {
   // ⚠️ 收盘推送必须在「生成看板」**之前**写好归档。
@@ -144,12 +173,16 @@ for (const [name, script] of steps) {
   } catch (e) {
     const ms = Date.now() - t0;
     const err = `exit=${e.status ?? '?'} ${e.signal ?? ''} ${String(e.message).slice(0, 80)}`;
-    results.push({ name, ok: false, ms, err });
-    console.log(`  ✗ ${name.padEnd(14)} ${(ms / 1000).toFixed(1)}s  ${err}`);
+    const soft = SOFT_STEPS.has(name);
+    results.push({ name, ok: false, ms, err, soft });
+    console.log(`  ${soft ? '⚠' : '✗'} ${name.padEnd(14)} ${(ms / 1000).toFixed(1)}s  ${err}${soft ? '（软失败：沿用旧数据，不算整盘失败）' : ''}`);
   }
 }
-const failed = results.filter((r) => !r.ok);
-console.log(`\n完成 ${results.length - failed.length}/${results.length}${failed.length ? `，失败: ${failed.map((f) => f.name).join(', ')}` : ''}`);
+const failed = results.filter((r) => !r.ok && !r.soft);
+const softFailed = results.filter((r) => !r.ok && r.soft);
+console.log(`\n完成 ${results.length - failed.length - softFailed.length}/${results.length}`
+  + `${failed.length ? `，失败: ${failed.map((f) => f.name).join(', ')}` : ''}`
+  + `${softFailed.length ? `，软失败: ${softFailed.map((f) => f.name).join(', ')}` : ''}`);
 
 // ---------- 可选：部署到 GitHub Pages（配置了 token 才跑）----------
 {
@@ -222,8 +255,11 @@ if (today && daily[today]) {
 //    而外层的 `const failed = results.filter(...)` 定义在循环之后 ——
 //    引用它会抛暂时性死区 ReferenceError（踩过一次，整个日更直接崩掉）。
 //    就地按当前 results 算：此刻正好是「除生成看板之外」的完成情况。
-const failedNow = results.filter((r) => !r.ok);
+// 软失败不算失败：它们自己承诺"抓不到就沿用旧数据"，写进推送会让人以为数据坏了。
+const failedNow = results.filter((r) => !r.ok && !r.soft);
+const softNow = results.filter((r) => !r.ok && r.soft);
 if (failedNow.length) lines.push(`⚠️ 失败 ${failedNow.length} 项: ${failedNow.map((f) => f.name).join('、')}`);
+if (softNow.length) lines.push(`（${softNow.map((f) => f.name).join('、')} 这次没抓到新数据，沿用旧数据）`);
 
 // ---------- 最新事件提醒 ----------
 const evs = read('events.json', {})?.events ?? [];
@@ -375,7 +411,15 @@ if (SKIP_PUSH) {
   }
 }
 
-const logLine = `${new Date().toISOString()}\t${results.map((r) => `${r.name}:${r.ok ? 'ok' : 'FAIL'}`).join(' ')}\n`;
+const logLine = `${new Date().toISOString()}\t${results.map((r) => `${r.name}:${r.ok ? 'ok' : (r.soft ? 'warn' : 'FAIL')}`).join(' ')}\n`;
 try { appendFileSync('daily-update.log', logLine); } catch { /* 忽略 */ }
+
+// 手动跑的也要留一条结构化记录 —— 否则「数据是新的」和「记录说落后」会互相打脸。
+// 计划任务那层由启动器调用 record-run.mjs，这里 60 秒内同 kind/rc/source 会被去重。
+try {
+  const { record } = await import('./run-record.mjs');
+  record('daily', failed.length ? 1 : 0);
+} catch (e) { console.log(`  ! 写运行记录失败: ${e.message}（不影响主流程）`); }
+
 process.exit(failed.length ? 1 : 0);
 

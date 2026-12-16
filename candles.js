@@ -22,11 +22,53 @@
   // 档位门槛挂在**恐慌分位 sent** 上（前 5%/3%/1%），不是绝对严重度分 score ——
   // score 无上界，三年窗口里最惨的一天能到 46.9，会把档位撑变形。
   const daySent = (d) => (DT[d] && DT[d].sent != null ? DT[d].sent : null);
+  // 盘中口径（与情绪散点、指数曲线同一套）：盘中曾跌停 ≥60 家、且至少是收盘的 1.5 倍。
+  // 收盘没到档位的日子取最低档颜色，画成半透明大圈，和收盘标记叠在一起也能分辨。
+  const INTRADAY = (() => {
+    const o = {};
+    const src = window.DTTOUCH || {};
+    for (const [d, v] of Object.entries(src)) {
+      if (!v || !(v.peak >= 60)) continue;
+      if (v.close != null && v.peak < v.close * 1.5) continue;
+      o[d] = { peak: v.peak, close: v.close };
+    }
+    return o;
+  })();
+  const intraColor = (d) => {
+    const s = daySent(d);
+    const c = s == null ? null : tierColor(s);
+    return c || '#ec4899';
+  };
   const tierColor = (s) => {
     if (s == null) return null;
     for (const t of TIERS) if (s >= t.minSent) return t.color;
     return null;
   };
+
+  // ===== 恐慌分位叠加（三张日 K 统一开关）=====
+  // 数据：window.DTDATA[d].sent（0~100，越高越恐慌）；颜色与「恐慌分位·每日散点」一致。
+  const OVERLAY = (window.__SENT_OV__ = window.__SENT_OV__ || (() => {
+    let on = false;
+    try { on = localStorage.getItem('astock.sentOverlay.v1') === '1'; } catch (_) {}
+    const subs = [];
+    return {
+      get on() { return on; },
+      set(v) {
+        on = !!v;
+        try { localStorage.setItem('astock.sentOverlay.v1', on ? '1' : '0'); } catch (_) {}
+        for (const f of subs) { try { f(on); } catch (_) {} }
+        for (const b of document.querySelectorAll('.ovbtn')) b.classList.toggle('on', on);
+      },
+      subs,
+    };
+  })());
+  const OPT_TIERS = window.DTTIERS_OPT || [];
+  const optCol = (sent) => {
+    const o = 100 - sent;
+    for (const t of OPT_TIERS) if (o >= t.minOptimism) return t.color;
+    return null;
+  };
+  const dotCol = (sent) => tierColor(sent) || optCol(sent) || '#5b8def';
 
   // 48 档 → 时刻（09:35-11:30 / 13:05-15:00）
   const slotTime = (i) => {
@@ -93,9 +135,31 @@
   for (const C of CFG) {
     const svg = document.getElementById(C.id);
     if (!svg || !byKey[C.key]) continue;
-    const B = byKey[C.key].bars;
+    const LINK = window.__CHLINK || (window.__CHLINK = (function () {
+    const items = []; let guard = 0;
+    return {
+      add(o) { items.push(o); },
+      push(src, a, b) {
+        if (guard || !a || !b) return;
+        guard++;
+        try { for (const it of items) { if (it !== src && it.setByDate) it.setByDate(a, b); } } finally { guard--; }
+      },
+    };
+  })());
+  let syncing = false;
+  let me = null;
+  let headText = '';
+  // 顶部读数（触屏点按/拖动准线时用；不弹浮卡，免得遮住曲线）
+  function setHead(i) {
+    const r = B[i];
+    if (!r) { headText = ''; return; }
+    const pc = r.o ? ((r.c - r.o) / r.o) * 100 : 0;
+    headText = `${mmdd(r.d)} 收${fmtP(r.c)} ${pc >= 0 ? '+' : ''}${pc.toFixed(2)}% · 高${fmtP(r.h)} 低${fmtP(r.l)} · 量${fmtV(r.v)}`;
+  }
+
+  const B = byKey[C.key].bars;
     const N = B.length;
-    const H = C.H, P = { t: C.t, r: 50, b: C.b, l: 48 };
+    const H = C.H, P = { t: C.t, r: 22, b: C.b, l: 34 };
     // W 随容器宽度自适应：手机上固定 500 会被缩小到 ~0.7 倍，字变小且蜡烛挤在一起
     let W = 500;
     let iw = W - P.l - P.r;
@@ -109,10 +173,10 @@
     const MIN_SPAN = 3;
 
     let i0 = 0, i1 = N;
-    // 历史有 1000 根，默认全览会把蜡烛压成一条线（手机上尤其）。初始只显示最近一段，
-    // 每根约 2.6px —— 宽屏约 160 根、手机约 85 根。双击/双击手势复位成全部历史。
+    // 默认显示最近 60 根日线（约 3 个月）：既不是一两年的全览，也不会稀疏到只剩几根。
+    // 双击/双击手势仍然复位成全部历史。
     let inited = false;
-    const initSpan = () => Math.max(60, Math.min(N, Math.round(iw / 2.6)));
+    const initSpan = () => Math.max(20, Math.min(N, 60));
     let view = null, g = null, yticks = [];
     let linkG = null, linkLabel = null;
     let hover = null;
@@ -160,7 +224,7 @@
       const yOf = (v) => P.t + priceH - ((v - minV) / (maxV - minV)) * priceH;
       const vOf = (v) => volTop + volH - (v / maxVol) * volH;
       const step = iw / span;
-      const bw = Math.max(0.8, Math.min(step * 0.62, 18));
+      const bw = Math.max(0.8, Math.min(step * 0.5, 14));
       view = { xOf, yOf, vOf, minV, maxV, maxVol, step, span, bw, priceH };
 
       const chgEl = document.querySelector(`[data-chg="${C.id}"]`);
@@ -179,12 +243,14 @@
       for (let k = 0; k <= 4; k++) {
         const v = minV + ((maxV - minV) / 4) * k, y = yOf(v);
         s += `<line x1="${P.l}" y1="${y.toFixed(1)}" x2="${W - P.r}" y2="${y.toFixed(1)}" stroke="#252c39"/>`;
-        s += `<text class="ytick" data-py="${y.toFixed(1)}" x="${P.l - 6}" y="${(y + 3.5).toFixed(1)}" fill="#7b8698" font-size="${C.fs}" text-anchor="end">${fmtP(v)}</text>`;
+        s += `<text class="ytick" data-py="${y.toFixed(1)}" x="${P.l - 5}" y="${(y + 3.5).toFixed(1)}" fill="#7f8a9c" font-size="${C.fs}" text-anchor="end" stroke="#141821" stroke-width="2.6" paint-order="stroke">${fmtP(v)}</text>`;
       }
       const lastC = B[N - 1].c;
       if (lastC >= minV && lastC <= maxV) {
         s += `<line x1="${P.l}" y1="${yOf(lastC).toFixed(1)}" x2="${W - P.r}" y2="${yOf(lastC).toFixed(1)}" stroke="#6a748a" stroke-dasharray="3 3" opacity="0.6"/>`;
-        s += `<text x="${W - P.r + 5}" y="${(yOf(lastC) + 3.5).toFixed(1)}" fill="#c3ccdb" font-size="${C.fs}">${fmtP(lastC)}</text>`;
+        const _lt = fmtP(lastC), _lw = _lt.length * C.fs * 0.62 + 6;
+        s += `<rect x="${(W - 5 - _lw).toFixed(1)}" y="${(yOf(lastC) - C.fs * 0.75).toFixed(1)}" width="${_lw.toFixed(1)}" height="${(C.fs * 1.55).toFixed(1)}" rx="2.5" fill="#131a26" opacity="0.88"/>`;
+        s += `<text x="${W - 5}" y="${(yOf(lastC) + 3.5).toFixed(1)}" fill="#c3ccdb" font-size="${C.fs}" text-anchor="end">${_lt}</text>`;
       }
 
       // 极端跌停日底纹（在蜡烛之下）：按综合严重度分三档 粉/紫/橙
@@ -212,6 +278,18 @@
       }
       s += `<g clip-path="url(#${clipId})">${body}</g>`;
 
+      // 盘中口径的日子：在当天 K 线收盘价上画半透明大圈（饱和度减半、比收盘标记大一圈）
+      let halos = '';
+      for (let i = a; i <= b; i++) {
+        const d = B[i].d;
+        if (!INTRADAY[d]) continue;
+        const cx = xOf(i);
+        if (cx < P.l - 2 || cx > W - P.r + 2) continue;
+        const col = intraColor(d);
+        halos += `<circle cx="${cx.toFixed(1)}" cy="${yOf(B[i].c).toFixed(1)}" r="6.5" fill="${col}" fill-opacity="0.32" stroke="${col}" stroke-opacity="0.75" stroke-width="1"/>`;
+      }
+      s += `<g clip-path="url(#${clipId})">${halos}</g>`;
+
       // 极端跌停日标记条（在蜡烛之上，贴价格窗格底部）
       let marks = '';
       for (let i = a; i <= b; i++) {
@@ -220,7 +298,38 @@
         const cx = xOf(i), w = Math.max(bw, 2.5);
         marks += `<rect x="${(cx - w / 2).toFixed(1)}" y="${(P.t + priceH - 4.5).toFixed(1)}" width="${w.toFixed(1)}" height="4.5" fill="${col}"/>`;
       }
+      // 盘中口径：实心条上方再加一条半透明、略宽的条（两层叠加都能看见）
+      for (let i = a; i <= b; i++) {
+        const d = B[i].d;
+        if (!INTRADAY[d]) continue;
+        const cx = xOf(i), w = Math.max(bw, 2.5) * 1.9;
+        const col = intraColor(d);
+        marks += `<rect x="${(cx - w / 2).toFixed(1)}" y="${(P.t + priceH - 8).toFixed(1)}" width="${w.toFixed(1)}" height="3.2" fill="${col}" fill-opacity="0.45" rx="1"/>`;
+      }
       s += `<g clip-path="url(#${clipId})">${marks}</g>`;
+
+      // 恐慌分位叠加：每天一个点，0~100 映射到价格窗格（0 在底、100 在顶）
+      if (OVERLAY.on) {
+        let ov = '';
+        const sy = (v) => P.t + priceH * (1 - v / 100);
+        const rDot = C.H > 200 ? 2.1 : 1.8, rTier = C.H > 200 ? 3.1 : 2.6, rHalo = C.H > 200 ? 5.4 : 4.4;
+        ov += `<line x1="${P.l}" y1="${sy(50).toFixed(1)}" x2="${W - P.r}" y2="${sy(50).toFixed(1)}" stroke="#7c8aa0" stroke-dasharray="2 3" opacity="0.42"/>`;
+        for (let i = a; i <= b; i++) {
+          const r = B[i];
+          const sv = daySent(r.d);
+          if (sv == null) continue;
+          const cx = xOf(i);
+          if (cx < P.l - 2 || cx > W - P.r + 2) continue;
+          const cy = sy(sv);
+          const col = dotCol(sv);
+          if (INTRADAY[r.d]) ov += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rHalo}" fill="${col}" fill-opacity="0.26" stroke="${col}" stroke-opacity="0.7" stroke-width="0.8"/>`;
+          ov += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${tierColor(sv) ? rTier : rDot}" fill="${col}" fill-opacity="0.95"/>`;
+        }
+        s += `<g clip-path="url(#${clipId})">${ov}</g>`;
+        for (const v of [0, 50, 100]) {
+          s += `<text x="${(W - P.r - 2).toFixed(1)}" y="${(sy(v) + (v === 100 ? 8 : v === 0 ? -1 : 3)).toFixed(1)}" fill="#8ea0ba" font-size="${(C.fs - 0.5).toFixed(1)}" text-anchor="end" stroke="#141821" stroke-width="2.4" paint-order="stroke" opacity="0.85">${v}</text>`;
+        }
+      }
 
       // 成交量副图
       s += `<line x1="${P.l}" y1="${volTop.toFixed(1)}" x2="${W - P.r}" y2="${volTop.toFixed(1)}" stroke="#2f3747"/>`;
@@ -234,7 +343,7 @@
       }
       s += `<g clip-path="url(#${clipId})">${volBar}</g>`;
       s += `<text class="vtick" data-py="${volTop.toFixed(1)}" x="${P.l - 6}" y="${(volTop + 8).toFixed(1)}" fill="#7b8698" font-size="${C.fs}" text-anchor="end">${fmtV(maxVol)}</text>`;
-      s += `<text x="${P.l}" y="${(volTop - 2).toFixed(1)}" fill="#5b6478" font-size="9">成交量</text>`;
+      s += `<text x="${P.l + 34}" y="${(volTop - 2).toFixed(1)}" fill="#5b6478" font-size="9">成交量</text>`;
 
       const ticks = Math.max(2, Math.min(6, Math.floor(span / 12)));
       // ⚠️ k=ticks 时 i = i1 = N 会被 `i >= N` 过滤掉 —— 于是最右边的日期刻度永远不画，
@@ -247,9 +356,14 @@
         s += `<text x="${xOf(i).toFixed(1)}" y="${H - P.b + (C.H > 200 ? 14 : 12)}" fill="#7b8698" font-size="${C.fs}" text-anchor="middle">${mmdd(B[i].d)}</text>`;
       }
       s += `<line x1="${P.l}" y1="${P.t + ih}" x2="${W - P.r}" y2="${P.t + ih}" stroke="#39414f"/>`;
-      s += `<text x="${P.l}" y="${P.t - 4}" fill="#5b6478" font-size="9.5">${span >= N - 0.5 ? `全部 ${N} 根` : `${span.toFixed(0)} 根`} · 滚轮缩放 · 拖拽平移 · 双击复位</text>`;
+      const cap = headText || `${span >= N - 0.5 ? `全部 ${N} 根` : `${span.toFixed(0)} 根`} · 滚轮缩放 · 拖拽平移${OVERLAY.on ? ' · 叠加恐慌分位 0–100' : ''}`;
+      s += `<text x="${P.l}" y="${P.t - 4}" fill="${headText ? '#9fb0c8' : '#5b6478'}" font-size="9.5">${cap}</text>`;
 
       svg.innerHTML = s;
+      if (me && !syncing) {
+        const ia = Math.max(0, Math.floor(i0)), ib = Math.min(N - 1, Math.ceil(i1) - 1);
+        if (B[ia] && B[ib]) LINK.push(me, B[ia].d, B[ib].d);
+      }
 
       linkG = mk('g', {}); linkG.style.display = 'none';
       linkG.append(mk('rect', { fill: '#5b8def', opacity: '0.1' }), mk('text', { fill: '#5b8def', 'font-size': '9.5', 'text-anchor': 'middle' }));
@@ -342,9 +456,10 @@
           : '') +
         // 粉/紫/橙标记日：附加当日跌停家数的时间曲线
         (col2 && INTRA[r.d] ? miniCurve(r.d, col2) : '');
-      tip.style.display = '';
+      if (hover.touch) { tip.style.display = 'none'; } else { tip.style.display = ''; }
       tip.classList.toggle('wide', !!(col2 && INTRA[r.d]));
 
+      if (hover.touch) { bus.emit(C.id, label); return; }
       // 卡片跟随光标：优先贴在光标正上方；上方放不下时改放光标侧面
       // （不能简单往下夹——标记日卡片近 300px 高，往下夹会正好盖住光标与准线）。
       const panelEl = svg.parentElement;
@@ -398,6 +513,7 @@
       const inside = px >= P.l - 4 && px <= W - P.r + 4 && py >= P.t - 4 && py <= P.t + ih + 4;
       // 记录光标屏幕坐标，供悬停卡片定位（卡片跟随鼠标，不再钉在面板顶部）
       hover = inside ? { i: idxAt(px), py, ex: e.clientX, ey: e.clientY } : null;
+      if (!headText) { /* 无顶部读数 */ } else { headText = ''; render(); }
       drawCross();
       if (!inside) bus.emit(C.id, null);
     });
@@ -438,12 +554,19 @@
       i0 += dIdx; i1 += dIdx;
       render();
     });
-    svg.addEventListener('dblclick', () => { i0 = 0; i1 = N; render(); });
 
     // ---------------- 触屏手势 ----------------
     if (window.dzTouch) {
       window.dzTouch(svg, {
         onPan(dx) {
+          const r0 = svg.getBoundingClientRect();
+          if (hover && hover.touch) {
+            const dI = (-((dx / r0.width) * W) / iw) * (i1 - i0);
+            let ni = Math.round(hover.i + dI);
+            ni = Math.min(Math.max(ni, Math.floor(i0)), Math.max(Math.floor(i0), Math.ceil(i1) - 1));
+            if (ni !== hover.i) { hover.i = ni; setHead(ni); render(); drawCross(); }
+            return;
+          }
           const r = svg.getBoundingClientRect();
           const dIdx = (-((dx / r.width) * W) / iw) * (i1 - i0);
           i0 += dIdx; i1 += dIdx;
@@ -465,14 +588,35 @@
           const px = ((cx - r.left) / r.width) * W;
           const py = ((cy - r.top) / r.height) * H;
           const inside = px >= P.l - 4 && px <= W - P.r + 4 && py >= P.t - 4 && py <= P.t + ih + 4;
-          if (!inside || hover) hover = null;
-          else hover = { i: idxAt(px), py };
+          if (!inside || hover) { hover = null; headText = ''; }
+          else {
+            hover = { i: idxAt(px), py, touch: true, ex: cx, ey: cy };
+            setHead(hover.i);
+          }
+          render();
           drawCross();
           if (!inside) bus.emit(C.id, null);
         },
-        onDoubleTap() { i0 = 0; i1 = N; render(); },
+        onDoubleTap() { },
       });
     }
+
+    me = {
+      id: C.id,
+      setByDate(a, b) {
+        if (!B.length) return;
+        let s0 = 0;
+        for (let i = 0; i < B.length; i++) { if (B[i].d >= a) { s0 = i; break; } }
+        let e0 = B.length - 1;
+        for (let i = B.length - 1; i >= 0; i--) { if (B[i].d <= b) { e0 = i; break; } }
+        if (e0 - s0 < MIN_SPAN) e0 = Math.min(B.length - 1, s0 + MIN_SPAN);
+        syncing = true;
+        try { i0 = s0; i1 = e0 + 1; render(); } finally { syncing = false; }
+      },
+    };
+    LINK.add(me);
+    // 恐慌叠加开关变化 → 重绘本图
+    OVERLAY.subs.push(() => render());
 
     bus.on((label, src) => {
       if (src === C.id) return;
@@ -487,4 +631,25 @@
 
     render();
   }
+
+  // ---- 「恐慌叠加」按钮：两张日 K 面板的工具条里各放一个，同一开关（三张日 K 统一） ----
+  function buildOvBtn() {
+    if (window.__ovBtnDone) return;
+    window.__ovBtnDone = true;
+    for (const pid of ['candles', 'cyb']) {
+      const panel = document.querySelector(`[data-panel="${pid}"]`);
+      if (!panel) continue;
+      const tools = panel.querySelector(':scope > .phead .ptools');
+      if (!tools) continue;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pbtn ovbtn' + (OVERLAY.on ? ' on' : '');
+      b.textContent = '恐慌叠加';
+      b.title = '在日K上叠加恐慌分位（0–100）每日散点，三张日K统一开关';
+      b.addEventListener('click', () => OVERLAY.set(!OVERLAY.on));
+      tools.insertBefore(b, tools.firstChild);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildOvBtn);
+  else buildOvBtn();
 })();

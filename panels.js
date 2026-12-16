@@ -114,4 +114,11 @@
 
   for (const p of panels) if (hidden.includes(p.dataset.panel)) p.style.display = 'none';
   renderBar();
+
+  // App 的设置页通过这个接口读写「已隐藏的面板」（App 里面板浮层不显示，收起在「设置」里）
+  window.__hiddenPanels = {
+    list: () => panels.filter((p) => hidden.includes(p.dataset.panel)).map((p) => ({ id: p.dataset.panel, title: titleOf(p) })),
+    restore: (id) => { const p = panels.find((x) => x.dataset.panel === id); if (p) setHidden(p, false); },
+    restoreAll: () => { for (const p of panels) setHidden(p, false); },
+  };
 })();

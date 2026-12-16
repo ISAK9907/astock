@@ -82,31 +82,57 @@ const baseSha = ref.object.sha;
 const baseCommit = await api(`/repos/${owner}/${repo}/git/commits/${baseSha}`);
 console.log(`远端 HEAD = ${baseSha.slice(0, 8)}  tree = ${baseCommit.tree.sha.slice(0, 8)}`);
 
-// ---- 并发创建 blobs ----
+// ---- 只上传「内容变了 / 远端没有」的文件（用 git blob sha 比对）----
+// 远端已有 160+ 个文件；全量重传 300 多个 blob 会撞 GitHub secondary rate limit（2026-12-16 实测 180 个后 403）。
+const remoteTree = await api(`/repos/${owner}/${repo}/git/trees/${baseCommit.tree.sha}?recursive=1`);
+const remoteBlob = new Map((remoteTree.tree || []).filter((x) => x.type === 'blob').map((x) => [x.path, x.sha]));
+const changed = [];
+for (const f of files) {
+  if (!existsSync(f)) { console.log(`  ! 本地缺失，跳过 ${f}`); continue; }
+  const lsha = execFileSync('git', ['hash-object', f], { encoding: 'utf8' }).trim();
+  const rsha = remoteBlob.get(f.replace(/\\/g, '/'));
+  if (rsha !== lsha) changed.push(f);
+}
+console.log(`需上传 ${changed.length} 个（远端已有 ${files.length - changed.length} 个相同，跳过）`);
+
+// ---- 并发创建 blobs（低速 + 403 退避重试）----
 const entries = [];
 let done = 0, failed = 0;
-const CONC = 6;
+const CONC = 3;
 let cursor = 0;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function apiRetry(path, init, tries = 5) {
+  for (let i = 0; i < tries; i++) {
+    try { return await api(path, init); }
+    catch (e) {
+      const m = String(e.message || '');
+      if (!/403|429|secondary rate limit/i.test(m) || i === tries - 1) throw e;
+      const wait = 20000 * (i + 1);
+      console.log(`  …限流，等 ${Math.round(wait / 1000)}s 重试 (${i + 1}/${tries})`);
+      await sleep(wait);
+    }
+  }
+}
 async function worker() {
-  while (cursor < files.length) {
-    const f = files[cursor++];
-    if (!existsSync(f)) { console.log(`  ! 本地缺失，跳过 ${f}`); continue; }
+  while (cursor < changed.length) {
+    const f = changed[cursor++];
     try {
       const content = readFileSync(f);
-      const blob = await api(`/repos/${owner}/${repo}/git/blobs`, {
+      const blob = await apiRetry(`/repos/${owner}/${repo}/git/blobs`, {
         method: 'POST',
         body: JSON.stringify({ content: content.toString('base64'), encoding: 'base64' }),
       });
       entries.push({ path: f.replace(/\\/g, '/'), mode: '100644', type: 'blob', sha: blob.sha });
       done++;
-      if (done % 25 === 0) console.log(`  已上传 ${done}/${files.length}`);
+      if (done % 10 === 0) console.log(`  已上传 ${done}/${changed.length}`);
+      await sleep(250);
     } catch (e) {
       failed++;
       console.log(`  ✗ ${f}: ${e.message}`);
     }
   }
 }
-await Promise.all(Array.from({ length: CONC }, worker));
+if (changed.length) await Promise.all(Array.from({ length: CONC }, worker));
 console.log(`blob 上传完成：成功 ${entries.length}，失败 ${failed}`);
 if (failed) { console.error('✗ 有文件上传失败，中止（避免推一个残缺的树）'); process.exit(3); }
 
@@ -119,10 +145,12 @@ console.log(`新 tree = ${tree.sha.slice(0, 8)}  条目 ${tree.tree?.length ?? '
 
 // ---- 提交 ----
 const msg =
-  `接入云端日更：加入看板源码 + GitHub Actions workflow\n\n` +
-  `原本日更跑在本地 Windows（计划任务 15:40 / 09:26），现在改由 GitHub runner 执行。\n` +
-  `共 ${entries.length} 个源文件（构建脚本、抓取脚本、数据快照、两个 workflow）。\n` +
-  `index.html 等构建产物保持在根目录，Pages 仍从 main/ 发布。`;
+  `同步看板源码到云端（${entries.length} 个文件变更）\n\n` +
+  `云端日更/盘前会用仓库里的 build-dashboard.mjs + 各注入脚本来重建看板；\n` +
+  `此前仓库里缺 table-fit.js、candles.js / intraday-zoom.js / build-dashboard.mjs 是旧版，\n` +
+  `云端一跑就把线上看板覆盖成没有「默认 5 日分时 / 60 根日K / 表格适配 / 四图联动」的旧版。\n` +
+  `本次补齐：table-fit.css/js、candles.js、intraday-zoom.js、panels.js、build-dashboard.mjs、\n` +
+  `build-events.mjs、events-page.js、fetch-event-intraday.mjs 等。`;
 const commit = await api(`/repos/${owner}/${repo}/git/commits`, {
   method: 'POST',
   body: JSON.stringify({ message: msg, tree: tree.sha, parents: [baseSha] }),

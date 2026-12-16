@@ -1,0 +1,77 @@
+/* 表格适配（窄屏）：A 横向可滑兜底 + B 紧凑排版
+   1) 所有表格套 .tblx 横向滚动容器，永不撑破卡片
+   2) 表头缩写 + 更紧的行高/内边距，减少横向需求
+   3) 首列允许换行（"粉·最严重的5%"这类长标签不再撑宽）
+   4) 表格真的溢出时，右上角出现「← 左右滑」提示 + 右侧渐隐 */
+.tblx{overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch;max-width:100%}
+.tblx::-webkit-scrollbar{height:5px}
+.tblx::-webkit-scrollbar-thumb{background:#39414f;border-radius:3px}
+.tblx .stbl,.tblx .hol{min-width:100%}
+.stbl th,.stbl td,.hol th,.hol td{font-size:11px;padding:2.5px 4px}
+.stbl th,.hol th{font-size:10.5px;letter-spacing:.2px}
+.stbl td:first-child,.hol td:first-child{white-space:nowrap}
+.stbl td:first-child.longfirst,.hol td:first-child.longfirst{white-space:normal;word-break:break-word}
+.stbl td,.hol td{white-space:nowrap}
+.stbl td.num,.hol td.num{font-variant-numeric:tabular-nums}
+.tblx-wrap{position:relative}
+.tblx-wrap::after{content:'';position:absolute;top:0;right:0;bottom:0;width:22px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.28));opacity:0;transition:opacity .15s}
+.tblx-wrap.swipable::after{opacity:1}
+.tblx-hint{display:none;font-size:10px;color:#8a93a3;margin:0 0 3px}
+.tblx-wrap.swipable .tblx-hint{display:block}
+@media (max-width:700px){
+  .tblx-wrap::after{background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.22))}
+}
+
+/* 网格子项默认 min-width:auto 会被内容撑宽（仪表刻度条 min-content 456px）
+   → 允许收缩到容器宽度，这是页面级横向溢出的根因 */
+.sgrid > *{min-width:0}
+.sgrid > div > *{max-width:100%}
+.panel, .card{max-width:100%;box-sizing:border-box}
+/* 表头允许折行，避免 4 列小表因表头 nowrap 多出十几像素 */
+.tblx th{white-space:normal;line-height:1.2}
+/* 日期列不拆字（仍在横向滚动容器内） */
+.tblx .stbl td.datecol,.tblx .hol td.datecol{white-space:nowrap;word-break:normal}
+/* 差一点点就溢出的表：压字号与留白，避免出现几像素的裁切 */
+.tblx-wrap.tight .stbl th,.tblx-wrap.tight .stbl td{font-size:10.5px;padding:2px 3px}
+.tblx-wrap.tight .hol th,.tblx-wrap.tight .hol td{font-size:10.5px;padding:2px 3px}
+
+/* ---------- 顶栏工具条：替代原来的三个 position:fixed 浮层，避免压住正文 ---------- */
+.htools{position:sticky;top:0;z-index:40;display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+  padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line);
+  box-shadow:0 2px 10px rgba(0,0,0,.14)}
+.htools-sp{flex:1}
+.htools .themebtn,.htools .pwabtn{position:static!important;top:auto!important;right:auto!important;
+  flex:0 0 auto;margin:0;white-space:nowrap;background:var(--card);border:1px solid var(--line);
+  border-radius:999px;padding:5px 11px;font-size:11px;color:var(--fg2);line-height:1.1}
+.htools .themebtn:hover,.htools .pwabtn:hover{border-color:#5b8def;color:var(--fg)}
+.htools-app{padding:6px 12px;border-bottom:0;box-shadow:none}
+.htools .foldchip{flex:0 0 auto;margin:0 2px 0 0;white-space:nowrap;
+  background:var(--card);border:1px solid var(--line);border-radius:999px;
+  padding:5px 12px;font-size:11px;color:var(--fg2);line-height:1.1;cursor:pointer}
+.htools .foldchip:active{opacity:.7}
+.htools .pwatip{position:static!important;top:auto!important;right:auto!important;max-width:none;
+  flex:1 1 100%;order:9;margin:2px 0 0;font-size:11px;line-height:1.5;padding:6px 9px}
+body.has-htools{padding-bottom:12px}
+@media(min-width:821px){ .htools{padding:8px 24px 6px} }
+
+/* ---------- 长说明折叠：默认一行 + 渐隐，点按钮展开 ---------- */
+.foldbox{position:relative;margin:4px 0 2px}
+.foldbox.collapsed > div{display:none}
+.foldbox.collapsed > div:first-of-type{display:block;max-height:1.9em;overflow:hidden}
+.foldbox.collapsed::after{content:'';position:absolute;left:0;right:0;bottom:22px;height:20px;
+  pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,0),var(--card))}
+.foldbtn{display:inline-block;margin-top:4px;padding:2px 10px;font-size:11px;line-height:1.6;
+  border-radius:999px;border:1px solid var(--line);background:transparent;color:#5b8def;cursor:pointer}
+.foldbtn:hover{border-color:#5b8def}
+
+/* 图表里的注解画在 SVG 里，允许溢出画布，避免顶部/右侧被 viewBox 裁掉 */
+.panel svg{overflow:visible}
+.htools .updbtn{position:static!important;right:auto!important;bottom:auto!important;
+  flex:0 0 auto;margin:0;white-space:nowrap;padding:5px 11px;font-size:11px;line-height:1.1}
+
+/* 顶部安装提示不常驻，滚走即可；只有按钮条 sticky */
+.htip{padding:0 16px 8px}
+.htip .pwatip{position:static!important;top:auto!important;right:auto!important;max-width:none;
+  margin:0;font-size:11px;line-height:1.5;padding:6px 9px}
+.foldbox .foot{margin:0}

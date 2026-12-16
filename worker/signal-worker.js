@@ -1,7 +1,7 @@
 // ⚠️ 本文件由 build-worker.mjs 自动生成，请勿直接编辑。
 // 改判定逻辑请改 signal.mjs / global-quote.mjs；改 Worker 入口请改 worker/handler.js。
-// 生成时间：2026-12-16T03:20:06.946Z
-// 内联的状态文件：T=2026-12-15（generatedAt=2026-12-16T03:20:06.605Z）
+// 生成时间：2026-12-15T07:46:04.496Z
+// 内联的状态文件：T=2026-12-15（generatedAt=2026-12-15T07:45:11.541Z）
 
 // ===== signal.mjs =====
 // 盘前信号核心逻辑（被 build-dashboard / serve-dashboard / daily-update 共用）
@@ -276,7 +276,7 @@ function forecastGap(q) {
 
 
 // ===== signal-state.json（内联）=====
-const STATE = {"generatedAt":"2026-12-16T03:20:06.605Z","T":"2026-12-15","thresholds":{"retWeak":-0.5,"retStrong":1,"amtLow":1,"amtHigh":1.15,"gap":1},"states":[{"key":"sh","name":"上证指数","date":"2026-12-15","retT":-0.16599726366036682,"amtRatio":0.5206430390868828,"close":3626.56},{"key":"szcz","name":"深证成指","date":"2026-12-15","retT":-0.40897284182165317,"amtRatio":0.5100241928851492,"close":10704.92},{"key":"cyb","name":"创业板指","date":"2026-12-15","retT":-0.5721937106051733,"amtRatio":0.46665412903632336,"close":2309.35},{"key":"hs300","name":"沪深300","date":"2026-12-15","retT":-0.35715625586194566,"amtRatio":0.4549926353635004,"close":3983.97},{"key":"csi2000","name":"中证2000","date":"2026-12-15","retT":-0.361880865310904,"amtRatio":0.8576071125962317,"close":2612.92}]};
+const STATE = {"generatedAt":"2026-12-15T07:45:11.541Z","T":"2026-12-15","thresholds":{"retWeak":-0.5,"retStrong":1,"amtLow":1,"amtHigh":1.15,"gap":1},"states":[{"key":"sh","name":"上证指数","date":"2026-12-15","retT":-0.13822112903071337,"amtRatio":0.8435578128459763,"close":3627.564},{"key":"szcz","name":"深证成指","date":"2026-12-15","retT":0.21388278851057763,"amtRatio":0.8171896992235915,"close":10771.868},{"key":"cyb","name":"创业板指","date":"2026-12-15","retT":0.2806288186594452,"amtRatio":0.7488974902029943,"close":2329.159},{"key":"hs300","name":"沪深300","date":"2026-12-15","retT":-0.17330060238779366,"amtRatio":0.8002362307044949,"close":3991.326}]};
 
 // ===== worker/handler.js =====
 // Cloudflare Worker 的 /signal 处理器 —— 从 serve-dashboard.mjs 原样搬过来。

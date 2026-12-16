@@ -60,3 +60,48 @@ runs.jsonl
 # 它只在本机，通过局域网服务（serve-dashboard.mjs 的 /holdings.local.json）给手机拉取。
 holdings.local.json
 *.local.json
+dt-touch.part*.json
+dt-touch.*.log
+
+# 2026-11-03 买点台账：每笔加减仓（含数量、推算价）。和 holdings.local.json 同级敏感，
+# 同样只在 本机 / 局域网；公网只通过 pa7k3f.json 的汇总快照（不含成交明细）。
+trades.jsonl
+holdings-snap.jsonl
+holdings.prev.json
+risk-alerts.json
+
+# 2026-11-03 盘中盯盘状态（本机运行态，含推送冷却时间）
+intraday-state.json
+corpus.jsonl
+corpus-analysis.json
+corpus-analysis.md
+corpus-index.md
+dept-corpus.jsonl
+
+# policy-watch 事件台账（每次运行追加，会一直长，不入库）
+policy-events.jsonl
+corpus-export.json
+policy-push.json
+policy-watch.json
+语料库与事件判定表.xlsx
+
+# 发布会语料（含 gov.cn 原文，与 corpus.jsonl 同理不入公开仓库）
+press-corpus.jsonl
+# 正文缓存与回放临时件（按 eventKey 命名，每次回放都会重写）
+policy-text-*.txt
+policy-text-*.html
+policy-event-tmp.json
+policy-brief.json
+policy-brief.txt
+
+# 新浪 7x24 实时源的断点（只记 lastAt，运行时状态）
+policy-sina.json
+policy-live-agg.json
+push-events.jsonl
+push-mute.json
+push-subjects.jsonl
+
+# 2026-12-08 local-ai 状态文件的自动备份（291 个 state-ann.json.bak.<时间戳>），
+# 不在 .gitignore 里时会被 backup.mjs 的 git add -A 全部暂存，撑爆「60 个文件」安全闸门，
+# 导致自从 12-07 起历史备份连续失败（日更本身没问题，页面照常部署）。
+local-ai/*.bak.*

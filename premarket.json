@@ -1,6 +1,170 @@
 {
- "generatedAt": "2026-12-03T00:57:38.911Z",
- "date": "2026-12-03",
- "skipped": "A股未开盘",
- "quoteDate": "2026-12-02"
+ "generatedAt": "2026-12-16T01:26:15.193Z",
+ "date": "2026-12-16",
+ "T": "2026-12-15",
+ "global": {
+  "quotes": {
+   "spx": {
+    "name": "标普500",
+    "price": 6893.46,
+    "chg": -1.3,
+    "prevClose": 6984.58,
+    "open": 7019.08,
+    "asOf": "2026/12/16 04:59:44",
+    "date": "2026-12-16",
+    "src": "东财 push2"
+   },
+   "kospi": {
+    "name": "韩国KOSPI",
+    "price": 4898.64,
+    "chg": -2.22,
+    "prevClose": 5010.04,
+    "open": 4883.31,
+    "asOf": "2026/12/16 09:26:10",
+    "date": "2026-12-16",
+    "src": "东财 push2"
+   },
+   "nikkei": {
+    "name": "日经225",
+    "price": 57125.02,
+    "chg": -1.84,
+    "prevClose": 58198.21,
+    "open": 57486.67,
+    "asOf": "2026/12/16 09:25:47",
+    "date": "2026-12-16",
+    "src": "东财 push2"
+   },
+   "twii": {
+    "name": "台湾加权",
+    "price": 34950.62,
+    "chg": -3.19,
+    "prevClose": 36102.06,
+    "open": 35875.92,
+    "asOf": "2026/12/16 09:25:35",
+    "date": "2026-12-16",
+    "src": "东财 push2"
+   },
+   "gold": {
+    "name": "COMEX黄金",
+    "price": 371.62,
+    "chg": -0.59,
+    "prevClose": 373.81,
+    "open": 372.5,
+    "asOf": "2026/12/16 09:16:12",
+    "date": "2026-12-16",
+    "src": "东财 push2"
+   },
+   "dxy": {
+    "name": "美元指数",
+    "price": 105.81,
+    "chg": -0.01,
+    "prevClose": 105.82,
+    "open": 105.82,
+    "asOf": "2026/12/16 09:26:05",
+    "date": "2026-12-16",
+    "src": "东财 push2"
+   }
+  },
+  "forecast": {
+   "predicted": -0.744,
+   "basis": "亚洲早盘",
+   "asia": -1.46,
+   "asiaN": 3,
+   "us": -1.3,
+   "gold": -0.59,
+   "usRead": "偏空",
+   "asiaRead": "偏空",
+   "ref": null
+  }
+ },
+ "rows": [
+  {
+   "key": "sh",
+   "name": "上证指数",
+   "retT": -0.13822112903071337,
+   "amtRatio": 0.8435578128459763,
+   "gap": -0.5273648767576744,
+   "stale": false,
+   "decision": {
+    "action": {
+     "key": "watch",
+     "label": "观望",
+     "color": "#7b8698",
+     "sign": 0
+    },
+    "expect": null,
+    "n": 0,
+    "era": "—",
+    "why": "跳空未达 ±1% 阈值，历史上无边缘"
+   },
+   "source": "新浪 hq",
+   "proxy": false
+  },
+  {
+   "key": "szcz",
+   "name": "深证成指",
+   "retT": 0.21388278851057763,
+   "amtRatio": 0.8171896992235915,
+   "gap": -0.721453326386845,
+   "stale": false,
+   "decision": {
+    "action": {
+     "key": "watch",
+     "label": "观望",
+     "color": "#7b8698",
+     "sign": 0
+    },
+    "expect": null,
+    "n": 0,
+    "era": "—",
+    "why": "跳空未达 ±1% 阈值，历史上无边缘"
+   },
+   "source": "新浪 hq",
+   "proxy": false
+  },
+  {
+   "key": "cyb",
+   "name": "创业板指",
+   "retT": 0.2806288186594452,
+   "amtRatio": 0.7488974902029943,
+   "gap": -0.8643463155585396,
+   "stale": false,
+   "decision": {
+    "action": {
+     "key": "watch",
+     "label": "观望",
+     "color": "#7b8698",
+     "sign": 0
+    },
+    "expect": null,
+    "n": 0,
+    "era": "—",
+    "why": "跳空未达 ±1% 阈值，历史上无边缘"
+   },
+   "source": "新浪 hq",
+   "proxy": false
+  },
+  {
+   "key": "hs300",
+   "name": "沪深300",
+   "retT": -0.17330060238779366,
+   "amtRatio": 0.8002362307044949,
+   "gap": -0.5904804568707345,
+   "stale": false,
+   "decision": {
+    "action": {
+     "key": "watch",
+     "label": "观望",
+     "color": "#7b8698",
+     "sign": 0
+    },
+    "expect": null,
+    "n": 0,
+    "era": "—",
+    "why": "跳空未达 ±1% 阈值，历史上无边缘"
+   },
+   "source": "新浪 hq",
+   "proxy": false
+  }
+ ]
 }

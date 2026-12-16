@@ -1,0 +1,1074 @@
+{
+ "generatedAt": "2026-12-15T07:45:10.131Z",
+ "windowDays": 365,
+ "note": "开盘缺口→当天走势。每只个股用自身σ分档（阈值随股票自适应）。verdict 四档：n<20=微（样本不足）；二项检验 p<0.05=强、p<0.10=中、否则弱。",
+ "stocks": [
+  {
+   "name": "寒武纪",
+   "sym": "sh688256",
+   "recent": {
+    "n": 243,
+    "mean": -0.26,
+    "sigma": 2.9,
+    "buckets": [
+     {
+      "label": "深低开 ≤−2σ",
+      "dir": "low",
+      "loAbs": null,
+      "hiAbs": -6.05,
+      "n": 1,
+      "upPct": 0,
+      "closeAvg": -2.83,
+      "lowAvg": -4.85,
+      "highAvg": 0.24,
+      "verdict": "微"
+     },
+     {
+      "label": "中低开 −2σ~−1σ",
+      "dir": "low",
+      "loAbs": -6.05,
+      "hiAbs": -3.16,
+      "n": 8,
+      "upPct": 62.5,
+      "closeAvg": 0.57,
+      "lowAvg": -1.76,
+      "highAvg": 3.96,
+      "verdict": "微"
+     },
+     {
+      "label": "浅低开 −1σ~−0.5σ",
+      "dir": "low",
+      "loAbs": -3.16,
+      "hiAbs": -1.71,
+      "n": 34,
+      "upPct": 50,
+      "closeAvg": -0.41,
+      "lowAvg": -3.03,
+      "highAvg": 3.14,
+      "verdict": "弱"
+     },
+     {
+      "label": "平开 ±0.5σ",
+      "dir": "flat",
+      "loAbs": -1.71,
+      "hiAbs": 1.18,
+      "n": 151,
+      "upPct": 54.3,
+      "closeAvg": 0.43,
+      "lowAvg": -2.44,
+      "highAvg": 3.28,
+      "verdict": "弱"
+     },
+     {
+      "label": "浅高开 +0.5σ~+1σ",
+      "dir": "high",
+      "loAbs": 1.18,
+      "hiAbs": 2.63,
+      "n": 35,
+      "upPct": 40,
+      "closeAvg": -0.24,
+      "lowAvg": -3.1,
+      "highAvg": 2.92,
+      "verdict": "弱"
+     },
+     {
+      "label": "中高开 +1σ~+2σ",
+      "dir": "high",
+      "loAbs": 2.63,
+      "hiAbs": 5.53,
+      "n": 13,
+      "upPct": 61.5,
+      "closeAvg": 1.79,
+      "lowAvg": -3.3,
+      "highAvg": 4.68,
+      "verdict": "微"
+     },
+     {
+      "label": "深高开 ≥+2σ",
+      "dir": "high",
+      "loAbs": 5.53,
+      "hiAbs": null,
+      "n": 1,
+      "upPct": 0,
+      "closeAvg": -2.94,
+      "lowAvg": -3.33,
+      "highAvg": 3.51,
+      "verdict": "微"
+     }
+    ],
+    "monthly": [
+     {
+      "m": 1,
+      "hiN": 2,
+      "hiLowPct": 50,
+      "loN": 0,
+      "loHighPct": null
+     },
+     {
+      "m": 2,
+      "hiN": 3,
+      "hiLowPct": 66.7,
+      "loN": 2,
+      "loHighPct": 50
+     },
+     {
+      "m": 3,
+      "hiN": 3,
+      "hiLowPct": 33.3,
+      "loN": 6,
+      "loHighPct": 66.7
+     },
+     {
+      "m": 4,
+      "hiN": 3,
+      "hiLowPct": 0,
+      "loN": 0,
+      "loHighPct": null
+     },
+     {
+      "m": 5,
+      "hiN": 4,
+      "hiLowPct": 25,
+      "loN": 4,
+      "loHighPct": 25
+     },
+     {
+      "m": 6,
+      "hiN": 4,
+      "hiLowPct": 100,
+      "loN": 2,
+      "loHighPct": 50
+     },
+     {
+      "m": 7,
+      "hiN": 10,
+      "hiLowPct": 70,
+      "loN": 7,
+      "loHighPct": 14.3
+     },
+     {
+      "m": 8,
+      "hiN": 4,
+      "hiLowPct": 50,
+      "loN": 5,
+      "loHighPct": 40
+     },
+     {
+      "m": 9,
+      "hiN": 4,
+      "hiLowPct": 100,
+      "loN": 3,
+      "loHighPct": 100
+     },
+     {
+      "m": 10,
+      "hiN": 3,
+      "hiLowPct": 33.3,
+      "loN": 3,
+      "loHighPct": 66.7
+     },
+     {
+      "m": 11,
+      "hiN": 9,
+      "hiLowPct": 44.4,
+      "loN": 7,
+      "loHighPct": 71.4
+     },
+     {
+      "m": 12,
+      "hiN": 0,
+      "hiLowPct": null,
+      "loN": 4,
+      "loHighPct": 50
+     }
+    ]
+   },
+   "full": {
+    "n": 1554,
+    "mean": -0.12,
+    "sigma": 1.93,
+    "buckets": [
+     {
+      "label": "深低开 ≤−2σ",
+      "dir": "low",
+      "loAbs": null,
+      "hiAbs": -3.99,
+      "n": 19,
+      "upPct": 57.9,
+      "closeAvg": 0.15,
+      "lowAvg": -3.3,
+      "highAvg": 3.77,
+      "verdict": "微"
+     },
+     {
+      "label": "中低开 −2σ~−1σ",
+      "dir": "low",
+      "loAbs": -3.99,
+      "hiAbs": -2.05,
+      "n": 107,
+      "upPct": 53.3,
+      "closeAvg": 0.28,
+      "lowAvg": -3.02,
+      "highAvg": 4.26,
+      "verdict": "弱"
+     },
+     {
+      "label": "浅低开 −1σ~−0.5σ",
+      "dir": "low",
+      "loAbs": -2.05,
+      "hiAbs": -1.09,
+      "n": 199,
+      "upPct": 51.3,
+      "closeAvg": 0.46,
+      "lowAvg": -2.69,
+      "highAvg": 3.79,
+      "verdict": "弱"
+     },
+     {
+      "label": "平开 ±0.5σ",
+      "dir": "flat",
+      "loAbs": -1.09,
+      "hiAbs": 0.85,
+      "n": 945,
+      "upPct": 50.9,
+      "closeAvg": 0.36,
+      "lowAvg": -2.11,
+      "highAvg": 2.96,
+      "verdict": "弱"
+     },
+     {
+      "label": "浅高开 +0.5σ~+1σ",
+      "dir": "high",
+      "loAbs": 0.85,
+      "hiAbs": 1.81,
+      "n": 148,
+      "upPct": 45.9,
+      "closeAvg": -0.07,
+      "lowAvg": -2.71,
+      "highAvg": 3.14,
+      "verdict": "弱"
+     },
+     {
+      "label": "中高开 +1σ~+2σ",
+      "dir": "high",
+      "loAbs": 1.81,
+      "hiAbs": 3.75,
+      "n": 99,
+      "upPct": 46.5,
+      "closeAvg": 0,
+      "lowAvg": -3.11,
+      "highAvg": 3.36,
+      "verdict": "弱"
+     },
+     {
+      "label": "深高开 ≥+2σ",
+      "dir": "high",
+      "loAbs": 3.75,
+      "hiAbs": null,
+      "n": 37,
+      "upPct": 40.5,
+      "closeAvg": 1.13,
+      "lowAvg": -3.53,
+      "highAvg": 5.38,
+      "verdict": "弱"
+     }
+    ]
+   }
+  },
+  {
+   "name": "比亚迪",
+   "sym": "sz002594",
+   "recent": {
+    "n": 243,
+    "mean": -0.16,
+    "sigma": 0.72,
+    "buckets": [
+     {
+      "label": "深低开 ≤−2σ",
+      "dir": "low",
+      "loAbs": null,
+      "hiAbs": -1.59,
+      "n": 7,
+      "upPct": 57.1,
+      "closeAvg": 0.42,
+      "lowAvg": -0.96,
+      "highAvg": 1.97,
+      "verdict": "微"
+     },
+     {
+      "label": "中低开 −2σ~−1σ",
+      "dir": "low",
+      "loAbs": -1.59,
+      "hiAbs": -0.88,
+      "n": 22,
+      "upPct": 59.1,
+      "closeAvg": 0.4,
+      "lowAvg": -1.04,
+      "highAvg": 1.37,
+      "verdict": "弱"
+     },
+     {
+      "label": "浅低开 −1σ~−0.5σ",
+      "dir": "low",
+      "loAbs": -0.88,
+      "hiAbs": -0.52,
+      "n": 31,
+      "upPct": 38.7,
+      "closeAvg": -0.36,
+      "lowAvg": -1.38,
+      "highAvg": 1.17,
+      "verdict": "弱"
+     },
+     {
+      "label": "平开 ±0.5σ",
+      "dir": "flat",
+      "loAbs": -0.52,
+      "hiAbs": 0.2,
+      "n": 134,
+      "upPct": 47,
+      "closeAvg": 0.1,
+      "lowAvg": -1.08,
+      "highAvg": 1.23,
+      "verdict": "弱"
+     },
+     {
+      "label": "浅高开 +0.5σ~+1σ",
+      "dir": "high",
+      "loAbs": 0.2,
+      "hiAbs": 0.56,
+      "n": 28,
+      "upPct": 64.3,
+      "closeAvg": 0.73,
+      "lowAvg": -0.9,
+      "highAvg": 1.9,
+      "verdict": "弱"
+     },
+     {
+      "label": "中高开 +1σ~+2σ",
+      "dir": "high",
+      "loAbs": 0.56,
+      "hiAbs": 1.27,
+      "n": 14,
+      "upPct": 14.3,
+      "closeAvg": -0.76,
+      "lowAvg": -1.63,
+      "highAvg": 1.13,
+      "verdict": "微"
+     },
+     {
+      "label": "深高开 ≥+2σ",
+      "dir": "high",
+      "loAbs": 1.27,
+      "hiAbs": null,
+      "n": 7,
+      "upPct": 42.9,
+      "closeAvg": -0.63,
+      "lowAvg": -1.58,
+      "highAvg": 1.3,
+      "verdict": "微"
+     }
+    ],
+    "monthly": [
+     {
+      "m": 1,
+      "hiN": 5,
+      "hiLowPct": 100,
+      "loN": 2,
+      "loHighPct": 50
+     },
+     {
+      "m": 2,
+      "hiN": 2,
+      "hiLowPct": 100,
+      "loN": 4,
+      "loHighPct": 75
+     },
+     {
+      "m": 3,
+      "hiN": 6,
+      "hiLowPct": 66.7,
+      "loN": 3,
+      "loHighPct": 100
+     },
+     {
+      "m": 4,
+      "hiN": 6,
+      "hiLowPct": 33.3,
+      "loN": 4,
+      "loHighPct": 25
+     },
+     {
+      "m": 5,
+      "hiN": 4,
+      "hiLowPct": 75,
+      "loN": 5,
+      "loHighPct": 0
+     },
+     {
+      "m": 6,
+      "hiN": 1,
+      "hiLowPct": 0,
+      "loN": 11,
+      "loHighPct": 27.3
+     },
+     {
+      "m": 7,
+      "hiN": 4,
+      "hiLowPct": 0,
+      "loN": 7,
+      "loHighPct": 71.4
+     },
+     {
+      "m": 8,
+      "hiN": 3,
+      "hiLowPct": 33.3,
+      "loN": 1,
+      "loHighPct": 0
+     },
+     {
+      "m": 9,
+      "hiN": 3,
+      "hiLowPct": 33.3,
+      "loN": 5,
+      "loHighPct": 20
+     },
+     {
+      "m": 10,
+      "hiN": 2,
+      "hiLowPct": 50,
+      "loN": 5,
+      "loHighPct": 80
+     },
+     {
+      "m": 11,
+      "hiN": 6,
+      "hiLowPct": 66.7,
+      "loN": 6,
+      "loHighPct": 66.7
+     },
+     {
+      "m": 12,
+      "hiN": 7,
+      "hiLowPct": 42.9,
+      "loN": 7,
+      "loHighPct": 57.1
+     }
+    ]
+   },
+   "full": {
+    "n": 1599,
+    "mean": -0.05,
+    "sigma": 2.11,
+    "buckets": [
+     {
+      "label": "深低开 ≤−2σ",
+      "dir": "low",
+      "loAbs": null,
+      "hiAbs": -4.27,
+      "n": 10,
+      "upPct": 50,
+      "closeAvg": 0.27,
+      "lowAvg": -1.45,
+      "highAvg": 2.5,
+      "verdict": "微"
+     },
+     {
+      "label": "中低开 −2σ~−1σ",
+      "dir": "low",
+      "loAbs": -4.27,
+      "hiAbs": -2.16,
+      "n": 54,
+      "upPct": 51.9,
+      "closeAvg": 0.33,
+      "lowAvg": -2.26,
+      "highAvg": 2.72,
+      "verdict": "弱"
+     },
+     {
+      "label": "浅低开 −1σ~−0.5σ",
+      "dir": "low",
+      "loAbs": -2.16,
+      "hiAbs": -1.1,
+      "n": 131,
+      "upPct": 54.2,
+      "closeAvg": 0.23,
+      "lowAvg": -1.82,
+      "highAvg": 2.05,
+      "verdict": "弱"
+     },
+     {
+      "label": "平开 ±0.5σ",
+      "dir": "flat",
+      "loAbs": -1.1,
+      "hiAbs": 1.01,
+      "n": 1200,
+      "upPct": 46.8,
+      "closeAvg": 0.08,
+      "lowAvg": -1.44,
+      "highAvg": 1.55,
+      "verdict": "强"
+     },
+     {
+      "label": "浅高开 +0.5σ~+1σ",
+      "dir": "high",
+      "loAbs": 1.01,
+      "hiAbs": 2.06,
+      "n": 128,
+      "upPct": 47.7,
+      "closeAvg": 0.47,
+      "lowAvg": -1.68,
+      "highAvg": 2.23,
+      "verdict": "弱"
+     },
+     {
+      "label": "中高开 +1σ~+2σ",
+      "dir": "high",
+      "loAbs": 2.06,
+      "hiAbs": 4.17,
+      "n": 60,
+      "upPct": 48.3,
+      "closeAvg": 0.24,
+      "lowAvg": -2.29,
+      "highAvg": 2.39,
+      "verdict": "弱"
+     },
+     {
+      "label": "深高开 ≥+2σ",
+      "dir": "high",
+      "loAbs": 4.17,
+      "hiAbs": null,
+      "n": 16,
+      "upPct": 18.8,
+      "closeAvg": -1.25,
+      "lowAvg": -3.03,
+      "highAvg": 1.61,
+      "verdict": "微"
+     }
+    ]
+   }
+  },
+  {
+   "name": "融捷股份",
+   "sym": "sz002192",
+   "recent": {
+    "n": 243,
+    "mean": 0.05,
+    "sigma": 1.99,
+    "buckets": [
+     {
+      "label": "深低开 ≤−2σ",
+      "dir": "low",
+      "loAbs": null,
+      "hiAbs": -3.93,
+      "n": 5,
+      "upPct": 40,
+      "closeAvg": 0.27,
+      "lowAvg": -2.77,
+      "highAvg": 4.04,
+      "verdict": "微"
+     },
+     {
+      "label": "中低开 −2σ~−1σ",
+      "dir": "low",
+      "loAbs": -3.93,
+      "hiAbs": -1.94,
+      "n": 27,
+      "upPct": 48.1,
+      "closeAvg": 0.25,
+      "lowAvg": -2.39,
+      "highAvg": 3.6,
+      "verdict": "弱"
+     },
+     {
+      "label": "浅低开 −1σ~−0.5σ",
+      "dir": "low",
+      "loAbs": -1.94,
+      "hiAbs": -0.94,
+      "n": 31,
+      "upPct": 41.9,
+      "closeAvg": -0.92,
+      "lowAvg": -3.08,
+      "highAvg": 2.39,
+      "verdict": "弱"
+     },
+     {
+      "label": "平开 ±0.5σ",
+      "dir": "flat",
+      "loAbs": -0.94,
+      "hiAbs": 1.05,
+      "n": 123,
+      "upPct": 52,
+      "closeAvg": 0.1,
+      "lowAvg": -2.64,
+      "highAvg": 3,
+      "verdict": "弱"
+     },
+     {
+      "label": "浅高开 +0.5σ~+1σ",
+      "dir": "high",
+      "loAbs": 1.05,
+      "hiAbs": 2.05,
+      "n": 33,
+      "upPct": 33.3,
+      "closeAvg": -0.13,
+      "lowAvg": -2.46,
+      "highAvg": 2.73,
+      "verdict": "中"
+     },
+     {
+      "label": "中高开 +1σ~+2σ",
+      "dir": "high",
+      "loAbs": 2.05,
+      "hiAbs": 4.04,
+      "n": 16,
+      "upPct": 50,
+      "closeAvg": 0.61,
+      "lowAvg": -2.64,
+      "highAvg": 2.93,
+      "verdict": "微"
+     },
+     {
+      "label": "深高开 ≥+2σ",
+      "dir": "high",
+      "loAbs": 4.04,
+      "hiAbs": null,
+      "n": 8,
+      "upPct": 37.5,
+      "closeAvg": -0.07,
+      "lowAvg": -2.81,
+      "highAvg": 1.88,
+      "verdict": "微"
+     }
+    ],
+    "monthly": [
+     {
+      "m": 1,
+      "hiN": 8,
+      "hiLowPct": 75,
+      "loN": 4,
+      "loHighPct": 50
+     },
+     {
+      "m": 2,
+      "hiN": 5,
+      "hiLowPct": 60,
+      "loN": 5,
+      "loHighPct": 60
+     },
+     {
+      "m": 3,
+      "hiN": 8,
+      "hiLowPct": 37.5,
+      "loN": 5,
+      "loHighPct": 40
+     },
+     {
+      "m": 4,
+      "hiN": 4,
+      "hiLowPct": 25,
+      "loN": 3,
+      "loHighPct": 66.7
+     },
+     {
+      "m": 5,
+      "hiN": 2,
+      "hiLowPct": 100,
+      "loN": 5,
+      "loHighPct": 40
+     },
+     {
+      "m": 6,
+      "hiN": 2,
+      "hiLowPct": 50,
+      "loN": 8,
+      "loHighPct": 50
+     },
+     {
+      "m": 7,
+      "hiN": 5,
+      "hiLowPct": 60,
+      "loN": 8,
+      "loHighPct": 25
+     },
+     {
+      "m": 8,
+      "hiN": 8,
+      "hiLowPct": 75,
+      "loN": 2,
+      "loHighPct": 0
+     },
+     {
+      "m": 9,
+      "hiN": 3,
+      "hiLowPct": 100,
+      "loN": 4,
+      "loHighPct": 25
+     },
+     {
+      "m": 10,
+      "hiN": 3,
+      "hiLowPct": 66.7,
+      "loN": 6,
+      "loHighPct": 50
+     },
+     {
+      "m": 11,
+      "hiN": 5,
+      "hiLowPct": 80,
+      "loN": 7,
+      "loHighPct": 42.9
+     },
+     {
+      "m": 12,
+      "hiN": 4,
+      "hiLowPct": 25,
+      "loN": 6,
+      "loHighPct": 66.7
+     }
+    ]
+   },
+   "full": {
+    "n": 1599,
+    "mean": -0.01,
+    "sigma": 1.6,
+    "buckets": [
+     {
+      "label": "深低开 ≤−2σ",
+      "dir": "low",
+      "loAbs": null,
+      "hiAbs": -3.2,
+      "n": 31,
+      "upPct": 45.2,
+      "closeAvg": 0.46,
+      "lowAvg": -1.95,
+      "highAvg": 3.91,
+      "verdict": "弱"
+     },
+     {
+      "label": "中低开 −2σ~−1σ",
+      "dir": "low",
+      "loAbs": -3.2,
+      "hiAbs": -1.61,
+      "n": 129,
+      "upPct": 55,
+      "closeAvg": 0.63,
+      "lowAvg": -2.59,
+      "highAvg": 3.9,
+      "verdict": "弱"
+     },
+     {
+      "label": "浅低开 −1σ~−0.5σ",
+      "dir": "low",
+      "loAbs": -1.61,
+      "hiAbs": -0.81,
+      "n": 223,
+      "upPct": 47.5,
+      "closeAvg": 0.08,
+      "lowAvg": -2.15,
+      "highAvg": 2.87,
+      "verdict": "弱"
+     },
+     {
+      "label": "平开 ±0.5σ",
+      "dir": "flat",
+      "loAbs": -0.81,
+      "hiAbs": 0.79,
+      "n": 898,
+      "upPct": 48,
+      "closeAvg": 0.1,
+      "lowAvg": -2.05,
+      "highAvg": 2.52,
+      "verdict": "弱"
+     },
+     {
+      "label": "浅高开 +0.5σ~+1σ",
+      "dir": "high",
+      "loAbs": 0.79,
+      "hiAbs": 1.59,
+      "n": 141,
+      "upPct": 44,
+      "closeAvg": -0.16,
+      "lowAvg": -2.73,
+      "highAvg": 2.7,
+      "verdict": "弱"
+     },
+     {
+      "label": "中高开 +1σ~+2σ",
+      "dir": "high",
+      "loAbs": 1.59,
+      "hiAbs": 3.19,
+      "n": 112,
+      "upPct": 48.2,
+      "closeAvg": 0.26,
+      "lowAvg": -2.59,
+      "highAvg": 2.97,
+      "verdict": "弱"
+     },
+     {
+      "label": "深高开 ≥+2σ",
+      "dir": "high",
+      "loAbs": 3.19,
+      "hiAbs": null,
+      "n": 65,
+      "upPct": 49.2,
+      "closeAvg": 0.15,
+      "lowAvg": -3.54,
+      "highAvg": 2.46,
+      "verdict": "弱"
+     }
+    ]
+   }
+  },
+  {
+   "name": "联讯仪器",
+   "sym": "sh688808",
+   "recent": {
+    "n": 157,
+    "mean": -0.63,
+    "sigma": 4.01,
+    "buckets": [
+     {
+      "label": "深低开 ≤−2σ",
+      "dir": "low",
+      "loAbs": null,
+      "hiAbs": -8.64,
+      "n": 2,
+      "upPct": 100,
+      "closeAvg": 2.43,
+      "lowAvg": -3.05,
+      "highAvg": 6.61,
+      "verdict": "微"
+     },
+     {
+      "label": "中低开 −2σ~−1σ",
+      "dir": "low",
+      "loAbs": -8.64,
+      "hiAbs": -4.63,
+      "n": 8,
+      "upPct": 37.5,
+      "closeAvg": 1.08,
+      "lowAvg": -4.69,
+      "highAvg": 6.02,
+      "verdict": "微"
+     },
+     {
+      "label": "浅低开 −1σ~−0.5σ",
+      "dir": "low",
+      "loAbs": -4.63,
+      "hiAbs": -2.63,
+      "n": 24,
+      "upPct": 62.5,
+      "closeAvg": 2.36,
+      "lowAvg": -3.46,
+      "highAvg": 6.77,
+      "verdict": "弱"
+     },
+     {
+      "label": "平开 ±0.5σ",
+      "dir": "flat",
+      "loAbs": -2.63,
+      "hiAbs": 1.38,
+      "n": 85,
+      "upPct": 50.6,
+      "closeAvg": 0.91,
+      "lowAvg": -3.9,
+      "highAvg": 5.31,
+      "verdict": "弱"
+     },
+     {
+      "label": "浅高开 +0.5σ~+1σ",
+      "dir": "high",
+      "loAbs": 1.38,
+      "hiAbs": 3.38,
+      "n": 30,
+      "upPct": 60,
+      "closeAvg": 0.29,
+      "lowAvg": -4.9,
+      "highAvg": 4.82,
+      "verdict": "弱"
+     },
+     {
+      "label": "中高开 +1σ~+2σ",
+      "dir": "high",
+      "loAbs": 3.38,
+      "hiAbs": 7.38,
+      "n": 6,
+      "upPct": 33.3,
+      "closeAvg": -0.45,
+      "lowAvg": -5.77,
+      "highAvg": 5.38,
+      "verdict": "微"
+     },
+     {
+      "label": "深高开 ≥+2σ",
+      "dir": "high",
+      "loAbs": 7.38,
+      "hiAbs": null,
+      "n": 2,
+      "upPct": 0,
+      "closeAvg": -9.43,
+      "lowAvg": -9.9,
+      "highAvg": 1.4,
+      "verdict": "微"
+     }
+    ],
+    "monthly": [
+     {
+      "m": 4,
+      "hiN": 1,
+      "hiLowPct": 0,
+      "loN": 0,
+      "loHighPct": null
+     },
+     {
+      "m": 5,
+      "hiN": 4,
+      "hiLowPct": 25,
+      "loN": 3,
+      "loHighPct": 100
+     },
+     {
+      "m": 6,
+      "hiN": 7,
+      "hiLowPct": 42.9,
+      "loN": 3,
+      "loHighPct": 100
+     },
+     {
+      "m": 7,
+      "hiN": 6,
+      "hiLowPct": 50,
+      "loN": 5,
+      "loHighPct": 20
+     },
+     {
+      "m": 8,
+      "hiN": 6,
+      "hiLowPct": 50,
+      "loN": 5,
+      "loHighPct": 80
+     },
+     {
+      "m": 9,
+      "hiN": 1,
+      "hiLowPct": 0,
+      "loN": 1,
+      "loHighPct": 100
+     },
+     {
+      "m": 10,
+      "hiN": 5,
+      "hiLowPct": 60,
+      "loN": 7,
+      "loHighPct": 42.9
+     },
+     {
+      "m": 11,
+      "hiN": 5,
+      "hiLowPct": 60,
+      "loN": 7,
+      "loHighPct": 57.1
+     },
+     {
+      "m": 12,
+      "hiN": 3,
+      "hiLowPct": 66.7,
+      "loN": 3,
+      "loHighPct": 33.3
+     }
+    ]
+   },
+   "full": {
+    "n": 157,
+    "mean": -0.63,
+    "sigma": 4.01,
+    "buckets": [
+     {
+      "label": "深低开 ≤−2σ",
+      "dir": "low",
+      "loAbs": null,
+      "hiAbs": -8.64,
+      "n": 2,
+      "upPct": 100,
+      "closeAvg": 2.43,
+      "lowAvg": -3.05,
+      "highAvg": 6.61,
+      "verdict": "微"
+     },
+     {
+      "label": "中低开 −2σ~−1σ",
+      "dir": "low",
+      "loAbs": -8.64,
+      "hiAbs": -4.63,
+      "n": 8,
+      "upPct": 37.5,
+      "closeAvg": 1.08,
+      "lowAvg": -4.69,
+      "highAvg": 6.02,
+      "verdict": "微"
+     },
+     {
+      "label": "浅低开 −1σ~−0.5σ",
+      "dir": "low",
+      "loAbs": -4.63,
+      "hiAbs": -2.63,
+      "n": 24,
+      "upPct": 62.5,
+      "closeAvg": 2.36,
+      "lowAvg": -3.46,
+      "highAvg": 6.77,
+      "verdict": "弱"
+     },
+     {
+      "label": "平开 ±0.5σ",
+      "dir": "flat",
+      "loAbs": -2.63,
+      "hiAbs": 1.38,
+      "n": 85,
+      "upPct": 50.6,
+      "closeAvg": 0.91,
+      "lowAvg": -3.9,
+      "highAvg": 5.31,
+      "verdict": "弱"
+     },
+     {
+      "label": "浅高开 +0.5σ~+1σ",
+      "dir": "high",
+      "loAbs": 1.38,
+      "hiAbs": 3.38,
+      "n": 30,
+      "upPct": 60,
+      "closeAvg": 0.29,
+      "lowAvg": -4.9,
+      "highAvg": 4.82,
+      "verdict": "弱"
+     },
+     {
+      "label": "中高开 +1σ~+2σ",
+      "dir": "high",
+      "loAbs": 3.38,
+      "hiAbs": 7.38,
+      "n": 6,
+      "upPct": 33.3,
+      "closeAvg": -0.45,
+      "lowAvg": -5.77,
+      "highAvg": 5.38,
+      "verdict": "微"
+     },
+     {
+      "label": "深高开 ≥+2σ",
+      "dir": "high",
+      "loAbs": 7.38,
+      "hiAbs": null,
+      "n": 2,
+      "upPct": 0,
+      "closeAvg": -9.43,
+      "lowAvg": -9.9,
+      "highAvg": 1.4,
+      "verdict": "微"
+     }
+    ]
+   }
+  }
+ ]
+}

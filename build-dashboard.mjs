@@ -1,5 +1,9 @@
 // 生成紧凑版看板：45 日 5 分钟线 + 近一周情绪指标 + 事件倒计时
 import { readFileSync, writeFileSync } from 'node:fs';
+
+// 表格窄屏适配（A 横滑兜底 + B 紧凑排版），构建时内联进单文件
+const TABLE_FIT_CSS = readFileSync(new URL('./table-fit.css', import.meta.url), 'utf8');
+const TABLE_FIT_JS = readFileSync(new URL('./table-fit.js', import.meta.url), 'utf8');
 import { TH, ACTIONS, stateOf, decide, playbook } from './signal.mjs';
 import { tiersOpt } from './sentiment-map.mjs';
 
@@ -226,7 +230,7 @@ function barsChart() {
 // 近一周：折线
 function lineChart(key, color, unit, fmt, opts = {}) {
   const W = opts.w ?? 500, H = opts.h ?? 190;
-  const P = { t: 18, r: 10, b: 30, l: 46 };
+  const P = { t: 16, r: 6, b: 28, l: 34 };
   const n = data.length, iw = W - P.l - P.r, ih = H - P.t - P.b;
   const vals = data.map((d) => d[key]);
   const lo = Math.min(...vals), hi = Math.max(...vals), padv = (hi - lo || 1) * 0.22;
@@ -296,12 +300,13 @@ const cards = EVENTS.map((e) => {
   const kindCls = e.kind === '中美互动' ? 'kind us' : e.kind === '休市' ? 'kind hol' : 'kind';
   // 有来源的标注来源，方便回溯核实
   const srcNote = e.source ? ` · 来源：${esc(e.source)}` : '';
-  return `<div class="ev${live || e.days <= 14 ? ' urgent' : ''}">
+  return `<div class="ev${live || e.days <= 14 ? ' urgent' : ''}" data-start="${e.date}" data-end="${e.endDate ?? e.date}">
     ${badge}
     <div><div class="ev-name">${esc(e.name)}<em class="${kindCls}">${esc(e.kind)}</em>${e.src === 'habit' ? '<em class="habit">惯例推算</em>' : ''}</div>
     <div class="ev-meta">${e.span ? esc(e.span) + ' · ' : ''}${esc(e.date)}${e.note ? ' · ' + esc(e.note) : ''}</div>
     ${srcNote ? `<div class="ev-meta">${srcNote.slice(3)}</div>` : ''}</div></div>`;
 }).join('');
+
 
 // 节假日效应表：长假前 5 日 / 节后首日 / 节后 5 日的上证表现（16 年样本）
 const pct = (v) => `<span class="${v > 0 ? 'up' : v < 0 ? 'down' : ''}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>`;
@@ -541,6 +546,45 @@ for (const [d, v] of Object.entries(dtDaily)) {
   if (v.small == null) v.small = raw.small;
 }
 if (dtMissing) console.warn(`警告: ${dtMissing} 个交易日在 dt-counts.json 中无对应记录`);
+// 盘中跌停曲线（dt-intraday.json）：只有 38 天有回填数据。
+// 为什么需要：收盘跌停家数是个**快照**——盘中一度 46 家跌停、尾盘拉回收成 12 家，
+// 按收盘算这一天根本不算恐慌日，但当天持有人的体感是崩过的。用户 2026-10-23 提的就是这个。
+// 口径：盘中峰值 ≥ INTRADAY_PEAK_MIN 家（与面板「60 家记满分」同一把尺）就记为盘中恐慌日，
+// 即使收盘已经修复，也要进标记名单，并明确标出「盘中 46 → 收盘 12」这种落差。
+const INTRADAY_PEAK_MIN = 60;
+let dtIntra = {};
+try {
+  dtIntra = JSON.parse(readFileSync('dt-intraday.json', 'utf8')).days ?? {};
+} catch {
+  console.warn('警告: dt-intraday.json 不存在，盘中恐慌日将无法识别');
+}
+// 第二份数据：dt-touch.json = 全窗口「日线最低价触及跌停价」的家数（fetch-dt-touch.py 产出）。
+// dt-intraday.json 只覆盖收盘已触发的标记日，样本里 peak 永远≈close；要识别
+// 「盘中崩、收盘修复」的日子必须靠这份全窗口扫描。
+let dtTouch = {};
+try {
+  dtTouch = JSON.parse(readFileSync('dt-touch.json', 'utf8')).days ?? {};
+} catch {
+  console.warn('警告: dt-touch.json 不存在，盘中恐慌只能依赖 38 天的分钟级样本');
+}
+// 相对口径：盘中峰值至少是收盘的 1.5 倍才算「盘中崩过、收盘修复」，否则就是整天封死
+// （那种日子收盘口径本来就会标记，不需要盘中口径再补一遍）。
+const INTRADAY_RATIO = 1.5;
+const intradayOf = (d) => {
+  const x = dtIntra[d];
+  const s = dtTouch[d];
+  if (!x && !s) return null;
+  const curve = Array.isArray(x?.curve) ? x.curve : [];
+  const touch = Array.isArray(x?.touch) ? x.touch : [];
+  // ⚠️ 两个来源的家数**不能混着比**：dt-touch 只含「现在还在市」的个股，家数系统性地比
+  // dt-stats 的 dt 少（例如 2024-02-05：dt-stats 记 1344 家，dt-touch 记 617 家）。
+  // 所以峰值/收盘两个数一律取同一来源：有 dt-touch 就用它自己的 touch/close。
+  if (s) return { peak: s.touch, close: s.close };
+  const peakCurve = x.max ?? Math.max(0, ...touch, ...curve);
+  const closeCurve = curve.length ? curve[curve.length - 1] : null;
+  return { peak: peakCurve, close: closeCurve };
+};
+
 // 三档门槛现在挂在**恐慌分位 sent** 上（前 5% / 3% / 1%），与面板刻度同一量纲，
 // 且不随窗口长度重标。字段名用 minSent 以免和绝对严重度分混淆。
 const DT_TIERS = (dtStats?.tiers ?? [])
@@ -643,10 +687,29 @@ const extLo = DT_TIERS?.length ? Math.max(...DT_TIERS.map((t) => t.minSent)) : 9
   };
 })();
 
-const markedDays = Object.entries(dtDaily)
-  .map(([d, v]) => ({ d, ...v, sent: senti?.daily?.[d]?.sent ?? null }))
-  .filter((v) => v.sent != null && v.sent >= (dtStats?.tiers?.[0]?.sentLo ?? 95))
+const SENT_LO = dtStats?.tiers?.[0]?.sentLo ?? 95;
+const closeMarked = Object.entries(dtDaily)
+  .map(([d, v]) => ({ d, ...v, sent: senti?.daily?.[d]?.sent ?? null, intra: intradayOf(d) }))
+  .filter((v) => v.sent != null && v.sent >= SENT_LO)
   .sort((a, b) => b.sent - a.sent);
+const closeMarkedSet = new Set(closeMarked.map((v) => v.d));
+// 收盘看不出来、但盘中崩过的那几天：补进标记名单，并带上「峰值 → 收盘」的落差
+const intradayMarked = [...new Set([...Object.keys(dtTouch), ...Object.keys(dtIntra)])]
+  .map((d) => ({ d, intra: intradayOf(d), day: dtDaily[d] }))
+  .filter((o) => o.intra && o.intra.peak >= INTRADAY_PEAK_MIN && !closeMarkedSet.has(o.d)
+    && (o.intra.close == null || o.intra.peak >= o.intra.close * INTRADAY_RATIO))
+  .map(({ d, intra, day }) => ({
+    d,
+    ...(day ?? { dt: intra.close ?? 0, cap: 0, mem: 0, big: 0, mid: 0, small: 0, score: 0, type: null }),
+    sent: senti?.daily?.[d]?.sent ?? null,
+    intra,
+    viaIntraday: true,
+  }))
+  .sort((a, b) => b.intra.peak - a.intra.peak);
+const markedDays = [...closeMarked, ...intradayMarked];
+if (intradayMarked.length) {
+  console.log(`盘中恐慌: 补进 ${intradayMarked.length} 天（收盘没触发、盘中峰值 ≥${INTRADAY_PEAK_MIN} 家）: ${intradayMarked.map((v) => `${v.d}(${v.intra.peak}→${v.intra.close ?? '—'})`).join(' ')}`);
+}
 const countMissed = markedDays.filter((v) => v.dt < 60);   // 纯家数阈值会漏掉
 
 // 情绪分阈值 → 次日上涨率。样本拉长后中档阈值（≥60）的边际会塌掉，这类行整行标红。
@@ -700,7 +763,7 @@ const statePanel = senti
       </table>
       <div class="sect" style="margin-top:14px">恐慌分位 · 每日散点</div>
       <div id="sentChart"></div>
-      <div class="tiny" style="margin-top:4px">左轴 = <b>情绪分</b>（0~100，与上方刻度同一量纲，越高越恐慌），右轴 = <b>乐观指数</b>（= 100 − 情绪分，镜像，越高越乐观），横轴 = 交易日；两侧是同一个分布（都是 N(50, 15²)）的两种读法，共用网格线。滚轮缩放 · 拖拽平移 · 双击复位；悬停看该日跌停家数。<br>
+      <div class="tiny" style="margin-top:4px">左轴 = <b>情绪分</b>（0~100，与上方刻度同一量纲，越高越恐慌），右轴 = <b>乐观指数</b>（= 100 − 情绪分，镜像，越高越乐观），横轴 = 交易日；两侧是同一个分布（都是 N(50, 15²)）的两种读法，共用网格线。滚轮缩放 · 拖拽平移（与 K 线图联动）；悬停/点按看该日跌停家数。<br>
         彩点：<i class="mk" style="background:#ec4899"></i><i class="mk" style="background:#a855f7"></i><i class="mk" style="background:#f59e0b"></i>恐慌侧（粉/紫/橙，情绪分前 5%/3%/1%）；
         <i class="mk" style="background:#22d3ee"></i><i class="mk" style="background:#2dd4bf"></i><i class="mk" style="background:#22c55e"></i>乐观侧（青/碧/绿，乐观指数前 5%/3%/1%，即情绪分最<b>低</b>的那部分）。两侧同一分位、不同色相，一个点只会命中一侧。<br>
         叠加两条指数线（<b>以显示区间第一个点为 0%，且 0% 就落在 50 中位线上</b>；百分比刻度在最右侧，围绕 0 对称）：<span style="color:#f0a24b">━</span> 上证指数
@@ -738,16 +801,18 @@ const statePanel = senti
       </table>
       <div class="sect" style="margin-top:10px">标记日的类型归属（说明"跌停潮"是三种不同事件）</div>
       <div class="tblscroll"><table class="stbl">
-        <tr><th>日期</th><th>情绪分<em class="tag">0-100</em></th><th>类型</th><th>大/中/小</th><th>市值占比</th></tr>
+        <tr><th>日期</th><th>情绪分<em class="tag">0-100</em></th><th>盘中峰值 → 收盘</th><th>类型</th><th>大/中/小</th><th>市值占比</th></tr>
         ${markedDays
           .map(
-            (r) => `<tr><td>${r.d}</td><td>${sentStr(r.d)}<span class="tiny"> 严重度 ${r.score}</span></td>
+            (r) => `<tr${r.viaIntraday ? ' class="stale"' : ''}><td>${r.d}${r.viaIntraday ? '<span class="tag">盘中</span>' : ''}</td>
+          <td>${sentStr(r.d)}<span class="tiny"> 严重度 ${r.score}</span></td>
+          <td>${r.intra ? `${r.intra.peak} 家 → ${r.intra.close ?? '—'} 家` : '<span class="tiny">无盘中数据</span>'}</td>
           <td><i class="mk" style="background:${typeColor[r.type] ?? '#555'}"></i>${r.type ?? '—'}</td>
-          <td>${r.big}/${r.mid}/${r.small}</td><td>${r.cap.toFixed(2)}%</td></tr>`,
+          <td>${r.big}/${r.mid}/${r.small}</td><td>${(r.cap ?? 0).toFixed(2)}%</td></tr>`,
           )
           .join('')}
       </table></div>
-      <div class="tiny" style="margin-top:5px">「情绪分」是 0~100 刻度上的读数（与上方刻度同一个量，算法见「说明」）；「严重度」是绝对强度分 = max(跌停家数/60, 跌停市值占比/1.0, 权重股跌停数/12)。<b>标记日按情绪分筛（门槛 ${dtStats?.tiers?.[0]?.sentLo ?? 74.7}）</b>，共 ${markedDays.length} 天，列表可滚动。</div>
+      <div class="tiny" style="margin-top:5px">「情绪分」是 0~100 刻度上的读数（与上方刻度同一个量，算法见「说明」）；「严重度」是绝对强度分 = max(跌停家数/60, 跌停市值占比/1.0, 权重股跌停数/12)。<b>标记日有两种来源</b>：①收盘情绪分 ≥ ${SENT_LO}（${closeMarked.length} 天）；②<b>盘中崩、收盘修复</b>：盘中峰值 ≥ ${INTRADAY_PEAK_MIN} 家、且至少是收盘的 ${INTRADAY_RATIO} 倍（${intradayMarked.length} 天，行内标「盘中」）。这两列家数取自同一遍全市场日线扫描，只含当前仍在市的个股，所以比上面的 dt 家数略少；只统计收盘会把这几天整段漏掉。合计 ${markedDays.length} 天，列表可滚动。<b>图上</b>：实心点＝收盘口径，半透明大圈（饱和度减半、大一圈）＝盘中口径，两者重叠的日子是一枚「光晕＋实心核」。</div>
     </div>
   </div>
   <div class="foot">
@@ -885,7 +950,41 @@ const themeJs = readFileSync('theme.js', 'utf8');
 const pwaJs = readFileSync('pwa.js', 'utf8');
 const rollerJs = readFileSync('date-roller.js', 'utf8');
 const updateJs = readFileSync('update-button.js', 'utf8'); // 右下角「更新」按钮（局域网内可用）
-const autosyncJs = readFileSync('autosync.js', 'utf8'); // 发现服务端有新版本时自动刷新
+const autosyncJs = readFileSync('autosync.js', 'utf8');
+// 事件倒计时按「今天」在前端重算，避免页面停留多日/自动化停歇时天数变旧
+const eventLiveJs = `(function () {
+  var t = new Date();
+  var t0 = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  function dd(iso) {
+    if (!iso) return null;
+    var p = String(iso).split('-');
+    if (p.length < 3) return null;
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return Math.round((d - t0) / 86400000);
+  }
+  var list = document.querySelectorAll('.ev[data-start]');
+  for (var k = 0; k < list.length; k++) {
+    var el = list[k];
+    var s0 = dd(el.getAttribute('data-start'));
+    var e0 = dd(el.getAttribute('data-end') || el.getAttribute('data-start'));
+    if (s0 == null || e0 == null) continue;
+    if (e0 < 0) { el.style.display = 'none'; continue; }
+    var box = el.querySelector('.ev-days');
+    if (!box) continue;
+    var b = box.querySelector('b'), sp = box.querySelector('span');
+    if (s0 <= 0) {
+      box.classList.add('live');
+      if (b) b.textContent = '进行中';
+      if (sp) sp.textContent = (e0 === 0 ? '今日结束' : '剩 ' + e0 + ' 天');
+    } else {
+      box.classList.remove('live');
+      if (b) b.textContent = String(s0);
+      if (sp) sp.textContent = '天';
+    }
+    el.classList.toggle('urgent', s0 <= 0 || s0 <= 14);
+  }
+})();`;
+ // 发现服务端有新版本时自动刷新
 
 const touchJs = readFileSync('touch.js', 'utf8');
 const sentChartJs = readFileSync('sentiment-chart.js', 'utf8'); // 恐慌情绪散点图（面板左下方）
@@ -928,7 +1027,7 @@ document.documentElement.setAttribute('data-theme',t)})();</script>
 <style>
 :root{--bg:#141821;--card:#1b2130;--line:#2a3140;--fg:#e6ebf5;--dim:#7b8698}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;padding:16px 20px;font-size:13px}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;padding:12px 14px;font-size:13px}
 h1{font-size:17px;margin:0 0 2px}
 .sub{color:var(--dim);font-size:11px;margin-bottom:12px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
@@ -938,7 +1037,7 @@ h1{font-size:17px;margin:0 0 2px}
 .kpi .v .u{font-size:12px;color:var(--dim);margin-left:2px}
 .kpi .d{font-size:11px;color:var(--dim);margin-top:2px}
 .up{color:#ef4d5a}.down{color:#3fa66b}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px 14px;margin-bottom:10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:8px}
 .panel h2{font-size:12.5px;margin:0 0 7px;font-weight:600;color:#c3ccdb}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 .row .panel{margin-bottom:0}
@@ -976,7 +1075,7 @@ h1{font-size:17px;margin:0 0 2px}
 .gscale span{position:absolute;transform:translateX(-50%);font-size:9.5px;color:var(--dim)}
 .bignum{font-size:12px;color:var(--dim);margin:2px 0 6px}
 .bignum b{font-size:19px;color:#e6ebf5;font-weight:700}
-.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stbl{width:100%;border-collapse:collapse;font-size:11.5px}
 .stbl th{text-align:left;color:var(--dim);font-weight:500;font-size:10.5px;padding:3px 6px;border-bottom:1px solid var(--line)}
 .stbl td{padding:3.5px 6px;border-bottom:1px solid #232b3a}
@@ -1158,14 +1257,14 @@ table.stbl.scen td:nth-child(4),table.stbl.scen th:nth-child(4){text-align:right
 #intraSvgCum,#intraSvgDay,#cdSh,#cdCyb,#cdKc50{touch-action:pan-y;-webkit-user-select:none;user-select:none}
 /* 窄屏（折叠屏内屏 / 手机竖屏）：双列变单列，避免图表被压到 ~180px 以下 */
 @media (max-width:860px){
-  body{padding:12px 14px}
+  body{padding:8px 10px}
   .kpis{grid-template-columns:repeat(2,1fr)}
   .row{grid-template-columns:1fr!important}
   .sgrid{grid-template-columns:1fr!important}
 }
 @media (max-width:560px){
   .kpis{grid-template-columns:1fr 1fr;gap:8px}
-  .panel{padding:10px 11px}
+  .panel{padding:8px 9px}
   .themebtn{top:10px;right:10px;padding:4px 8px;font-size:10px}
   .pwabtn{top:42px!important}
   .pwatip{top:10px;right:10px;max-width:200px;font-size:10px}
@@ -1275,20 +1374,35 @@ ${autoHtml}
 
 
 <div class="panel" data-panel="intra"><div class="phead"><h2>三大指数 ${tr.days.length} 日 5 分钟线<span class="hint">${tr.days[0].slice(4, 6)}/${tr.days[0].slice(6)} ~ ${tr.days.at(-1).slice(4, 6)}/${tr.days.at(-1).slice(6)} · ${tr.days.length} 个交易日 · 近 ${tr.days.length} 日用 5 分钟档，更早的几天由 15 分钟档补齐</span></h2>
-    <span class="hint">上：累计涨跌幅（区间首点为基准）· 下：每日归零（当日首点为基准）· 两图缩放与拖动联动</span></div>
+    <span class="hint">上：累计涨跌幅（区间首点为基准）· 下：每日归零（当日首点为基准）· 两图缩放与拖动联动 · <b>半透明大圈＝盘中口径</b>（盘中崩、收盘修复的日子）</span></div>
   <div class="legend">${intra.legend}</div>
   <svg id="intraSvgCum" viewBox="0 0 1040 240" style="cursor:crosshair"></svg>
   <svg id="intraSvgDay" viewBox="0 0 1040 240" style="cursor:crosshair;margin-top:6px"></svg>
 </div>
-<script>window.INTRA = ${JSON.stringify(intra.payload)};</script>
+<script>window.INTRA = ${JSON.stringify({
+      ...intra.payload,
+      // 盘中口径的日子（与情绪散点的半透明大圈同一套逻辑）：曲线图上也在对应点画一圈
+      intra: (() => {
+        const low = DT_TIERS.length ? DT_TIERS[DT_TIERS.length - 1].color : '#ec4899';
+        const out = [];
+        for (const [d, v] of Object.entries(dtTouch)) {
+          if (!v || v.touch < INTRADAY_PEAK_MIN) continue;
+          if (v.close != null && v.touch < v.close * INTRADAY_RATIO) continue;
+          const sent = senti?.daily?.[d]?.sent ?? null;
+          const tier = sent == null ? null : DT_TIERS.find((x) => sent >= x.minSent);
+          out.push({ d: d.replace(/-/g, ''), color: tier ? tier.color : low, peak: v.touch, close: v.close });
+        }
+        return out;
+      })(),
+    })};</script>
 <script>${touchJs}</script>
 <script>${zoomJs}</script>
 
 <div class="row">
   <div class="panel" data-panel="candles"><div class="phead"><h2>上证指数 <span class="chg" data-chg="cdSh"></span></h2>
-      <span class="hint">日线 · 滚轮缩放 / 拖拽平移 / 双击复位 ·
+      <span class="hint">日线 · 滚轮缩放 / 拖拽平移（四图联动）·
         <i class="mk" style="background:#ec4899"></i>最严重 5%
-        <i class="mk" style="background:#a855f7"></i>最严重 3%        <i class="mk" style="background:#f59e0b"></i>最严重 1%<span class="tiny">（档位按恐慌分位切：最严重的 5% / 3% / 1%）</span></span></div>
+        <i class="mk" style="background:#a855f7"></i>最严重 3%        <i class="mk" style="background:#f59e0b"></i>最严重 1%<span class="tiny">（档位按恐慌分位切：最严重的 5% / 3% / 1%）</span><span class="tiny" style="margin-left:9px"><i class="mk" style="background:transparent;box-shadow:inset 0 0 0 1.4px #ec4899;opacity:.8"></i>半透明圈＝盘中口径</span></span></div>
     <svg id="cdSh" viewBox="0 0 500 280"></svg>
   </div>
   <div class="panel" data-panel="cyb"><div class="phead"><h2>双创 <span class="hint">创业板 + 科创板 · 日线</span></h2></div>
@@ -1303,6 +1417,19 @@ ${autoHtml}
     Object.fromEntries(Object.entries(dtDaily).map(([d, v]) => [d, { ...v, sent: senti?.daily?.[d]?.sent ?? null }])),
   )};</script>
 <script>window.SENTIDX = ${JSON.stringify(SENTIDX)};</script>
+<script>window.DTTOUCH = ${JSON.stringify(
+    (() => {
+      // 「盘中曾跌停」的日子（含收盘也被标记的那些）——图表用半透明大点再画一圈，
+      // 这样两种标记重叠时两层都能看见（用户 2026-10-23 的要求）。
+      const out = {};
+      for (const [d, v] of Object.entries(dtTouch)) {
+        if (!v || v.touch < INTRADAY_PEAK_MIN) continue;
+        if (v.close != null && v.touch < v.close * INTRADAY_RATIO) continue;
+        out[d] = { peak: v.touch, close: v.close };
+      }
+      return out;
+    })(),
+  )};</script>
 <script>window.DTTIERS = ${JSON.stringify(DT_TIERS)};</script>
 <script>window.DTTIERS_OPT = ${JSON.stringify(DT_TIERS_OPT)};</script>
 <script>window.DTINTRA = ${JSON.stringify(
@@ -1361,7 +1488,10 @@ ${statePanel}
 <script>${sentChartJs}</script>
 <script>${updateJs}</script>
 <script>${autosyncJs}</script>
+<script>${eventLiveJs}</script>
 
+<style>${TABLE_FIT_CSS}</style>
+<script>${TABLE_FIT_JS}</script>
 </body></html>`;
 
 writeFileSync('astock-dashboard.html', html, 'utf8');

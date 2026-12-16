@@ -13,6 +13,7 @@
 (function () {
   const KEY = 'astock.holdings.v1';
   // 公开的持仓快照文件名（不显眼命名，但仓库里可见 —— 见 deploy-pages.mjs 的说明）
+  // 公开的持仓快照文件名（不显眼命名，但仓库里可见 —— 见 deploy-pages.mjs 的说明）
   const PUB_FILE = 'pa7k3f.json';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -201,7 +202,7 @@
     const hasAcct = typeof accountAssets === 'number' && accountAssets > 0;
     const basisValue = hasAcct ? accountAssets : marketValue;
     const basis = hasAcct ? 'account' : 'marketValue';
-    const capOf = (name) => (L.maxSingleByName?.[name] ?? L.maxSingle);
+    const capOf = (name) => (L.maxSingleByName?.[name] ?? L.maxSingle); // 到期豁免在 CONC 构建时已过滤
     const violations = [];
     for (const r of rows) {
       const share = basisValue ? (val(r) / basisValue) * 100 : 0;
@@ -448,8 +449,12 @@
   function renderSaved() {
     const box = $('holdSaved');
     if (!box) return;
-    const rows = load();
-    if (!rows.length) { box.innerHTML = '<div class="dim">本机还没有持仓数据</div>'; return; }
+    const stored = load();
+    if (!stored.length) { box.innerHTML = '<div class="dim">本机还没有持仓数据</div>'; return; }
+    // 现价 / 市值 / 盈亏用今天收盘覆盖（实现在 plan-gate.js 的 liveHoldings）。
+    // 用户 2026-10-23 报「持仓计划台的个股信息没更新」：原来这里直接渲染 localStorage 里的旧价，
+    // 所以 ④ 一直是上次同步那天的数字，而 ⑤ 个股闸门用的却是最新收盘 —— 同一页两个世界。
+    const rows = window.GATE_LIVE_HOLDINGS ? window.GATE_LIVE_HOLDINGS(stored) : stored;
     let acct = null;
     try { acct = JSON.parse(localStorage.getItem(ACCT_KEY) || 'null'); } catch { /* 忽略 */ }
     let cost = 0, value = 0;
@@ -459,17 +464,33 @@
       cost += c; value += v;
     }
     const pnl = value - cost;
+    // 价格口径必须写在脸上，否则「到底更新没有」永远说不清
+    const priceAsOf = (() => {
+      const ds = rows.map((r) => r.priceDate).filter(Boolean).sort();
+      return ds.length ? ds[ds.length - 1] : null;
+    })();
+    const liveN = rows.filter((r) => r.priceDate).length;
+    const priceStrip = liveN
+      ? `<div class="datastrip">现价 / 市值 / 浮动 <b>按 ${priceAsOf} 收盘重算</b>（${liveN}/${rows.length} 只匹配到行情）· 股数与成本仍是你上次同步的</div>`
+      : `<div class="datastrip" style="color:#e0a860">⚠️ ${rows.length} 只都没匹配到今日行情，现价还是你同步那天的 —— 检查名字是否与闸门一致</div>`;
     // 账户层面：这才是「实际损失多大」的正确口径。
     // 个股亏 23% 听着吓人，但仓位只有 45.8%，组合层面相对总资产只亏 11.2%。
     let acctHtml = '';
     if (acct?.assets) {
-      const mv = acct.marketValue ?? value;
+      // 账户这行也必须跟着现价动，否则「总资产/仓位」永远停在同步那天。
+      // 恒等式：总资产 = 现金 + 市值。现金不随价格变，所以
+      //   新总资产 = 旧总资产 + (最新市值 − 同步时市值)
+      // 可用（含逆回购）因此保持不变，这是对的。
+      const mv0 = acct.marketValue ?? value;
+      const assetsNow = Math.max(0, acct.assets + (value - mv0));
+      const cashNow = Math.max(0, assetsNow - value);
+      const posPct = assetsNow ? (value / assetsNow) * 100 : acct.posPct;
       acctHtml =
         `<div class="hstat" style="border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px">` +
-        `<span>总资产 <b>${acct.assets.toLocaleString('zh-CN', { maximumFractionDigits: 0 })}</b></span>` +
-        `<span>仓位 <b>${acct.posPct ?? ((mv / acct.assets) * 100).toFixed(1)}%</b></span>` +
-        (acct.cash ? `<span>可用 <b>${acct.cash.toLocaleString('zh-CN', { maximumFractionDigits: 0 })}</b>（${((acct.cash / acct.assets) * 100).toFixed(1)}%）</span>` : '') +
-        (acct.pnl != null ? `<span class="neg">相对总资产 <b>${((acct.pnl / acct.assets) * 100).toFixed(2)}%</b></span>` : '') +
+        `<span>总资产 <b>${assetsNow.toLocaleString('zh-CN', { maximumFractionDigits: 0 })}</b></span>` +
+        `<span>仓位 <b>${Number(posPct).toFixed(1)}%</b></span>` +
+        (cashNow ? `<span>可用 <b>${cashNow.toLocaleString('zh-CN', { maximumFractionDigits: 0 })}</b>（${((cashNow / assetsNow) * 100).toFixed(1)}%）</span>` : '') +
+        `<span class="${pnl >= 0 ? 'pos' : 'neg'}">相对总资产 <b>${assetsNow ? ((pnl / assetsNow) * 100).toFixed(2) : '—'}%</b></span>` +
         `</div>`;
     }
     // ---------------- 集中度纪律 ----------------
@@ -486,7 +507,10 @@
           maxSingle: RULES.maxSingle.default * 100,
           maxSector: RULES.maxSector * 100,
           maxSingleByName: Object.fromEntries(
-            Object.entries(RULES.maxSingle).filter(([k]) => k !== 'default').map(([k, v]) => [k, v * 100]),
+            Object.entries(RULES.maxSingle)
+              // maxSingleUntil 登记的临时豁免（寒武纪 35%，2027-01-02 到期）到期后不再下发，页面自动按默认 20% 算
+              .filter(([k]) => k !== 'default' && !(RULES.maxSingleUntil?.[k] && Date.now() > Date.parse(RULES.maxSingleUntil[k] + 'T00:00:00+08:00')))
+              .map(([k, v]) => [k, v * 100]),
           ),
         }
       : undefined;
@@ -524,15 +548,24 @@
       concHtml +=
         `<div class="chkbox warnbox">有 <b>${untagged}</b> 只标的没填赛道 —— <b>赛道集中度算不出来</b>。<br>` +
         `<span class="dim">同一赛道的两只股票其实是<b>同一笔交易</b>，按「几只股票」数会系统性低估集中度。` +
-        `点上面「解析」重新贴一次，或手动给每只在「赛道」列填一个名字（如「电子特气」「锂资源」）。</span></div>`;
+        `点上面「解析」重新贴一次，或手动给每只在「赛道」列填一个名字（如「锂资源」「科创板宽基」）。</span></div>`;
     }
     if (sectorRows.length) {
       concHtml += `<div class="hstat" style="font-size:11.5px">按赛道（占${basisName}）：` +
         sectorRows.map(([sec, o]) => `${esc(sec)} <b>${((o.v / C.basisValue) * 100).toFixed(1)}%</b>`).join('　') + `</div>`;
     }
 
+    // 明日价位：加仓价 / 减仓价。**规则反算，不是预测** —— 见 plan-gate.js 的 tomorrowLevels。
+    // 放在卡片上是因为用户的原话：「放到持仓计划台里每一个个股下面」。
+    let lgAll = [];
+    try { lgAll = JSON.parse(localStorage.getItem('astock.exlog.v1') || '[]'); } catch { /* 忽略 */ }
+    const lvOf = (name, qty) =>
+      (window.GATE_LEVELS && window.GATE && window.STOCKS && name
+        ? window.GATE_LEVELS(name, qty, rows, acct, lgAll)
+        : null);
+
     box.innerHTML =
-      acctHtml + concHtml +
+      priceStrip + acctHtml + concHtml +
       `<div class="hstat"><span>市值 <b>${value.toLocaleString('zh-CN', { maximumFractionDigits: 0 })}</b></span>` +
       `<span>成本 <b>${cost.toLocaleString('zh-CN', { maximumFractionDigits: 0 })}</b></span>` +
       `<span class="${pnl >= 0 ? 'pos' : 'neg'}">浮动 <b>${pnl >= 0 ? '+' : ''}${pnl.toLocaleString('zh-CN', { maximumFractionDigits: 0 })}</b>` +
@@ -564,9 +597,16 @@
               return V && V.fallingShrink
                 ? `<div class="hpwarn">⚠ 连跌 ${V.downDays} 日 + 缩量：可能跌停卖不出（不是地量见底）</div>` : '';
             })() +
+            // 明日价位：什么价才允许加、什么价该减（默认可见，不用展开）
+            (() => {
+              const lv = lvOf(r.name ?? '', r.qty);
+              if (!lv) return '';
+              const tag = (o, cls) => `<span class="${o.off ? 'lvoff' : cls}">${esc(o.title)}</span>`;
+              return `<div class="hplevel">${tag(lv.add, 'lvadd')}${tag(lv.t, 'lvcut')}</div>`;
+            })() +
             // 点开看：这只的建议 + 可执行价格（用户要的"滑动可以查看持仓建议，计划操作价格"）
             `<div class="hpdetail" data-detail="${esc(r.name ?? '')}" hidden></div>` +
-            `<div class="hphint">点开看曲线·MACD·建议与计划操作价格 ▾</div></div>`;
+            `<div class="hphint">曲线 · MACD · 计划价 ▾</div></div>`;
         })
         .join('') +
       `<button class="hbtn" id="holdClear" type="button">清空本机持仓</button>`;
@@ -595,6 +635,15 @@
           const r = window.GATE_ADD(name, tranche, holdings, acct, lg);
           const rows = window.GATE_PRICES(name, holdings, acct, lg);
           const chart = window.GATE_CHART ? window.GATE_CHART(name) : '';
+          // 明日的两条线（加仓价 / 做T 网格）—— 这里给完整推导，卡片上只放结论
+          const lv2 = window.GATE_LEVELS ? window.GATE_LEVELS(name, null, holdings, acct, lg) : null;
+          const lvHtml = lv2
+            ? '<div class="hpprice" style="margin-top:9px"><b>明日价位怎么来的</b>（规则反算，不是预测）</div>' +
+              '<div class="hppr" style="display:block"><span>' + esc(lv2.add.title) + '</span><br>' +
+              '<span class="dim" style="font-size:11px;line-height:1.7">' + esc(lv2.add.body) + '</span></div>' +
+              '<div class="hppr" style="display:block"><span>' + esc(lv2.t.title) + '</span><br>' +
+              '<span class="dim" style="font-size:11px;line-height:1.7">' + esc(lv2.t.body) + '</span></div>'
+            : '';
           // 止跌五件事：每件事都标出"看哪个对象"——K线收盘价 / MACD柱 / 成交量 / DIF·DEA，避免看错线
           const st = window.GATE_STEPS ? window.GATE_STEPS(name) : null;
           const stepsHtml = st
@@ -621,14 +670,15 @@
             '<div class="hpprice"><b>计划操作价格</b>（由你定的规则推导，不是预测）</div>' +
             rows.map(([k, v, hit]) => '<div class="hppr"><span>' + esc(k) + '</span><b style="color:' + (hit ? '#4fbf8f' : '#e08a3a') + '">' + esc(v) + '</b></div>').join('') +
             '<div class="hppr"><span>下一档金额</span><b>' + tranche.toLocaleString('zh-CN') + '</b></div>' +
-            '<div class="hppr"><span>本笔止损价（新买入逐笔 −' + Math.round(stopLoss * 100) + '%）</span><b>成交价 × ' + (1 - stopLoss).toFixed(2) + '</b></div>';
+            '<div class="hppr"><span>本笔止损价（新买入逐笔 −' + Math.round(stopLoss * 100) + '%）</span><b>成交价 × ' + (1 - stopLoss).toFixed(2) + '</b></div>' +
+            lvHtml;
           d.querySelectorAll('select[data-pros]').forEach(sel => {
             sel.onchange = () => { setProsperity(sel.dataset.pros, sel.value); renderSaved(); };
           });
         }
         d.hidden = !d.hidden;
         const hint = card.querySelector('.hphint');
-        if (hint) hint.textContent = d.hidden ? '点开看曲线·MACD·建议与计划操作价格 ▾' : '收起 ▴';
+        if (hint) hint.textContent = d.hidden ? '曲线 · MACD · 计划价 ▾' : '收起 ▴';
       });
     });
     const cb = $('holdClear');
@@ -692,8 +742,8 @@
     } catch {
       box.innerHTML =
         '<div class="dim" style="font-size:11.5px;line-height:1.75">' +
-        '取不到持仓快照 —— 可能是电脑上的局域网服务没开、或该文件还没发布。<br>' +
-        '你也可以在下面直接粘贴持仓文字来导入。' +
+        '取不到持仓快照（电脑上的局域网服务没开，或快照还没发布）。<br>' +
+        '要手动补，展开下面的「手动导入 / 编辑持仓」。' +
         '</div>';
     }
   }
@@ -737,6 +787,10 @@
   // 供测试调用：解析器必须能被单独验证，不能只靠"页面上看着对"
   window.HOLDINGS = { parse, splitCells, KEY, parseAccount, crossCheck, parseBroker, checkConcentration, parseStacked, TEMPLATES };
   window.GATE_PROS = { get: prosperityOf, set: setProsperity, KEY: PROS_KEY };
+  // 本文件在 build-plan.mjs 里排在 plan-gate.js **之前**加载，所以这里第一次渲染时
+  // window.GATE_LEVELS 还不存在 —— 卡片上的「加仓价 / 减仓价」两条会缺席。
+  // plan-gate.js 加载完后会喊一声，让它补渲染一次（见那边 boot 里的调用）。
+  window.GATE_HOLDINGS_REFRESH = renderSaved;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
 })();

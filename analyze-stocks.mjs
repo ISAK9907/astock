@@ -28,7 +28,10 @@ const RULES = {
   // 现金占账户不得低于 minCash。注：当前 maxTotalPos=0.70 更严（现金 ≥30%），
   // 所以它是兜底；哪天放宽总仓位，这条就会立刻变成真正的约束。
   minCash: 0.20,
-  maxSingle: { 比亚迪: 0.50, default: 0.20 }, // 占**账户总资产**
+  maxSingle: { 比亚迪: 0.50, 寒武纪: 0.35, default: 0.20 }, // 占**账户总资产**
+  // B 方案（用户 2026-11-03 选）：寒武纪是 2026-11-02 新开仓，60 天内按 35% 上限，
+  // 到期（2027-01-02）自动回落到 default 20%，不需要有人记得来改。
+  maxSingleUntil: { 寒武纪: '2027-01-02' },
   // ⚠️ 单位是「占账户总资产」，不是我早先用的「占持仓市值」——
   //    后者把华特气体（占持仓 40.0%）误判成超限，而它占账户只有 18.9%。
   maxSector: 0.40,
@@ -39,10 +42,12 @@ const RULES = {
     已有持仓: '不追溯，不受 20% 约束',
   },
   stability: {
+    // 四档统一用 强/中/弱/微（见 grade.mjs）。原来最差那档叫「无」，
+    // 改名成「微」是为了让「强>中>弱>微」四档齐全——「无」不是等级而是缺席。
     强: { minNoLow: 8, aboveMA20: true, ma20Rising: true, days: 8, gap: 5 },
     中: { minNoLow: 5, aboveMA20: true, ma20Rising: false, days: 20, gap: 10 },
     弱: { minNoLow: 5, aboveMA20: false, ma20Rising: false, days: 40, gap: 20 },
-    无: null, // 只许减，不许加
+    微: null, // 只许减，不许加
   },
 };
 
@@ -51,7 +56,8 @@ const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 function stability(bars) {
   const c = bars.map((b) => b.c);
   const n = c.length;
-  if (n < 30) return { level: '数据不足', note: '只有 ' + n + ' 根日线' };
+  // 日线不够 30 根就无法判趋势 → 按最弱（微）处理，不允许加仓。宁可漏加，不可在数据不全时放行。
+  if (n < 30) return { level: '微', note: '只有 ' + n + ' 根日线，按最弱处理' };
   // ① 连续不创 20 日新低的天数（从最后一天往前数）
   let streak = 0;
   for (let i = n - 1; i >= 20; i--) {
@@ -69,7 +75,7 @@ function stability(bars) {
   const hi60 = Math.max(...c.slice(-60));
   const dd = ((c[n - 1] / hi60 - 1) * 100).toFixed(1);
 
-  let level = '无';
+  let level = '微';
   for (const name of ['强', '中', '弱']) {
     const r = RULES.stability[name];
     if (streak >= r.minNoLow && above === r.aboveMA20 && (!r.ma20Rising || rising)) { level = name; break; }
@@ -90,7 +96,12 @@ function stability(bars) {
 
 const S = JSON.parse(readFileSync('stocks.json', 'utf8'));
 const out = { generatedAt: new Date().toISOString(), rules: RULES, stocks: {} };
+// 闸门只判**当前持仓**，不含已清仓标的。stocks.json 现在同时装着「当前持仓 + 缺口回测清单
+// （含已清仓）」，所以这里必须按 holdings.local.json 过滤，否则清仓的寒武纪会混进闸门。
+const hold = JSON.parse(readFileSync('holdings.local.json', 'utf8'));
+const held = new Set((hold.holdings || []).map((h) => (h.market || '') + String(h.code)));
 for (const [sym, s] of Object.entries(S.series)) {
+  if (!held.has(sym)) continue;
   out.stocks[sym] = { name: s.name, ...stability(s.bars), bars: s.bars.length, lastDate: s.bars.at(-1).d };
 }
 writeFileSync('stock-gate.json', JSON.stringify(out), 'utf8');
@@ -98,7 +109,7 @@ writeFileSync('stock-gate.json', JSON.stringify(out), 'utf8');
 console.log('个股闸门 · 企稳判定（数据截至 ' + Object.values(out.stocks)[0].lastDate + '）\n');
 console.log('  名称        收盘      企稳   不创20日新低  站上MA20  MA20上行  距60日高   该等级要求');
 for (const v of Object.values(out.stocks)) {
-  const req = v.level === '无' ? '只许减，不许加' : v.needDays + ' 个交易日 / ' + v.needGap + '%';
+  const req = v.level === '微' ? '只许减，不许加' : v.needDays + ' 个交易日 / ' + v.needGap + '%';
   console.log(
     '  ' + v.name.padEnd(9) + String(v.last).padStart(8) + '  ' + v.level.padEnd(4) +
     String(v.streakNoLow).padStart(8) + ' 天   ' + (v.aboveMA20 ? '是' : '否').padEnd(7) +

@@ -34,7 +34,11 @@ const acct = snap.account;
 
 console.log('=== 1. 规则里真的有这条 ===');
 t(R.minCash === 0.20, `RULES.minCash = ${R.minCash}（期望 0.2）`);
-t(Math.abs(cash / A * 100 - 74.8) < 0.2, `当前现金占账户 ${(cash / A * 100).toFixed(1)}%`);
+// 现金占比随持仓变化，别写死数字：锁「算出来的数 = 账户里那两个数推出来的」，且高于底线才有余量可测。
+const cashPct = cash / A * 100;
+t(Math.abs(cashPct - (acct.cash / (acct.cash + acct.marketValue) * 100)) < 0.2,
+  `当前现金占账户 ${cashPct.toFixed(1)}%`);
+t(cashPct > R.minCash * 100 + 1, `现金高于底线 ${(R.minCash * 100).toFixed(0)}%（还有可加仓的余量）`);
 
 console.log('\n=== 2. 小金额：不该被现金底线拦 ===');
 {

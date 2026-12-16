@@ -1,0 +1,555 @@
+{
+  "_readme": "会议通稿语料的分类登记表：哪些会是经济会议、层级怎么分、通稿从哪抓、关键词怎么定位。改口径只改这个文件。code 是 corpus-fetch.mjs 里用的简称，type 是正式名称。",
+  "version": 2,
+  "updatedAt": "2026-11-27",
+  "levels": [
+    {
+      "id": "L1",
+      "name": "中央决策层",
+      "weight": 5,
+      "note": "能定调、能改制度。同一句话在「强」层和「中」层说，市场反应量级不同。",
+      "codes": [
+        "中央全会",
+        "政治局会议",
+        "政治局常委会",
+        "中央经济工作会议",
+        "中央金融工作会议",
+        "政治局集体学习",
+        "中央财经委",
+        "中央城市工作会议",
+        "政府工作报告",
+        "民企座谈会"
+      ],
+      "grade": "强"
+    },
+    {
+      "id": "L2",
+      "name": "国务院执行层",
+      "weight": 4,
+      "note": "落实「强」层的定调，偶尔自己出增量（如 2026-11-27）。通稿量最大，噪声也最大。",
+      "codes": [
+        "国常会",
+        "座谈会"
+      ],
+      "grade": "中"
+    },
+    {
+      "id": "L3",
+      "name": "部委",
+      "weight": 3,
+      "note": "出细则、出数字的地方。判「有没有牙」主要看这一层。目前尚未接入。",
+      "codes": [
+        "人民银行",
+        "证监会",
+        "财政部",
+        "发改委",
+        "外汇局",
+        "统计局",
+        "发改工作会议"
+      ],
+      "grade": "弱"
+    },
+    {
+      "id": "L4",
+      "name": "交易所与自律组织",
+      "weight": 2,
+      "note": "规则落地层。单条影响有限，但能验证「强/中」层的话有没有兑现。",
+      "codes": [
+        "上交所",
+        "深交所"
+      ],
+      "grade": "微"
+    },
+    {
+      "id": "L5",
+      "name": "官媒解读",
+      "weight": 1,
+      "note": "不是政策本身，是政策的解释。**只作为「配套件数」计数，不单独当信号**。",
+      "codes": [
+        "新华社",
+        "人民日报",
+        "经济日报",
+        "央视"
+      ],
+      "grade": "微"
+    }
+  ],
+  "meetingTypes": [
+    {
+      "code": "政治局会议",
+      "type": "中共中央政治局会议",
+      "level": "L1",
+      "cadence": "约每季度 1 次经济主题；另有非经济主题（巡视、党建、全会文件）",
+      "source": "gov.cn/yaowen/liebiao",
+      "economicDefault": "需逐篇判"
+    },
+    {
+      "code": "政治局常委会",
+      "type": "中共中央政治局常务委员会会议",
+      "level": "L1",
+      "cadence": "不定期",
+      "source": "gov.cn/yaowen/liebiao",
+      "economicDefault": "少见经济主题"
+    },
+    {
+      "code": "中央经济工作会议",
+      "type": "中央经济工作会议",
+      "level": "L1",
+      "cadence": "每年 12 月",
+      "source": "gov.cn/yaowen/liebiao",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "中央金融工作会议",
+      "type": "中央金融工作会议",
+      "level": "L1",
+      "cadence": "每 5 年（2023-10 最近一次）",
+      "source": "gov.cn/yaowen/liebiao",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "中央全会",
+      "type": "中共中央全会（公报）",
+      "level": "L1",
+      "cadence": "每年 1 次左右",
+      "source": "gov.cn/yaowen/liebiao",
+      "economicDefault": "需逐篇判",
+      "note": "标题形如「中国共产党第二十届中央委员会第五次全体会议公报」。2026-11-28 补进来：原来漏收，导致 2026-10-30 二十届五中全会（当天 4 个部委传达）在语料里查不到会议本身。"
+    },
+    {
+      "code": "政治局集体学习",
+      "type": "中共中央政治局集体学习",
+      "level": "L1",
+      "cadence": "约每月 1 次",
+      "source": "gov.cn/yaowen/liebiao",
+      "economicDefault": "需逐篇判"
+    },
+    {
+      "code": "国常会",
+      "type": "国务院常务会议",
+      "level": "L2",
+      "cadence": "每周 1 次左右（不是每周都发通稿）",
+      "source": "gov.cn/yaowen/liebiao",
+      "economicDefault": "需逐篇判"
+    },
+    {
+      "code": "人民银行",
+      "type": "中国人民银行",
+      "level": "L3",
+      "cadence": "货币政策委员会例会（季度）、金融统计数据（月度）、新闻发布会",
+      "source": "pbc.gov.cn/goutongjiaoliu",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "证监会",
+      "type": "中国证监会",
+      "level": "L3",
+      "cadence": "新闻发布会（周五居多）、年度工作会议",
+      "source": "csrc.gov.cn/csrc/c100028",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "财政部",
+      "type": "财政部",
+      "level": "L3",
+      "cadence": "季度发布会、政策文件",
+      "source": "mof.gov.cn",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "发改委",
+      "type": "国家发展改革委",
+      "level": "L3",
+      "cadence": "月度新闻发布会",
+      "source": "ndrc.gov.cn",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "外汇局",
+      "type": "国家外汇管理局",
+      "level": "L3",
+      "cadence": "月度外汇收支数据",
+      "source": "safe.gov.cn/safe/whxw",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "统计局",
+      "type": "国家统计局",
+      "level": "L3",
+      "cadence": "月度/季度经济数据",
+      "source": "stats.gov.cn/sj/zxfb",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "上交所",
+      "type": "上海证券交易所",
+      "level": "L4",
+      "cadence": "不定期",
+      "source": "sse.com.cn/aboutus/mediacenter/hotandd",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "深交所",
+      "type": "深圳证券交易所",
+      "level": "L4",
+      "cadence": "不定期",
+      "source": "szse.cn/aboutus/trends/news",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "中央财经委",
+      "type": "中央财经委员会会议",
+      "level": "L1",
+      "cadence": "不定期，总书记主持",
+      "source": "gov.cn/yaowen/liebiao",
+      "economicDefault": "默认是（议题常为统一大市场/海洋经济等）"
+    },
+    {
+      "code": "中央城市工作会议",
+      "type": "中央城市工作会议",
+      "level": "L1",
+      "cadence": "十年一次",
+      "source": "gov.cn/yaowen/liebiao",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "座谈会",
+      "type": "经济形势专家和企业家座谈会",
+      "level": "L2",
+      "cadence": "季度 GDP 公布后，总理主持",
+      "source": "gov.cn/yaowen/liebiao",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "政府工作报告",
+      "type": "全国人大会议·政府工作报告",
+      "level": "L1",
+      "cadence": "每年 3 月",
+      "source": "gov.cn/yaowen/liebiao",
+      "economicDefault": "默认是（增速目标在此）"
+    },
+    {
+      "code": "民企座谈会",
+      "type": "民营企业座谈会",
+      "level": "L1",
+      "cadence": "不定期，总书记出席",
+      "source": "gov.cn/yaowen/liebiao",
+      "economicDefault": "默认是"
+    },
+    {
+      "code": "发改工作会议",
+      "type": "全国发展和改革工作会议",
+      "level": "L3",
+      "cadence": "每年 12 月",
+      "source": "ndrc.gov.cn",
+      "economicDefault": "默认是"
+    }
+  ],
+  "sourceStatus": {
+    "_readme": "实测可达性，别重复踩。status: ok=可批量 / partial=能读单篇但列表待解析 / blocked=打不开",
+    "govcn_rolling": {
+      "url": "https://www.gov.cn/yaowen/liebiao/YAOWENLIEBIAO.json",
+      "status": "ok",
+      "coverage": "最近约 3 周，400 条",
+      "used": true
+    },
+    "govcn_id_enum": {
+      "url": "https://www.gov.cn/yaowen/liebiao/YYYYMM/content_<id>.htm",
+      "status": "ok",
+      "coverage": "2024-03 至今（新 CMS 70xxxxx 段），约 100 id/天",
+      "used": true,
+      "note": "更早是 5xxxxxx 老段，未验证"
+    },
+    "govcn_search": {
+      "url": "https://sousuo.www.gov.cn/search-gov/data",
+      "status": "blocked",
+      "reason": "只收政策文件/公报，收不到会议通稿"
+    },
+    "govcn_month_index": {
+      "url": "https://www.gov.cn/yaowen/liebiao/YYYYMM/",
+      "status": "blocked",
+      "reason": "月归档页 404"
+    },
+    "xinhua_search": {
+      "url": "http://so.news.cn/getNews",
+      "status": "blocked",
+      "reason": "403 openresty"
+    },
+    "people_search": {
+      "url": "http://search.people.cn/api-search/front/search",
+      "status": "blocked",
+      "reason": "返回 SPA 壳，无数据"
+    },
+    "wayback": {
+      "url": "http://web.archive.org/cdx/search/cdx",
+      "status": "blocked",
+      "reason": "fetch failed（网络策略）"
+    },
+    "pbc": {
+      "url": "http://www.pbc.gov.cn/goutongjiaoliu/113456/113469/index.html",
+      "status": "ok",
+      "note": "静态列表，15 条/页；日期在 href 的 8 位 id 前缀（2026112718161199485）。无翻页链接，只能取首屏"
+    },
+    "csrc": {
+      "url": "http://www.csrc.gov.cn/csrc/c100028/common_xq_list.shtml",
+      "status": "ok",
+      "used": true,
+      "coverage": "证监会要闻 3224 条 / 新闻发布会 327 条，实测已回填到 2026-07-31",
+      "note": "两步走：① GET /getLocalList?channelCode=c100028 → results.channelLevel[末项].channelId（32 位 hex）② GET /searchList/<channelId>?_isAgg=true&_isJson=true&_pageSize=50&_template=index&_rangeTimeGte=&_channelName=&page=N。返回体直接带 contentHtml 全文 + publishedTimeStr（到秒，能判收盘前后），比抓正文页省一半请求。列表页是 JS 渲染，直接拿栏目号打 searchList 一律 total:0——channelid 必须从 getLocalList 取。"
+    },
+    "ndrc": {
+      "url": "https://www.ndrc.gov.cn/xwdt/xwfb/",
+      "status": "ok",
+      "note": "静态列表，href ./202611/t20261126_1409082.html；index_N.html 可翻页"
+    },
+    "mof": {
+      "url": "https://www.mof.gov.cn/zhengwuxinxi/caizhengxinwen/",
+      "status": "ok",
+      "note": "静态列表，href ./202611/t20261127_4005566.htm；index_N.htm 可翻页（到第 6 页仍有效）"
+    },
+    "safe": {
+      "url": "https://www.safe.gov.cn/safe/whxw/index.html",
+      "status": "ok",
+      "note": "静态列表，href /safe/2026/1127/28178.html；分页 index_2.html 起（index_1.html 是 404）"
+    },
+    "stats": {
+      "url": "https://www.stats.gov.cn/sj/zxfb/",
+      "status": "ok",
+      "note": "静态列表，href ./202611/t20261123_1965935.html；分页是 JS，只能取首屏"
+    },
+    "sse": {
+      "url": "http://www.sse.com.cn/aboutus/mediacenter/hotandd/",
+      "status": "ok",
+      "note": "静态列表，href /aboutus/mediacenter/hotandd/c/c_20261123_10838703.shtml；15 条/页，未找到翻页"
+    },
+    "szse": {
+      "url": "http://www.szse.cn/aboutus/trends/news/",
+      "status": "blocked",
+      "reason": "列表页返回 EJS 模板（href=\"<%=item.docpuburl%>\"），ShowReport CATALOGID 未探到"
+    },
+    "xinhua_fortune": {
+      "url": "http://www.news.cn/fortune/",
+      "status": "blocked",
+      "reason": "返回 580 字节 test 页，需换路径"
+    }
+  },
+  "economicFilter": {
+    "_readme": "判定「这篇通稿算不算经济会议」。顺序：① 标题命中 strongTitle → 直接算经济（压倒 excludeTitle）② 标题命中 excludeTitle → 不算 ③ 标题命中 economicTitle → 算 ④ 正文命中 economicBody ≥ minBodyHits → 算。",
+    "minBodyHits": 3,
+    "strongTitle": [
+      "经济形势",
+      "经济工作",
+      "资本市场",
+      "金融",
+      "财政",
+      "货币政策",
+      "股市",
+      "证券",
+      "十五五",
+      "内需",
+      "内循环",
+      "统一大市场",
+      "营商环境",
+      "消费",
+      "就业"
+    ],
+    "economicTitle": [
+      "资本市场",
+      "经济形势",
+      "经济运行",
+      "金融",
+      "货币政策",
+      "财政",
+      "消费",
+      "投资",
+      "外贸",
+      "就业",
+      "股市",
+      "证券",
+      "扩内需",
+      "稳增长",
+      "物价",
+      "房地产",
+      "设备更新",
+      "以旧换新",
+      "民营企业",
+      "中小微",
+      "融资",
+      "物流",
+      "城市更新",
+      "两重"
+    ],
+    "economicBody": [
+      "资本市场",
+      "经济形势",
+      "经济运行",
+      "货币政策",
+      "财政政策",
+      "逆周期",
+      "消费",
+      "投资",
+      "出口",
+      "外贸",
+      "就业",
+      "物价",
+      "GDP",
+      "金融",
+      "信贷",
+      "社会融资",
+      "汇率",
+      "房地产",
+      "上市公司",
+      "股市",
+      "证券",
+      "基金",
+      "保险",
+      "债市",
+      "内需",
+      "内循环",
+      "统一大市场",
+      "营商环境",
+      "民营",
+      "中小微",
+      "融资",
+      "制造业",
+      "设备更新",
+      "以旧换新",
+      "物流",
+      "两重",
+      "城市更新",
+      "十五五",
+      "产业链",
+      "就业",
+      "居民收入",
+      "税收",
+      "减税"
+    ],
+    "excludeTitle": [
+      "巡视",
+      "党建",
+      "党风廉政",
+      "反腐",
+      "救灾",
+      "防汛",
+      "安全生产",
+      "老龄",
+      "体育赛事",
+      "空气质量",
+      "食品安全",
+      "水网",
+      "节能降碳",
+      "通信网",
+      "人口",
+      "综合督查"
+    ],
+    "_note_v3": "2026-11-28 两处修正：① economicTitle 删掉「高质量发展」——2023 年后它变成泛用词（「推动高质量发展综合督查」是督查工作，不是经济工作），已失去区分度，属于「词的有效性会衰减」。② excludeTitle 加「综合督查」同理。③ 真正判经济要看 agenda（议题列表）而不是 title——gov.cn 的 <title> 只留第一项议题 + 「等」，2026-11-27 的真议题「研究持续深化资本市场投融资综合改革工作」在标题里根本看不到。",
+    "alwaysEconomic": [
+      "中央全会",
+      "中央经济工作会议",
+      "中央金融工作会议",
+      "中央财经委",
+      "中央城市工作会议",
+      "座谈会",
+      "政府工作报告",
+      "民企座谈会",
+      "发改工作会议"
+    ]
+  },
+  "keywordLayers": {
+    "_readme": "关键词定位：分层。做「新词牌」时只在 market/institution/tool/regulator 四层里比对，macro 层只做上下文，noise 层永不参与。",
+    "market": [
+      "资本市场",
+      "股市",
+      "股票",
+      "A股",
+      "沪深",
+      "上市公司",
+      "投资者",
+      "分红",
+      "回购",
+      "退市",
+      "IPO",
+      "减持",
+      "市值管理",
+      "内在稳定性",
+      "稳市机制",
+      "平准基金"
+    ],
+    "institution": [
+      "中央汇金",
+      "汇金公司",
+      "国家队",
+      "社保基金",
+      "企业年金",
+      "保险资金",
+      "公募基金",
+      "私募基金",
+      "银行理财",
+      "证金公司",
+      "中长期资金"
+    ],
+    "tool": [
+      "货币政策",
+      "财政政策",
+      "降准",
+      "降息",
+      "逆周期调节",
+      "跨周期",
+      "流动性",
+      "再贷款",
+      "专项债",
+      "增量政策",
+      "存量政策",
+      "政策工具箱",
+      "改革攻坚"
+    ],
+    "regulator": [
+      "证监会",
+      "金融监管总局",
+      "人民银行",
+      "交易所",
+      "全链条监管",
+      "财务造假",
+      "违规减持",
+      "投资者合法权益",
+      "退市",
+      "注册制"
+    ],
+    "macro": [
+      "经济形势",
+      "经济运行",
+      "GDP",
+      "消费",
+      "投资",
+      "出口",
+      "外贸",
+      "就业",
+      "物价",
+      "CPI",
+      "房地产",
+      "制造业",
+      "PMI",
+      "工业增加值",
+      "社会消费品零售"
+    ],
+    "noise": [
+      "会议指出",
+      "会议强调",
+      "会议认为",
+      "会议还研究了其他事项",
+      "贯彻落实",
+      "重要指示",
+      "季度",
+      "工作汇报",
+      "审议通过",
+      "听取",
+      "研究",
+      "部署",
+      "新华社北京",
+      "国务院总理",
+      "中共中央总书记",
+      "主持会议",
+      "会议"
+    ]
+  }
+}

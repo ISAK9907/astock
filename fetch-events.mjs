@@ -60,6 +60,18 @@ const nextWeekday = (d) => {
   while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1);
   return x;
 };
+// 已经开过的会（事实日期，来自政策台账/新华社通稿）：惯例日期还没过、但这一轮其实已经开完了，
+// 要跳过这个候选。例：2026 政治局会议 12-7 开（惯例推 12-28）、中央经济工作会议 12-9~10 开（惯例推 12-15）。
+const HELD = {
+  '中央政治局会议': ['2026-12-07'],   // name 用的是 full name（见 HABIT 列表）
+  '中央经济工作会议': ['2026-12-09'],
+};
+const _heldNear = (name, d) => (HELD[name] || []).some((h) => {
+  const hd = new Date(`${h}T00:00:00`);
+  const gap = (d - hd) / 864e5;
+  return gap >= 0 && gap <= 45;   // 惯例候选在事实日期之后 45 天内 → 这一轮已经开过
+});
+
 /** 找到 >= 今天 的下一个「某月某日」 */
 function nextInMonths(months, day, { weekday = false, note = '', kind, name } = {}) {
   for (let k = 0; k < 3; k++) {
@@ -67,6 +79,7 @@ function nextInMonths(months, day, { weekday = false, note = '', kind, name } = 
     for (const mo of months) {
       const d = new Date(y, mo - 1, Math.min(day, daysInMonth(y, mo)));
       if (d < TODAY) continue;
+      if (_heldNear(name, d)) continue;
       const dd = weekday ? nextWeekday(d) : d;
       return { date: ymd(dd.getFullYear(), dd.getMonth() + 1, dd.getDate()), kind, name, note, src: 'habit' };
     }

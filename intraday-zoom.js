@@ -21,7 +21,7 @@
   // ⚠️ W 必须随容器宽度自适应：固定 1040 在手机内屏（~380px）上会被整体缩到 0.37 倍，
   //    10px 的字变成 3.7px 根本没法看。让 1 viewBox 单位 ≈ 1 CSS 像素，字号才是标称大小。
   let W = 1040;
-  const H = 240, P = { t: 20, r: 56, b: 34, l: 50 };
+  const H = 240, P = { t: 20, r: 24, b: 34, l: 34 };
   let iw = W - P.l - P.r, ih = H - P.t - P.b;
   const clampW = (v) => Math.max(300, Math.min(1040, Math.round(v) || 1040));
   const GP = D.grid;
@@ -77,7 +77,9 @@
   }
 
   // ---------------- 两张图共享的状态 ----------------
-  let xMin = 0, xMax = TOTAL;
+  // 默认只看最近 5 个交易日（双击复位回全部 45 日）
+  const INIT_DAYS = 5;
+  let xMin = Math.max(0, TOTAL - INIT_DAYS * GP), xMax = TOTAL;
   let hover = null;     // { gx, py, inst }
   let linkLabel = null; // 其他图广播过来的日期
   let dragging = false, lastX = 0;
@@ -162,9 +164,9 @@
         const vtxt = `${val >= 0 ? '+' : ''}${val.toFixed(2)}%`;
         vTx.textContent = vtxt;
         const vw = vtxt.length * 6.2 + 10;
-        vBg.setAttribute('x', P.l - vw + 3); vBg.setAttribute('y', cy - 6.5);
+        vBg.setAttribute('x', Math.max(2, P.l - vw + 3)); vBg.setAttribute('y', cy - 6.5);
         vBg.setAttribute('width', vw); vBg.setAttribute('height', 13);
-        vTx.setAttribute('x', P.l - 1); vTx.setAttribute('y', cy + 3.5);
+        vTx.setAttribute('x', Math.max(6, P.l - 1)); vTx.setAttribute('y', cy + 3.5);
         let near = null, nd = Infinity;
         for (const t of yticks) {
           const d = Math.abs(+t.dataset.py - cy);
@@ -206,6 +208,7 @@
       const xOf = (x) => P.l + ((x - xMin) / span) * iw;
 
       let lo = Infinity, hi = -Infinity;
+      const labelYs = [];
       D.series.forEach((s, k) => {
         for (const [gx, px] of s.points) {
           if (gx < xMin || gx > xMax) continue;
@@ -226,7 +229,7 @@
         const v = minV + ((maxV - minV) / 5) * k;
         const y = yOf(v);
         out += `<line x1="${P.l}" y1="${y.toFixed(1)}" x2="${W - P.r}" y2="${y.toFixed(1)}" stroke="#252c39"/>`;
-        out += `<text class="ytick" data-py="${y.toFixed(1)}" x="${P.l - 7}" y="${(y + 3.5).toFixed(1)}" fill="#7b8698" font-size="10" text-anchor="end">${v >= 0 ? '+' : ''}${v.toFixed(1)}%</text>`;
+        out += `<text class="ytick" data-py="${y.toFixed(1)}" x="${P.l - 5}" y="${(y + 3.5).toFixed(1)}" fill="#7f8a9c" font-size="10" text-anchor="end" stroke="#141821" stroke-width="2.6" paint-order="stroke">${v >= 0 ? '+' : ''}${v.toFixed(1)}%</text>`;
       }
       if (minV <= 0 && maxV >= 0) {
         const y0 = yOf(0);
@@ -265,11 +268,37 @@
           const v = norm(k, lastPx[0], lastPx[1], inst.mode);
           if (v != null) {
             out += `<circle cx="${xOf(lastPx[0]).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="3" fill="${s.color}"/>`;
-            out += `<text x="${(W - P.r + 6).toFixed(1)}" y="${(yOf(v) + 3.5).toFixed(1)}" fill="${s.color}" font-size="11">${v >= 0 ? '+' : ''}${v.toFixed(2)}%</text>`;
+            // 三条线末端可能挤在一起：与已画的标签垂直错开，避免文字叠字
+            let ly = yOf(v) + 3.5;
+            for (let g = 0; g < 8 && labelYs.some((yy) => Math.abs(yy - ly) < 15); g++) ly += 15;
+            labelYs.push(ly);
+            const _lt2 = (v >= 0 ? '+' : '') + v.toFixed(2) + '%', _lw2 = _lt2.length * 6.4 + 5;
+            out += `<rect x="${(W - 5 - _lw2).toFixed(1)}" y="${(ly - 9).toFixed(1)}" width="${_lw2.toFixed(1)}" height="13" rx="2.5" fill="#131a26" opacity="0.86"/>`;
+            out += `<text x="${(W - 5).toFixed(1)}" y="${ly.toFixed(1)}" fill="${s.color}" font-size="10.5" text-anchor="end">${_lt2}</text>`;
           }
         }
       });
       out += `<line x1="${P.l}" y1="${P.t + ih}" x2="${W - P.r}" y2="${P.t + ih}" stroke="#39414f"/>`;
+
+      // 盘中口径的日子：在三条曲线的当日最后一点上各画一个半透明大圈（饱和度减半、比普通点大一圈）。
+      // 与情绪散点图同一套逻辑：和收盘标记重叠时是「光晕 + 实心核」，两层都看得见。
+      const HALO = D.intra || [];
+      if (HALO.length) {
+        const dayIdx = new Map(D.days.map((d, i) => [d, i]));
+        D.series.forEach((s, k) => {
+          for (const h of HALO) {
+            const di = dayIdx.get(h.d);
+            if (di == null) continue;
+            const a0 = di * GP;
+            let last = null;
+            for (const p of s.points) if (p[0] >= a0 && p[0] < a0 + GP) last = p;
+            if (!last) continue;
+            const v = norm(k, last[0], last[1], inst.mode);
+            if (v == null) continue;
+            out += `<circle cx="${xOf(last[0]).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="6.5" fill="${h.color}" fill-opacity="0.35" stroke="${h.color}" stroke-opacity="0.75" stroke-width="1"/>`;
+          }
+        });
+      }
 
       // 上证指数视野内最高 / 最低点（仅累计图；每日归零图各日基准不同，标注无意义）
       if (cfg.extremes) {
@@ -303,7 +332,7 @@
       const daysSpan = span / GP;
       const zoomTxt = daysSpan >= D.days.length - 0.05 ? `全部 ${D.days.length} 日` : `${daysSpan.toFixed(1)} 日`;
       const rangeTxt = cfg.from ? ` · ${cfg.from.slice(4, 6)}/${cfg.from.slice(6)} → ${cfg.to.slice(4, 6)}/${cfg.to.slice(6)}` : '';
-      out += `<text x="${P.l}" y="${P.t - 6}" fill="#5b6478" font-size="10">${cfg.title}${rangeTxt} · ${zoomTxt}${cfg.extremes ? ' · 滚轮缩放 / 拖拽平移 / 双击复位（两图联动）' : ''}</text>`;
+      out += `<text x="${P.l + 2}" y="${P.t - 6}" fill="#5b6478" font-size="10">${cfg.title}${rangeTxt} · ${zoomTxt}${cfg.extremes ? ' · 滚轮缩放 / 拖拽平移（两图联动）' : ''}</text>`;
 
       svg.innerHTML = out;
 
@@ -372,7 +401,6 @@
       e.preventDefault();
     });
 
-    svg.addEventListener('dblclick', () => { xMin = 0; xMax = TOTAL; renderAll(); });
 
     // ---------------- 触屏手势（捏合缩放 / 单指拖动 / 点按准线 / 双击复位） ----------------
     if (window.dzTouch) {

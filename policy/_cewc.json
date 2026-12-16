@@ -1,0 +1,60 @@
+{
+  "eventKey": "2026-12-10-中央经济工作会议-b05918a9",
+  "liveNow": false,
+  "date": "2026-12-10",
+  "time": "18:09",
+  "type": "中央经济工作会议",
+  "level": "L1",
+  "levelName": "中央决策层",
+  "levelGrade": "强",
+  "cardGrade": "弱",
+  "verbGrade": "弱",
+  "timingGrade": "中",
+  "scoreGrade": "中",
+  "title": "中央经济工作会议在北京举行 习近平发表重要讲话",
+  "url": "https://www.gov.cn/yaowen/liebiao/202612/content_7088335.htm",
+  "source": "中国政府网",
+  "agenda": [
+    "部署2027年经济工作"
+  ],
+  "agendaMarket": false,
+  "agendaPosition": "一句话带过",
+  "timing": "T2",
+  "timingName": "盘后发布",
+  "verb": "V2",
+  "measures": [
+    "完善资本市场稳市机制"
+  ],
+  "phrases": [],
+  "cards": {
+    "numeric": [],
+    "date": [],
+    "agent": [],
+    "org": []
+  },
+  "category": "弱",
+  "categoryCode": "A",
+  "pressDepts": [],
+  "pressKw": false,
+  "aggCount": 0,
+  "score": 49,
+  "scoreParts": {
+    "base": 40,
+    "agenda": 8,
+    "cards": 0,
+    "followup": 0,
+    "phrase": 0,
+    "timing": 1,
+    "verb": 0
+  },
+  "anchorCount": 2,
+  "stage": {
+    "key": "both",
+    "name": "谋划→落地"
+  },
+  "reasons": [
+    "会议层级最高（中央决策层）",
+    "正文顺带提到资本市场"
+  ],
+  "runAt": "2026-12-10T12:15:32.802Z"
+}

@@ -8,7 +8,8 @@
 //   --force 忽略「今天是否交易日」的检查（用于盘中手动测试）
 import { readFileSync, writeFileSync, existsSync, appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
+import { acquire } from './lock.mjs';
 import { sinaQuote, sleep, emQuote } from './sources.mjs';
 import { TH, decide } from './signal.mjs';
 import { globalQuotes, forecastGap } from './global-quote.mjs';
@@ -17,6 +18,44 @@ import { appendPush } from './push-archive.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 process.chdir(HERE);
+
+// 被跳过的调用也要留痕：这个文件专门记「哪个时间点、因为什么没跑」，
+// 用来区分「计划任务真的开了两次」和「只有一条记录是重复的」——
+// 任务定义读不到（schtasks / Get-ScheduledTask 都报 0x80070003），只能靠日志反推。
+const noteSkip = (why) => { try { appendFileSync('premarket-skip.log', `${new Date().toISOString()}	${why}
+`); } catch { /* 忽略 */ } };
+
+// ---------- 盘前窗口 ----------
+// 这个脚本没有时间守卫：谁在什么时候调用它，它都会把「当前价」当成集合竞价写进
+// premarket.json 并追加一条 push-archive。2026-11-02 18:43 我自己误跑了一次，就多出
+// 一条 18:43 的「盘前」推送、还把当天早上那份竞价覆盖了（已用 git checkout 还原）。
+// 所以加窗口：北京时间 08:45–11:30 之外直接跳过（退出码 3，启动器据此整轮跳过，
+// 不记录、不重建、不发布）。用 UTC+8 换算而不是 getHours()：云端 runner 的本地时区
+// 不一定是北京时间，本地机器虽然有 TZ 但没理由依赖它。
+{
+  const bj = new Date(Date.now() + 8 * 3600e3);
+  const mins = bj.getUTCHours() * 60 + bj.getUTCMinutes();
+  const forced = process.argv.includes('--force');
+  if (!forced && (mins < 8 * 60 + 45 || mins > 11 * 60 + 30)) {
+    const hh = String(bj.getUTCHours()).padStart(2, '0');
+    const mm = String(bj.getUTCMinutes()).padStart(2, '0');
+    console.error(`✗ 不在盘前窗口（北京时间 ${hh}:${mm}，窗口 08:45–11:30），本次跳过。手动测试请加 --force。`);
+    noteSkip(`窗口外 ${hh}:${mm}，跳过`);
+    process.exit(3);
+  }
+}
+
+// ---------- 单实例锁 ----------
+// 计划任务偶尔会在同一分钟连开两次盘前（实测 10-21/22/23/27/28 两次相隔约 53 秒，
+// 任务只有一个触发器、MultipleInstancesPolicy=IgnoreNew，原因没查到）。两遍并行会
+// 各推一次 Pages、各写一条 runs.jsonl，后一遍还会覆盖前一遍刚写好的 premarket.json。
+// 后到的直接退出（退出码 3），启动器据此整轮跳过：不记录、不重建、不发布。
+const lock = acquire(join(HERE, '.premarket.lock'));
+if (!lock.ok) {
+  console.error(`✗ 已有盘前更新在运行（pid ${lock.holder.pid}，启动于 ${lock.holder.at}），本次退出。`);
+  noteSkip(`锁占用：pid ${lock.holder.pid} 启动于 ${lock.holder.at}`);
+  process.exit(3);
+}
 
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const pad = (v, d = 2) => `${v >= 0 ? '+' : ''}${v.toFixed(d)}%`;

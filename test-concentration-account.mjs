@@ -44,10 +44,15 @@ console.log('=== 1. 分母：账户总资产 vs 持仓市值（真实持仓）==
   t(byAcct.basisValue === A, `分母 = 账户总资产 ${A}（实际 ${byAcct.basisValue}）`);
   t(byAcct.value === snap.account.marketValue, `持仓市值仍单独返回（${byAcct.value}）`);
 
+  // ⚠️ 这里不要写死某个百分比（持仓一变测试就红）：要锁的是**两种口径算出来的数不同**，
+  //    且账户口径下这只票没有超限。现金占比越高，两种口径差得越远。
   const d = rows.find((r) => r.name === '比亚迪');
   const shareAcct = +(d.value / A * 100).toFixed(1);
-  t(shareAcct === 15.4, `比亚迪占账户 ${shareAcct}%（期望 15.4）`);
-  t(byAcct.violations.length === 0, `按账户算：无超限（实际 ${byAcct.violations.length} 项）`);
+  const shareMv = +(d.value / snap.account.marketValue * 100).toFixed(1);
+  t(shareAcct !== shareMv, `两种口径结果不同（账户 ${shareAcct}% vs 市值 ${shareMv}%）`);
+  t(shareMv > 20 && shareAcct < 50,
+    `市值口径会把比亚迪报成超限（${shareMv}% > 20%）而账户口径不超（${shareAcct}% < 50%）—— 这就是要锁的差别`);
+  t(!byAcct.violations.some((v) => v.name === '比亚迪'), '账户口径下比亚迪未被判超限');
 }
 
 console.log('\n=== 2. 反向断言：真超限时必须报警（防止把判定改死）===');

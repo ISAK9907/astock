@@ -148,7 +148,7 @@
     `<b>分歧阈值</b>：两个分位差 ≥ ${P.rules.divGap}pp 算分歧。<br>` +
     `<b>临近提示</b>：距现价 ${P.rules.nearPct}% 以内。<br>` +
     `<b>集中度纪律</b>（在「我的持仓」里算）：单一标的 ≤ 30%、单一赛道 ≤ 40%（占持仓市值）。<br><br>` +
-    `<b>为什么个股只做集中度、不做估值价格线</b>：这几只是<b>周期股</b>（电子特气跟半导体资本开支、锂跟碳酸锂价格），` +
+    `<b>为什么个股只做集中度、不做估值价格线</b>：这几只有的是<b>周期股</b>（锂跟碳酸锂价格、跟产能周期走），有的是<b>宽基 ETF</b>（科创200、港股互联，跟流动性和汇率走），` +
     `它们的 PE 是<b>反的</b> —— 盈利崩塌时 PE 反而高、景气顶点 PE 反而低。拿「PE 分位越低越便宜」去套会把周期读反。` +
     `而<b>集中度是纯算术</b>，不依赖任何估值口径，也不依赖预测。<br><br>` +
     `这些数是你自己定的纪律，不是我的判断。工具只负责执行和提醒 —— 临场改主意正是要防的东西。<br><br>` +
@@ -156,4 +156,52 @@
     结果中证红利被同时判成「偏贵」（价格分位 87%）和「健康上涨」（PE 分位 40%，价格高是盈利驱动）—— 同一页两边打架。
     根因是把「价格高」当成了贵的证据。<b>价格高但 PE 低不是贵，是盈利变好了。</b>现在档位只看 PE 分位。
     </div></details>`;
+
+  // ---------------- ⑥ 开盘缺口参考表 ----------------
+  const G = window.GAP;
+  if (G && G.stocks && G.stocks.length) {
+    const dirTxt = (d, upPct) => {
+      if (d === 'high') return upPct > 50 ? '高开→高走' : '高开→低走';
+      if (d === 'low') return upPct > 50 ? '低开→高走' : '低开→低走';
+      return upPct > 50 ? '平开→走高' : '平开→走低';
+    };
+    // 显著性四档统一成 强/中/弱/微（与全站同一套词汇）
+    const vClass = (v) => (v === '强' ? 'vs' : v === '中' ? 'vsig' : v === '微' ? 'vdim' : 'vnone');
+    const vBadge = (v) => `<i class="${vClass(v)}">${v}</i>`;
+    const abs = (lo, hi) => {
+      if (lo == null) return `≤ ${hi}%`;
+      if (hi == null) return `≥ ${lo}%`;
+      return `${lo}% ~ ${hi}%`;
+    };
+    const cards = G.stocks.map((s) => {
+      const r = s.recent;
+      const rows = (r.buckets || []).map((b) => {
+        const phrase = dirTxt(b.dir, b.upPct);
+        const good = (b.verdict === '强' || b.verdict === '中');
+        return `<tr class="${good ? 'sig' : ''}"><td>${esc(b.label)}</td><td class="mono">${abs(b.loAbs, b.hiAbs)}</td><td class="mono">${b.n}</td><td class="mono">${b.upPct}%</td><td class="mono ${b.closeAvg >= 0 ? 'pos' : 'neg'}">${b.closeAvg >= 0 ? '+' : ''}${b.closeAvg}%</td><td>${esc(phrase)}</td><td>${vBadge(b.verdict)}</td></tr>`;
+      }).join('');
+      const mo = (r.monthly || []).filter((x) => (x.hiN >= 4 && (x.hiLowPct >= 75 || x.hiLowPct <= 25)) || (x.loN >= 4 && (x.loHighPct >= 75 || x.loHighPct <= 25)));
+      const moTxt = mo.length
+        ? `· 月份倾向：${mo.map((x) => {
+            const bits = [];
+            if (x.hiLowPct != null && (x.hiLowPct >= 75 || x.hiLowPct <= 25)) bits.push(`${x.m}月高开${x.hiLowPct >= 75 ? '低走' : '高走'}${x.hiLowPct}%`);
+            if (x.loHighPct != null && (x.loHighPct >= 75 || x.loHighPct <= 25)) bits.push(`${x.m}月低开${x.loHighPct >= 75 ? '高走' : '低走'}${x.loHighPct}%`);
+            return bits.join('、');
+          }).join('；')}`
+        : '';
+      return `<div class="gcard">
+        <div class="gtitle">${esc(s.name)} <span class="dim">近一年 ${r.n} 天 · σ=${r.sigma}%（缺口分档阈值随它走）</span></div>
+        <table class="gtbl"><tr><th>档位</th><th>开盘缺口</th><th>天数</th><th>走高率</th><th>收盘均涨</th><th>方向</th><th>显著性</th></tr>${rows}</table>
+        <div class="dim" style="margin-top:5px;font-size:11px">${moTxt || ''}${moTxt ? '<br>' : ''}σ 分档：每只个股自己的开盘缺口标准差，高开 2σ 对寒武纪≈+5.4%、对比亚迪≈+1.3%。</div>
+      </div>`;
+    }).join('');
+    $('pGap').innerHTML =
+      `<details class="fold" open><summary>每只个股开盘高开/低开 → 当天走势的概率（近一年，自身 σ 分档，每天盘后更新）▸</summary>` +
+      cards +
+      `<div class="hintbox" style="margin-top:10px;font-size:11.5px;line-height:1.8">
+        <b>怎么读</b>：「高开→低走」天数占比越高，越支持<b>高开时做 T 先卖</b>；「低开→高走」占比越高，越支持<b>低开时做 T 先买</b>。<br>
+        <b>显著性</b>：二项检验，四档统一成 强 / 中 / 弱 / 微。<b>强</b> = p&lt;0.05，<b>中</b> = p&lt;0.10，<b>弱</b> = 方向接近抛硬币，<b>微</b> = 近一年该档 &lt;20 天（样本不足，不能下结论）。<br>
+        ⚠️ 这是<b>参考</b>，不是提醒也不自动下单 —— 近一年样本里多数档位并不显著，规律会随市场风格漂移（全历史有效的规律近一年可能消失）。你开盘时自己看概率做决定。
+      </div></details>`;
+  }
 })();
