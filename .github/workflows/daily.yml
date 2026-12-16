@@ -128,6 +128,20 @@ jobs:
           cp astock-dashboard.html index.html
           ls -l index.html
 
+      - name: 看板完整性闸门
+        if: always() && steps.fresh.outputs.fresh != 'true'
+        run: |
+          # 云端是用仓库里的源码（build-dashboard.mjs + 各注入脚本）重建看板的。
+          # 2026-12-16 事故：仓库里缺 table-fit.js、candles.js/intraday-zoom.js 是旧版，
+          # 云端一跑就把线上看板覆盖成「没有默认 5 日分时 / 60 根日 K / 表格适配 / 四图联动」的旧版。
+          # 这里检查生成物的关键标记；缺了就丢掉这次的页面、保留线上旧版（其余数据照常提交）。
+          if [ -f index.html ] && grep -q "INIT_DAYS" index.html && grep -q "tblx-wrap" index.html && grep -q "sentChart" index.html; then
+            echo "✓ 看板完整性检查通过（图表注入齐全）"
+          else
+            echo "::warning::生成的看板缺少图表注入（仓库源码未同步？）—— 丢弃这次的 index.html / astock-dashboard.html，保留线上旧版"
+            git checkout HEAD -- index.html astock-dashboard.html 2>/dev/null || true
+          fi
+
       - name: 提交并推送
         if: always() && steps.fresh.outputs.fresh != 'true'
         run: |
