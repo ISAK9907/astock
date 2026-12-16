@@ -108,6 +108,7 @@ for (const f of srcFiles) {
   if (rsha !== lsha) changed.push(f);
 }
 console.log(`需上传 ${changed.length} 个（远端已有 ${srcFiles.length - changed.length} 个相同，跳过）`);
+if (!changed.length) { console.log('✓ 无需同步（源码与远端一致）'); process.exit(0); }
 
 // ---- 并发创建 blobs（低速 + 403 退避重试）----
 const entries = [];
