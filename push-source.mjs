@@ -46,6 +46,8 @@ console.log(`待推文件 ${files.length} 个`);
 const ARTIFACTS = new Set([
   'index.html', 'astock-dashboard.html', 'event-triggers.html', 'plan.html',
   'version.json', 'automation.json', 'version-plan.json',
+  // 本机运行时状态（每分钟在变，不该反复提交；云端用不到）
+  'scheduler-daemon.json', 'local-ai/state-ann.json', 'nohup.out',
 ]);
 const skippedArtifacts = files.filter((f) => ARTIFACTS.has(f));
 const srcFiles = files.filter((f) => !ARTIFACTS.has(f));
