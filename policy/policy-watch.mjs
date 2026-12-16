@@ -124,6 +124,20 @@ const TOOL = KW.tool || [];
 const REGU = KW.regulator || [];
 const POLICY_VOCAB = [...MARKET, ...INST, ...TOOL, ...REGU];
 
+/* 财税类政策（2026-12-16 用户：「消费税相关新闻也算金融相关，也得推」）。
+ * 消费税/增值税/个税/关税等「税制调整」直接改消费、汽车、奢侈品、地方财政的现金流，是可交易政策。
+ * 旧锚点只认「资本市场」字样，一篇消费税公告整篇没有锚点句 → 32 分「微」，永远不推。
+ * 判定要求「税种/税制词」+「政策动作词」同时出现，避免「对美加征关税」这类纯贸易战快讯被顺手抬进来。 */
+const TAX_WORDS = ['消费税', '增值税', '企业所得税', '个人所得税', '个税', '关税', '关税税则', '印花税', '资源税', '房产税',
+  '车辆购置税', '购置税', '契税', '土地增值税', '城建税', '车船税', '环境保护税', '耕地占用税', '烟叶税', '船舶吨税',
+  '应税消费品', '税收', '税制', '税目', '税率', '税负', '减税', '退税', '免税', '征收环节', '双边环节', '财政补贴', '特别国债',
+  '专项债', '赤字率', '转移支付', '财政政策', '税收优惠', '税收收入', '免征', '减征', '开征'];
+const TAX_ACTION = /(调整|改革|征收|后移|划分|下划|免征|减征|减半|退还|退税|优惠|公告|决定|办法|方案|征求意见|实施|施行|起执行|起实施|下调|上调|开征|扩围|试点|划转|研究|新政|加计扣除|留抵退税|即征即退|先征后返|起征点|免征额|缓缴|预缴|征收环节|提高|降低|取消|暂免|延续)/;
+export function isTaxPolicy(text) {
+  const t = String(text || '');
+  return TAX_WORDS.some((w) => t.includes(w)) && TAX_ACTION.test(t);
+}
+
 const MT_LEVEL = {};
 for (const m of TAX.meetingTypes || []) MT_LEVEL[m.code] = m.level;
 /* 发布会是「信源类型」不是「会议类型」，taxonomy 的 meetingTypes 里没有它。
@@ -251,7 +265,7 @@ export function anchorSentences(text, wide = false) {
     .replace(/(新华社[^。；\n]{0,24}?电)/g, '。$1')
     .split(/[。！？\n]/)
     .map((s) => s.trim())
-    .filter((s) => s.length >= 6 && re.test(s));
+    .filter((s) => s.length >= 6 && (re.test(s) || isTaxPolicy(s)));
 }
 export { ANCHOR };
 
@@ -381,7 +395,7 @@ const score4 = (w) => {
 
 // ---------------------------------------------------------------- 打分
 const LEVEL_BASE = { L1: 40, L2: 32, L3: 24, L4: 8, L5: 4 };
-export function scoreEvent({ type, level, agendaMarket, cards, followups, rules, phrases, timing = 'T2', verb = '', press = null, soeRestructure = false }) {
+export function scoreEvent({ type, level, agendaMarket, cards, followups, rules, phrases, timing = 'T2', verb = '', press = null, soeRestructure = false, taxAction = false }) {
   // 快讯/发布会是「载体」，基础分要按「谁在说」给——旧写法把券商快讯也算 24 分（部委级），
   // 于是「某券商所长：稳市组合加码」能拿 83 分被推送。载体不改口径，主体才改。
   const base = (type === '快讯' || type === '发布会')
@@ -414,10 +428,14 @@ export function scoreEvent({ type, level, agendaMarket, cards, followups, rules,
   // 24+8+2 只有 34 分，永远过不了闸。但它对 A 股是同业整合级别的结构性事件
   //（旗下上市公司、同业竞争者都会被重新定价），所以单独给一档 25 分。
   if (soeRestructure) out.restructure = 25;
+  // 财税政策动作（消费税/增值税/个税等调整）：金额、税率、生效日都是可算账的字眼，
+  // 但官媒稿常没有「听取/研究/审议」这类议题动词（agenda 抓不到）→ agenda 只拿 8 分，
+  // 24+8+25=57 过不了谋划类 70 的门槛。给一档 15 分，让「有数字/有生效日的财税正式文件」够线。
+  if (taxAction) out.tax = 15;
   const score = Math.min(
     100,
     out.base + out.agenda + out.cards + out.followup + out.phrase + out.timing + out.verb
-      + (out.press || 0) + (out.restructure || 0),
+      + (out.press || 0) + (out.restructure || 0) + (out.tax || 0),
   );
   return { score, parts: out };
 }
@@ -448,13 +466,15 @@ const FOREIGN = ['澳大利亚', '美国', '美联储', '欧洲', '欧元区', '
   '印度', '巴西', '俄罗斯', '加拿大', '新加坡', '越南', '美股', '欧股', '日经', '纳指', '道指',
   '标普', '泰铢', '日元', '韩元', '澳元', '港元'];
 export function aShareRelevant(ev) {
-  const t = cjkOf([ev.title, ev.text, ...(ev.agenda || []), ...(ev.measures || []),
-    JSON.stringify(ev.cards || {})].join('｜'));
+  const parts = [ev.title, ev.text, ...(ev.agenda || []), ...(ev.measures || []),
+    JSON.stringify(ev.cards || {})].map((x) => String(x == null ? '' : x));
+  const t = cjkOf(parts.join('｜'));
   // 国资主体做产业重组（「国务院国资委：组建中国特种化工集团有限公司」）直接算相关：
   // 旗下上市公司、同业整合都会动，但它一个「资本市场」字样都没有，旧闸会整条挡掉。
   if (/(国资委|国务院国资委|国务院批准|中央企业|央企)/.test(t)
       && /(组建|重组|整合|无偿划转|股权划转|资产注入|批复)/.test(t)) return true;
-  if (!CN_MARKET.some((k) => t.includes(k))) return false;      // 连资本市场类锚点都没有
+  // 财税政策（消费税/增值税/个税等调整）也算金融相关：直接改消费/汽车/奢侈品/地方财政的现金流
+  if (!CN_MARKET.some((k) => t.includes(k)) && !parts.some((x) => isTaxPolicy(x))) return false;      // 连资本市场类锚点都没有
   const cn = CN_BODY.filter((k) => t.includes(k)).length;
   const foreign = FOREIGN.filter((k) => t.includes(k)).length;
   if (cn === 0 && foreign > 0) return false;                    // 只有境外主体，没有境内锚点
@@ -562,6 +582,9 @@ export function shouldPush(ev) {
   // 国资重组这类事件没有量化卡片，categorize() 会给「微」，靠 cat 档会一直被拦；
   // 但它有自己的一档 25 分（restructure），够 55 就该推。
   if (ev.scoreParts && ev.scoreParts.restructure && (ev.score || 0) >= 55) return true;
+  // 财税政策动作（消费税/增值税/个税等调整，2026-12-16 用户要求）：有生效日/税率的正式文件就该推，
+  // 不受「谋划类 70 分」限制 —— 公告类官媒稿常没有「听取/研究/审议」议题动词，agenda 只拿 8 分。
+  if (ev.scoreParts && ev.scoreParts.tax && (ev.score || 0) >= 55) return true;
   if (gradeRank(cat) < gradeRank('中')) return false;
   // 谋划类（研究/部署，没细则没额度）提高门槛到 70：避免「开会研究」刷屏；落地类维持 55。
   const st = (ev.stage && ev.stage.key) || stageOf(ev).key;
@@ -1042,7 +1065,7 @@ async function probeSinaLive() {
 }
 
 // ---------------------------------------------------------------- 历史语料（算「新说法」）
-function historyAnchorTexts(beforeDate) {
+export function historyAnchorTexts(beforeDate) {
   // 对比范围是「所有类型的会议」，不只是同类型：判断某句话是不是新提法，
   // 要比的是「过去任何一次会议有没有说过」，而不是「过去国常会有没有说过」。
   const rows = readLines('corpus.jsonl').filter((r) => r.date < beforeDate);
@@ -1064,15 +1087,19 @@ export function buildEvent(cand, bodyText, histTexts, extras = { followups: 0, r
   // 发布会正文是问答体，没有「听取/研究/审议」那种议题动词，extractAgenda 抓到的是
   // 答问里的半句残片（实测 0924 抓到「决定性作用，保持汇率弹性…」）。所以发布会不抽议题。
   const agenda = cand.type === '发布会' ? [] : extractAgenda(text);
-  const agendaMarket = agenda.some((a) => MARKET.some((k) => a.includes(k)));
+  const agendaMarket = agenda.some((a) => MARKET.some((k) => a.includes(k)) || isTaxPolicy(a));
   // 国资产业重组：主体是国资委/国务院批准，动作是组建/重组/整合/划转。
   const soeRestructure =
     /(国资委|国务院国资委|国务院批准|中央企业|央企)/.test(text + (cand.title || ''))
     && /(组建|重组|整合|无偿划转|股权划转|资产注入)/.test(text + (cand.title || ''));
+  // 财税政策动作：要求「税种/税制词 + 政策动作词」且出自财税/国务院层面（排除券商转述与纯境外）
+  const _taxText = (cand.title || '') + '｜' + text;
+  const taxAction = isTaxPolicy(_taxText)
+    && /(财政部|国家税务总局|税务总局|海关总署|国务院|全国人大|全国人大常委会|两部门|三部门|四部门)/.test(_taxText);
   const cards = detectCards(sent);
   const phrases = newPhrases(sent.join('。'), histTexts);
   const categoryCode = categorize(cards);
-  const marketSent = sent.filter((s) => MARKET.some((k) => s.includes(k)));
+  const marketSent = sent.filter((s) => MARKET.some((k) => s.includes(k)) || isTaxPolicy(s));
   // 发布会没有「会议开始」这种字段，时间从正文里读（「于…上午9时举行新闻发布会」）。
   // 用正文页的 firstpublishedtime 会得到发稿时间（0924 是 18:51），把 09:00 开的盘前会判成盘后。
   // 所以发布会一律以正文里的开始时间为准，读不到才退回发稿时间。
@@ -1098,6 +1125,7 @@ export function buildEvent(cand, bodyText, histTexts, extras = { followups: 0, r
     verb,
     press,
     soeRestructure,
+    taxAction,
   });
   // 措施：只从「谈到资本市场」的句子里取动作短语。
   // 全锚点句都取会把「推动高质量发展综合督查情况汇报」这类不相关议题当成措施。
@@ -1392,7 +1420,7 @@ function extractPeopleBody(html) {
 const PEOPLE_HOME = 'http://www.people.com.cn/';
 const PW_TITLE_KW = /(经济|金融|资本|股市|楼市|房地产|货币|财政|中央|国务院|会议|政策|改革|消费|投资|产业|科技|就业|物价|债|银行|保险|监管|开放|贸易|关税|民营|制造|评论|社论|钟才文|信号|解读)/;
 
-function extractPeopleWebBody(html) {
+export function extractPeopleWebBody(html) {
   const i = String(html || '').search(/class="[^"]*rm_txt_con[^"]*"/);
   if (i < 0) return '';
   const seg = String(html).slice(Math.max(0, i - 200), i + 30000);
