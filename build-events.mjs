@@ -139,6 +139,14 @@ const ETPLOT = {};
 }
 const PAGE_JS = readFileSync('events-page.js', 'utf8');
 
+// 事件常识库（event-knowledge.json）：每类事件「是什么 / 为什么值得看 / 可能利好 / 可能利空 / 注意点」
+const KNOW = JSON.parse(readFileSync('event-knowledge.json', 'utf8'));
+const KB = {};
+for (const [type, id] of [['政治局会议', 'politburo'], ['中央经济工作会议', 'cewc'], ['国常会', 'stateCouncil'], ['发布会', 'presser'], ['证监会', 'csrc']]) {
+  const e = (KNOW.entries || []).find((x) => x.id === id);
+  if (e) KB[type] = e;
+}
+
 const HTML = `<!doctype html>
 <html lang="zh-CN" data-theme="dark">
 <head>
@@ -232,6 +240,11 @@ ul.ag li{margin:1px 0}
 .ev5l{display:inline-flex;align-items:center;gap:5px}
 .ev5l i{width:9px;height:9px;border-radius:2px;display:inline-block}
 .hidden{display:none!important}
+.kbrow{display:flex;gap:8px;font-size:12.5px;line-height:1.7;margin:4px 0;color:var(--fg)}
+.kbrow>b{flex:0 0 72px;color:var(--fg2);font-weight:600}
+.kbt{font-size:11.5px;color:var(--fg2);font-weight:600;margin:8px 0 2px;letter-spacing:.3px}
+.kbl{margin:0;padding-left:18px;font-size:12.5px;line-height:1.7;color:var(--fg)}
+.kbl li{margin:2px 0}
 @media(min-width:760px){
   body{font-size:14px}
   .wrap{padding:14px 18px 0}
@@ -258,7 +271,7 @@ ul.ag li{margin:1px 0}
       <b class="term" data-t="触发" onclick="showTerm('触发')">触发</b>：政治局会议、中央经济工作会议、国常会、发布会、证监会通稿落地即记一次。<br>
       <b class="term" data-t="T0" onclick="showTerm('T0')">T0</b>：通稿在盘中（&lt;15:00）发布→当天；盘后或没有时间→下一个交易日。<br>
       <b class="term" data-t="T+1" onclick="showTerm('T+1')">T+1</b>：次日单日涨跌；<b class="term" data-t="T+5" onclick="showTerm('T+5')">T+5</b>：第 5 个交易日相对 T0 收盘的累计。<br>
-      红涨绿跌（A 股口径）。点任意一条可看具体详情。
+      红涨绿跌（A 股口径）。点任意一条可看具体详情（含这类事件的「常识」：是什么、为什么看、利好/利空、注意点）。
     </div>
   </div>
 
@@ -307,6 +320,8 @@ ul.ag li{margin:1px 0}
 <script>
 const DATA = ${safeJson(DATA)};
 const GLOSS = ${safeJson(GLOSS)};
+const KB = ${safeJson(KB)};
+const KPRIN = ${safeJson(KNOW.principles || [])};
 const ETPLOT = ${safeJson(ETPLOT)};
 ${PAGE_JS}
 </script>

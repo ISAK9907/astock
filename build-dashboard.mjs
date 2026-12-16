@@ -75,6 +75,20 @@ try {
 } catch {
   console.log('! events.json 缺失或损坏，事件面板将为空（运行 node fetch-events.mjs 生成）');
 }
+// 事件常识库（event-knowledge.json）：点事件卡片看「是什么 / 为什么值得看 / 可能利好 / 可能利空 / 注意点」
+let EVKNOW = { entries: [], principles: [] };
+try {
+  EVKNOW = JSON.parse(readFileSync('event-knowledge.json', 'utf8'));
+} catch {
+  console.log('! event-knowledge.json 缺失或损坏，事件常识弹层将为空');
+}
+const knowIdOf = (e) => {
+  const t = `${e.name || ''} ${e.kind || ''}`;
+  for (const k of EVKNOW.entries || []) {
+    try { if (new RegExp(k.match).test(t)) return k.id; } catch { /* 跳过坏正则 */ }
+  }
+  return '';
+};
 const fomcCount = EVENTS.filter((e) => e.src === 'official' && e.kind === '议息会').length;
 EVENTS = EVENTS.map((e) => ({ ...e, days: days(e.date), endDays: days(e.endDate ?? e.date) }))
   .filter((e) => e.endDays >= 0) // 含「进行中」：已开始但未结束
@@ -300,11 +314,12 @@ const cards = EVENTS.map((e) => {
   const kindCls = e.kind === '中美互动' ? 'kind us' : e.kind === '休市' ? 'kind hol' : 'kind';
   // 有来源的标注来源，方便回溯核实
   const srcNote = e.source ? ` · 来源：${esc(e.source)}` : '';
-  return `<div class="ev${live || e.days <= 14 ? ' urgent' : ''}" data-start="${e.date}" data-end="${e.endDate ?? e.date}">
+  const kid = knowIdOf(e);
+  return `<div class="ev${live || e.days <= 14 ? ' urgent' : ''}" data-start="${e.date}" data-end="${e.endDate ?? e.date}" data-k="${kid}" role="button" title="点开看这个事件的常识">
     ${badge}
     <div><div class="ev-name">${esc(e.name)}<em class="${kindCls}">${esc(e.kind)}</em>${e.src === 'habit' ? '<em class="habit">惯例推算</em>' : ''}</div>
     <div class="ev-meta">${e.span ? esc(e.span) + ' · ' : ''}${esc(e.date)}${e.note ? ' · ' + esc(e.note) : ''}</div>
-    ${srcNote ? `<div class="ev-meta">${srcNote.slice(3)}</div>` : ''}</div></div>`;
+    ${srcNote ? `<div class="ev-meta">${srcNote.slice(3)}</div>` : ''}</div><div class="ev-arrow">›</div></div>`;
 }).join('');
 
 
@@ -1492,6 +1507,63 @@ ${statePanel}
 
 <style>${TABLE_FIT_CSS}</style>
 <script>${TABLE_FIT_JS}</script>
+
+<style>
+.ev{cursor:pointer}
+.ev:active{opacity:.78}
+.ev-arrow{color:var(--dim);font-size:17px;margin-left:auto;padding-left:8px;line-height:1}
+.kmask{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:70;align-items:flex-end;justify-content:center}
+.kmask.on{display:flex}
+.ksheet{background:var(--card);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:660px;max-height:80vh;overflow:auto;padding:12px 14px 20px;color:var(--fg)}
+.ksheet h3{margin:2px 0 4px;font-size:16px;padding-right:56px}
+.kclose{float:right;background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--fg2);padding:3px 10px;font-size:12px;cursor:pointer}
+.ksub{font-size:11px;color:var(--dim);margin:0 0 6px}
+.ksec{font-size:12px;color:var(--dim);font-weight:600;letter-spacing:.4px;margin:11px 0 3px}
+.ktxt{font-size:13px;line-height:1.75;color:var(--fg)}
+.klist{margin:2px 0 0;padding-left:18px;font-size:13px;line-height:1.7;color:var(--fg)}
+.klist li{margin:2px 0}
+@media(min-width:760px){.kmask{align-items:center}.ksheet{border-radius:16px;margin:auto}}
+</style>
+<div class="kmask" id="kmask" onclick="if(event.target===this)closeKnow()">
+  <div class="ksheet">
+    <button class="kclose" onclick="closeKnow()">关闭</button>
+    <h3 id="kTitle"></h3>
+    <div id="kBody"></div>
+  </div>
+</div>
+<script>window.EVKNOW = ${JSON.stringify(EVKNOW).replace(/</g, '\u003c')};</script>
+<script>
+(function () {
+  var K = window.EVKNOW || { entries: [] };
+  var byId = {};
+  (K.entries || []).forEach(function (e) { byId[e.id] = e; });
+  function escH(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  window.openKnow = function (id) {
+    var e = byId[id];
+    if (!e) return;
+    document.getElementById('kTitle').textContent = e.name;
+    var h = '<div class="ksub">事件小百科 · 公开常识，不构成投资建议</div>';
+    h += '<div class="ksec">是什么意思</div><div class="ktxt">' + escH(e.what) + '</div>';
+    h += '<div class="ksec">为什么值得看</div><div class="ktxt">' + escH(e.why) + '</div>';
+    h += '<div class="ksec">可能利好（辩证看）</div><ul class="klist">' + (e.bull || []).map(function (x) { return '<li>' + escH(x) + '</li>'; }).join('') + '</ul>';
+    h += '<div class="ksec">可能利空 / 风险</div><ul class="klist">' + (e.bear || []).map(function (x) { return '<li>' + escH(x) + '</li>'; }).join('') + '</ul>';
+    h += '<div class="ksec">注意点</div><ul class="klist">' + (e.watch || []).map(function (x) { return '<li>' + escH(x) + '</li>'; }).join('') + '</ul>';
+    h += '<div class="ksec">通用原则</div><ul class="klist">' + (K.principles || []).map(function (x) { return '<li>' + escH(x) + '</li>'; }).join('') + '</ul>';
+    document.getElementById('kBody').innerHTML = h;
+    document.getElementById('kmask').classList.add('on');
+    try { document.getElementById('kmask').scrollTop = 0; } catch (_) {}
+  };
+  window.closeKnow = function () { document.getElementById('kmask').classList.remove('on'); };
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    while (t && t !== document) {
+      if (t.classList && t.classList.contains('ev') && t.getAttribute('data-k')) { openKnow(t.getAttribute('data-k')); break; }
+      t = t.parentNode;
+    }
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeKnow(); });
+})();
+</script>
 </body></html>`;
 
 writeFileSync('astock-dashboard.html', html, 'utf8');

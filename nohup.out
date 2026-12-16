@@ -18,3 +18,9 @@ DevTools listening on ws://127.0.0.1:9222/devtools/browser/32b91ecd-1899-45af-8c
 
 DevTools listening on ws://127.0.0.1:9222/devtools/browser/e9c98591-380d-4c88-a319-497290e53185
 [106584:107192:1214/121932.271:ERROR:components\segmentation_platform\internal\execution\processing\feature_processor_state.cc:48] Processing error occured: model EdgeClientSignals failed with UmaValidationError, message: 
+[12068:8404:1216/183234.493:ERROR:components\named_mojo_ipc_server\named_mojo_server_endpoint_connector_win.cc:200] Failed to claim pipe name plugin_browser_pipe_Default_; another process may already own it: 拒绝访问。 (0x5)
+
+DevTools listening on ws://127.0.0.1:9223/devtools/browser/10f151b3-1d9a-48a3-aea5-6d4111572c04
+[12068:28808:1216/183236.066:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer should have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. If you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+[12068:28808:1216/183341.013:ERROR:chrome\browser\task_manager\providers\fallback_task_provider.cc:126] Every renderer should have at least one task provided by a primary task provider. If a "Renderer" fallback task is shown, it is a bug. If you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.
+[12068:28808:1216/183352.045:ERROR:components\segmentation_platform\internal\execution\processing\feature_processor_state.cc:48] Processing error occured: model EdgeClientSignals failed with UmaValidationError, message: 

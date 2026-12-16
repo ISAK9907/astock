@@ -145,6 +145,21 @@ function openDetail(i) {
   if (e.measures && e.measures.length) extra += '<div class="sect" style="margin-top:8px">措施 / 提法</div><div class="tags">' + e.measures.map((x) => '<span class="tag">' + esc(x) + '</span>').join('') + '</div>';
   if (e.phrases && e.phrases.length) extra += '<div class="sect" style="margin-top:8px">新说法</div><div class="tags">' + e.phrases.map((x) => '<span class="tag">' + esc(x) + '</span>').join('') + '</div>';
   const link = e.url ? ' · <a href="' + esc(e.url) + '" target="_blank" rel="noopener">查看原文</a>' : '';
+  // 这类事件的「常识」：是什么 / 为什么看 / 可能利好 / 可能利空 / 注意点（event-knowledge.json 注入）
+  const kb = (typeof KB !== 'undefined' && KB) ? KB[e.type] : null;
+  let kbHtml = '';
+  if (kb) {
+    const klist = (arr) => '<ul class="kbl">' + (arr || []).map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+    kbHtml = '<div class="card" style="margin:8px 0 8px;background:var(--card2)">' +
+      '<div class="sect">这类事件怎么看（常识）</div>' +
+      '<div class="kbrow"><b>是什么</b><span>' + esc(kb.what) + '</span></div>' +
+      '<div class="kbrow"><b>为什么值得看</b><span>' + esc(kb.why) + '</span></div>' +
+      '<div class="kbt">可能利好（辩证看）</div>' + klist(kb.bull) +
+      '<div class="kbt">可能利空 / 风险</div>' + klist(kb.bear) +
+      '<div class="kbt">注意点</div>' + klist(kb.watch) +
+      (typeof KPRIN !== 'undefined' && KPRIN && KPRIN.length ? '<div class="kbt">通用原则</div>' + klist(KPRIN) : '') +
+      '</div>';
+  }
   document.getElementById('detail').innerHTML =
     '<div class="detail-head"><span class="badge b-' + e.type + '">' + e.type + '</span>' +
     (e.level ? '<span class="lvl">' + e.level + (e.levelName ? ' · ' + esc(e.levelName) : '') + '</span>' : '') +
@@ -162,6 +177,7 @@ function openDetail(i) {
     '</div>' +
     (st ? '<div class="blockquote"><b>' + e.type + '</b> 历史同类 ' + st.n + ' 次（' + st.span + '）：T0 均值 ' + fmtRaw(st.t0.mean) + ' · 中位 ' + fmtRaw(st.t0.med) + ' · 上涨率 ' + st.t0.win + '%' +
       '；T+1 均值 ' + fmtRaw(st.t1.mean) + '；T+5 均值 ' + fmtRaw(st.t5.mean) + '。' + (rank ? '<br>' + rank + '。' : '') + '</div>' : '') +
+    kbHtml +
     (e.body ? '<div class="sect" style="margin-top:10px">通稿内容</div><div class="body' + (long ? ' clip' : '') + '" id="bodyBox">' + bodyHtml + '</div>' +
       (long ? '<span class="expand" id="expBtn" onclick="toggleBody()">展开全文 ▾</span>' : '') : '') +
     extra +
