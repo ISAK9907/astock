@@ -103,11 +103,15 @@ jobs:
           # 2026-12-16 事故：仓库里缺 table-fit.js、candles.js/intraday-zoom.js 是旧版，
           # 云端一跑就把线上看板覆盖成「没有默认 5 日分时 / 60 根日 K / 表格适配 / 四图联动」的旧版。
           # 这里检查生成物的关键标记；缺了就丢掉这次的页面、保留线上旧版（其余数据照常提交）。
-          if [ -f index.html ] && grep -q "INIT_DAYS" index.html && grep -q "tblx-wrap" index.html && grep -q "sentChart" index.html; then
+          if [ -f index.html ] && grep -q "INIT_DAYS" index.html && grep -q "tblx-wrap" index.html && grep -q "sentChart" index.html && grep -q "kmask" index.html && grep -q "EVKNOW" index.html && grep -q "htools" index.html; then
             echo "✓ 看板完整性检查通过（图表注入齐全）"
           else
             echo "::warning::生成的看板缺少图表注入（仓库源码未同步？）—— 丢弃这次的 index.html / astock-dashboard.html，保留线上旧版"
             git checkout HEAD -- index.html astock-dashboard.html 2>/dev/null || true
+          fi
+          if [ -f event-triggers.html ] && ! (grep -q "const KB =" event-triggers.html && grep -q "这类事件怎么看" event-triggers.html); then
+            echo "::warning::事件触发页缺少常识库注入（build-events.mjs / event-knowledge.json 未同步？）—— 保留线上旧版"
+            git checkout HEAD -- event-triggers.html 2>/dev/null || true
           fi
 
       - name: 提交并推送

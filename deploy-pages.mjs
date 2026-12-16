@@ -214,6 +214,20 @@ if (!cfg.skipWait) {
       const h = createHash('sha256').update(body).digest('hex').slice(0, 16);
       const v = await (await fetch(`${URL}version.json?cb=${Date.now()}`, { headers: { 'User-Agent': 'dsh' } })).json().catch(() => null);
       if (h === wantHash && v?.generatedAt === wantVer) {
+        // 内容自检：防止「部署成功但页面缺功能」（2026-12-16 两次事故：云端旧源码重建 / push-source 用旧 index.html 覆盖）。
+        const needIdx = ['INIT_DAYS', 'tblx-wrap', 'kmask', 'EVKNOW', 'htools', 'sentChart', 'foldbox'];
+        const missing = needIdx.filter((k) => !body.includes(k));
+        let missingEv = [];
+        try {
+          const ev = await (await fetch(`${URL}event-triggers.html?cb=${Date.now()}`, { headers: { 'User-Agent': 'dsh' } })).text();
+          missingEv = ['const KB =', 'kbl', '这类事件怎么看'].filter((k) => !ev.includes(k));
+        } catch { missingEv = ['(event-triggers.html 抓取失败)']; }
+        if (missing.length || missingEv.length) {
+          console.error(`✗ 已上线但内容自检未通过：index 缺 [${missing.join(', ') || '无'}]；event-triggers 缺 [${missingEv.join(', ') || '无'}]`);
+          console.error('  多半是构建产物过期（先跑 node build-dashboard.mjs 与 node build-events.mjs 再部署）或被旧文件覆盖。');
+          process.exit(6);
+        }
+        console.log(`✓ 内容自检通过（index ${needIdx.length} 项功能标记 + event-triggers 3 项）`);
         console.log(`✓ 已上线（第 ${i} 次探测，hash ${h}，${(body.length / 1024).toFixed(1)} KB）`);
         process.exit(0);
       }

@@ -38,6 +38,20 @@ try { execFileSync('git', ['ls-files', '-z'], { stdio: ['ignore', fd, 'ignore'] 
 const files = readFileSync(TMP, 'utf8').split('\0').filter(Boolean);
 try { unlinkSync(TMP); } catch { /* 忽略 */ }
 console.log(`待推文件 ${files.length} 个`);
+
+// ---- 部署/构建产物不参与源码同步（2026-12-16 事故 B）----
+// 线上 index.html / 看板 / 事件触发页 / 计划台 由 deploy-pages.mjs（本机）和 GitHub Actions 写入；
+// 本地这些文件可能是过期产物，一旦被 push-source 当「源码变更」推上去就会覆盖线上新版本
+// （实测：本机 10-30 的旧 index.html 把刚部署的 18:34 新版覆盖，功能一整批消失）。
+const ARTIFACTS = new Set([
+  'index.html', 'astock-dashboard.html', 'event-triggers.html', 'plan.html',
+  'version.json', 'automation.json', 'version-plan.json',
+]);
+const skippedArtifacts = files.filter((f) => ARTIFACTS.has(f));
+const srcFiles = files.filter((f) => !ARTIFACTS.has(f));
+if (skippedArtifacts.length) {
+  console.log(`  – 跳过 ${skippedArtifacts.length} 个构建产物（由部署/云端管理，不随源码同步）：${skippedArtifacts.join(', ')}`);
+}
 if (files.some((f) => f === 'deploy-config.json')) { console.error('✗ deploy-config.json 在清单里，拒绝推送'); process.exit(2); }
 
 // ---- 最后一道防线：这个仓库是**公开**的，推之前必须确认清单里没有外来文件 ----
@@ -87,13 +101,13 @@ console.log(`远端 HEAD = ${baseSha.slice(0, 8)}  tree = ${baseCommit.tree.sha.
 const remoteTree = await api(`/repos/${owner}/${repo}/git/trees/${baseCommit.tree.sha}?recursive=1`);
 const remoteBlob = new Map((remoteTree.tree || []).filter((x) => x.type === 'blob').map((x) => [x.path, x.sha]));
 const changed = [];
-for (const f of files) {
+for (const f of srcFiles) {
   if (!existsSync(f)) { console.log(`  ! 本地缺失，跳过 ${f}`); continue; }
   const lsha = execFileSync('git', ['hash-object', f], { encoding: 'utf8' }).trim();
   const rsha = remoteBlob.get(f.replace(/\\/g, '/'));
   if (rsha !== lsha) changed.push(f);
 }
-console.log(`需上传 ${changed.length} 个（远端已有 ${files.length - changed.length} 个相同，跳过）`);
+console.log(`需上传 ${changed.length} 个（远端已有 ${srcFiles.length - changed.length} 个相同，跳过）`);
 
 // ---- 并发创建 blobs（低速 + 403 退避重试）----
 const entries = [];

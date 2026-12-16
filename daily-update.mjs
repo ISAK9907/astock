@@ -202,6 +202,28 @@ console.log(`\n完成 ${results.length - failed.length - softFailed.length}/${re
   }
 }
 
+// ---------- 源码同步到仓库（本地跑且配了 token 时）----------
+// 云端日更/盘前用仓库里的源码重建看板。本地改了源码不同步，云端一跑就拿旧源码把线上
+// 覆盖回旧版（2026-12-16 事故 A：仓库缺 table-fit.js、candles.js 是旧版）。
+// 所以本机每次部署后自动同步源码；失败只告警（soft），不影响本次已上线的页面。
+{
+  let hasToken = !!(process.env.GITHUB_TOKEN || process.env.DSH_GH_TOKEN);
+  if (!hasToken && existsSync('deploy-config.json')) {
+    try { hasToken = !!JSON.parse(readFileSync('deploy-config.json', 'utf8')).token; } catch { /* 忽略 */ }
+  }
+  if (hasToken && !process.argv.includes('--no-deploy') && !process.env.GITHUB_ACTIONS) {
+    const t0 = Date.now();
+    try {
+      execFileSync('node', ['push-source.mjs'], { stdio: 'inherit', timeout: 8 * 60 * 1000 });
+      console.log(`  ✓ 源码同步到仓库  ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+      results.push({ name: '源码同步', ok: true, ms: Date.now() - t0 });
+    } catch (e) {
+      console.log(`  ! 源码同步失败 exit=${e.status ?? '?'}（本次线上页面不受影响；云端下次重建前需手动 node push-source.mjs）`);
+      results.push({ name: '源码同步', ok: true, soft: true, ms: Date.now() - t0 });
+    }
+  }
+}
+
 // ---------- 兜底性质的长任务：发布完成之后才跑 ----------
 // ⚠️ 2026-10-13 从步骤数组里挪出来放这里，原因是它把一整天的产出拖掉了：
 //    这一步增量回填「标记日·当日跌停家数随时间」曲线，设计上是"所有标记日都有曲线就立刻退出"，
