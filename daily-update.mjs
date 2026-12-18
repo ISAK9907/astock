@@ -62,6 +62,8 @@ const steps = [
   ['事件分时', 'fetch-event-intraday.mjs'],
   ['事件触发', 'event-triggers.mjs'],
   ['事件触发页', 'build-events.mjs'],
+  // 速查卡（外部冲击 × A 股反应）：刷指数 → 重算 → 重出 shock-card.html（App 也从线上同步）
+  ['速查卡', 'refresh-card.mjs'],
   ['跌停三维', 'update-dt-daily.mjs'],
   // 2026-11-23 补：跌停三维每步只写「最新一个交易日」，前一步挂了或目标日取错，
   // 就会整段漏天而日更仍然 rc=0（9-25~11-19 漏了 34 天，散点图右端空了两个月）。
@@ -142,7 +144,7 @@ console.log(`===== 盘后日更 ${new Date().toLocaleString('zh-CN')} =====`);
 // 所以退出码非 0 只代表这次没拿到新数据，不该让整盘日更被记为失败。
 // 2026-10-22 之前 fetch-daily-long 偶发 exit=1（东财 kline 整段封禁 + 同花顺残缺 bar 被挡），
 // 结果日更天天显示「⚠️ 失败 1 项」，用户以为数据坏了 —— 数据其实是旧的、完整的。
-const SOFT_STEPS = new Set(['长历史日线', '全球市场日线', 'ETF 份额']);
+const SOFT_STEPS = new Set(['长历史日线', '全球市场日线', 'ETF 份额', '速查卡']);
 
 process.env.DSH_IN_PIPELINE = '1';
 for (const [name, script] of steps) {

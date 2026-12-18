@@ -101,6 +101,8 @@ const FILES = [
   //    绝不上仓库 —— 这个仓库是公开的（Pages 免费版要求公开）。
   // 事件触发独立页（与看板同源发布；App 的第三个 tab 也读它）
   ['event-triggers.html', 'event-triggers.html'],
+  // 速查卡（risk-ledger 生成；App 第 2 个 tab 也从线上同步它）
+  ['shock-card.html', 'shock-card.html'],
   ['plan.html', 'plan.html'],
   // ---- 公开的持仓快照（用户 2026-10-13 明确同意公开）----
   // 文件名故意不显眼；但它**确实在公开仓库里**，不是保护措施。
