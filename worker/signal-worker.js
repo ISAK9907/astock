@@ -1,7 +1,7 @@
 // ⚠️ 本文件由 build-worker.mjs 自动生成，请勿直接编辑。
 // 改判定逻辑请改 signal.mjs / global-quote.mjs；改 Worker 入口请改 worker/handler.js。
-// 生成时间：2026-12-16T07:46:59.212Z
-// 内联的状态文件：T=2026-12-16（generatedAt=2026-12-16T07:45:57.585Z）
+// 生成时间：2026-12-17T07:47:30.658Z
+// 内联的状态文件：T=2026-12-17（generatedAt=2026-12-17T07:45:28.452Z）
 
 // ===== signal.mjs =====
 // 盘前信号核心逻辑（被 build-dashboard / serve-dashboard / daily-update 共用）
@@ -276,7 +276,7 @@ function forecastGap(q) {
 
 
 // ===== signal-state.json（内联）=====
-const STATE = {"generatedAt":"2026-12-16T07:45:57.585Z","T":"2026-12-16","thresholds":{"retWeak":-0.5,"retStrong":1,"amtLow":1,"amtHigh":1.15,"gap":1},"states":[{"key":"sh","name":"上证指数","date":"2026-12-16","retT":-0.14954939457993977,"amtRatio":0.8621164748713601,"close":3622.139},{"key":"szcz","name":"深证成指","date":"2026-12-16","retT":0.31864482557713014,"amtRatio":0.8643177206624068,"close":10806.192},{"key":"cyb","name":"创业板指","date":"2026-12-16","retT":1.290336984293483,"amtRatio":0.835237770806809,"close":2359.213},{"key":"hs300","name":"沪深300","date":"2026-12-16","retT":0.09713563863238406,"amtRatio":0.8938279164013555,"close":3995.203}]};
+const STATE = {"generatedAt":"2026-12-17T07:45:28.452Z","T":"2026-12-17","thresholds":{"retWeak":-0.5,"retStrong":1,"amtLow":1,"amtHigh":1.15,"gap":1},"states":[{"key":"sh","name":"上证指数","date":"2026-12-17","retT":-0.16832595325579902,"amtRatio":0.812323543107774,"close":3616.042},{"key":"szcz","name":"深证成指","date":"2026-12-17","retT":0.06512007189951596,"amtRatio":0.8486326698526199,"close":10813.229},{"key":"cyb","name":"创业板指","date":"2026-12-17","retT":0.30764496465558455,"amtRatio":0.8276704098364199,"close":2366.471},{"key":"hs300","name":"沪深300","date":"2026-12-17","retT":-0.06662990591466134,"amtRatio":0.8653002352256248,"close":3992.541}]};
 
 // ===== worker/handler.js =====
 // Cloudflare Worker 的 /signal 处理器 —— 从 serve-dashboard.mjs 原样搬过来。
