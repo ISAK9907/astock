@@ -174,6 +174,10 @@ const SUBJ_LEVELS = [
 function subjectLevel(title, body) {
   const head = String(title || '').slice(0, 120);
   const tail = String(body || '').slice(0, 200);
+  // 2026-12-18：标题以部委开头时，层级按部委算，即使标题里提到「中央经济工作会议」。
+  // 例：「中国证监会贯彻中央经济工作会议精神 召开专家企业家座谈会」——主体是证监会（部委 L3），
+  // 不是中央决策层；不先判主语会把所有「贯彻中央经济工作会议」的部委稿都抬成 L1。
+  if (/^(中国证监会|证监会|中国人民银行|人民银行|国家金融监督管理总局|金融监管总局|财政部|国家发展改革委|发改委|国家外汇管理局|外汇局|国务院新闻办公室|国新办|工业和信息化部|工信部|商务部|海关总署|国家税务总局|税务总局|国资委|国家统计局|中国民航局|民航局)/.test(head)) return 'L3';
   // 层级只由「标题里的主语」决定。正文里出现「证监会」不代表这条是证监会发的——
   // 快讯正文几乎都会带监管机构名，用正文升层会把所有券商/公司消息抬成部委级。
   for (const [re, lv] of SUBJ_LEVELS) if (re.test(head)) return lv;
@@ -1009,6 +1013,75 @@ export function burstToCandidate(b) {
   };
 }
 
+/** 快讯的「主体」——只认中央部委/国务院级机构，用来决定同簇内哪几条该并成一场事。
+ *  故意不认「央行」两个字（会把西班牙央行、德国央行认成中国人民银行）。 */
+const SUBJ_KEYS = ['中国证监会', '证监会', '中国人民银行', '人民银行', '财政部', '金融监管总局',
+  '国家发展改革委', '发改委', '外汇局', '国新办', '国务院新闻办', '国务院', '国常会',
+  '工信部', '商务部', '海关总署', '税务总局', '国资委', '国家统计局', '住建部', '能源局',
+  '卫健委', '教育部', '科技部', '交通运输部', '民航局', '农业农村部', '人社部', '生态环境部',
+  '文旅部', '应急管理部', '市场监管总局', '国家数据局', '中央经济工作会议', '政治局'];
+export function subjectOf(text) {
+  const t = String(text || '');
+  for (const k of SUBJ_KEYS) if (t.includes(k)) return k === '中国证监会' ? '证监会' : k === '国务院新闻办' || k === '国新办' ? '国新办' : k;
+  return '';
+}
+
+/** 同主体的一簇快讯 → 一个候选事件（标题取第一条，正文拼起来）。
+ *  单条时退化为 singleToCandidate（同一个 eventKey 规则，避免同一条在不同路径下键不同）。 */
+export function groupToCandidate(arr) {
+  if (!arr || !arr.length) return null;
+  if (arr.length === 1) return singleToCandidate(arr[0]);
+  const b = arr.slice().sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0));
+  const text = b.map((o) => String(o.text || '').trim()).join('。');
+  if (text.length < 20) return null;
+  const atm = String(b[0].at || '');
+  const date = atm.slice(0, 10);
+  const hhmm = atm.slice(11, 16);
+  const m = text.match(/^【([^】]{2,40})】/);
+  const title = (m ? m[1] : text).slice(0, 70);
+  return {
+    url: b[0].url || '',
+    title,
+    text,
+    type: '快讯',
+    kind: '快讯',
+    source: 'sina_live',
+    sourceName: '新浪财经·7×24',
+    level: subjectLevel(text, text),
+    date,
+    time: hhmm,
+    needBody: false,
+    liveNow: true,
+    eventKey: `${date}-快讯-${hhmm}-${slugOf(text)}`,
+  };
+}
+
+/** 单条快讯 → 候选事件（2026-12-18 起非发布会快讯逐条成事件）。 */
+export function singleToCandidate(o) {
+  const text = String(o.text || '').trim();
+  if (text.length < 20) return null;
+  const atm = String(o.at || '');
+  const date = atm.slice(0, 10);
+  const hhmm = atm.slice(11, 16);
+  const m = text.match(/^【([^】]{2,40})】/);
+  const title = (m ? m[1] : text).slice(0, 70);
+  return {
+    url: o.url || '',
+    title,
+    text,
+    type: '快讯',
+    kind: '快讯',
+    source: 'sina_live',
+    sourceName: '新浪财经·7×24',
+    level: subjectLevel(text, text),
+    date,
+    time: hhmm,
+    needBody: false,
+    liveNow: true,
+    eventKey: `${date}-快讯-${hhmm}-${slugOf(text)}`,
+  };
+}
+
 /** 探测新浪 7×24 并聚合出新事件。
  *  返回的候选带 text（needBody:false），不再二次抓正文。
  *  断点（lastAt）只在真正运行（非 --dry / --cands / --replay）时推进，
@@ -1039,9 +1112,23 @@ async function probeSinaLive() {
   }
 
   if (droppedCompany) log(`  · 剔除个股/公司新闻 ${droppedCompany} 条`);
+  // 2026-12-18：非发布会快讯改为「按主体分组」成事件，不再按 20 分钟整簇并成一条。
+  // 事故：19:01 那批把「西班牙央行」「证监会吴清座谈会×2」「德国央行」「高盛」并成一个事件，
+  // 标题取了第一条（西班牙央行），吴清被吞在正文里——83 分推出去也不是吴清的名字；
+  // 拆成单条又各自只有 52/58 分（同一次座谈会被新浪拆成两条发）。
+  // 所以同一簇内：同一部委主体的多条并成一个事件（19:04+19:05 两条证监会→一场座谈会），
+  // 没有主体的（外盘/公司/宏观数据）各自独立，绝不互相并。
   for (const b of burstOf(restItems)) {
-    const c = burstToCandidate(b);
-    if (c) out.push(c);
+    const bySubj = new Map();
+    const singles = [];
+    for (const o of b) {
+      const s = subjectOf(o.text);
+      if (!s) { singles.push(o); continue; }
+      if (!bySubj.has(s)) bySubj.set(s, []);
+      bySubj.get(s).push(o);
+    }
+    for (const arr of bySubj.values()) { const c = groupToCandidate(arr); if (c) out.push(c); }
+    for (const o of singles) { const c = singleToCandidate(o); if (c) out.push(c); }
   }
 
   if (pressItems.length) {
@@ -1740,7 +1827,9 @@ async function main() {
     if (!FORCE) {
       // 同类冷却：同一来源（新浪快讯/证监会要闻…）15 分钟内最多推一条。
       // 12:45 与 13:00 连推两条快讯就是这么漏出去的——两条内容完全不同，只靠 eventKey 去重拦不住。
-      const cdKey = ev.sourceName || ev.source || ev.type;
+      // 2026-12-18：快讯的冷却键再带上「主体」（证监会/人民银行…），否则 19:15 一条无关快讯
+      // 会把 19:04 已判定「该推」的证监会吴清座谈会挡在冷却里（实测就发生了）。
+      const cdKey = (ev.sourceName || ev.source || ev.type) + (ev.type === '快讯' ? '|' + (subjectOf(ev.title) || subjectOf(ev.text) || '') : '');
       const lastPushAt = (state.lastBySource || {})[cdKey];
       if (lastPushAt && Date.now() - Date.parse(lastPushAt) < 15 * 60000) {
         log(`  · ${ev.eventKey} 同类冷却（${cdKey} 15 分钟内已推过），本轮不推`);
@@ -1763,7 +1852,7 @@ async function main() {
     if (ok && !DRY) {
       state.sent[ev.eventKey] = { at: now.hhmm, category: ev.category, score: ev.score, band, agg: (ev.aggCount || 0) >= 2 };
       state.lastBySource = state.lastBySource || {};
-      state.lastBySource[ev.sourceName || ev.source || ev.type] = new Date().toISOString();
+      state.lastBySource[(ev.sourceName || ev.source || ev.type) + (ev.type === '快讯' ? '|' + (subjectOf(ev.title) || subjectOf(ev.text) || '') : '')] = new Date().toISOString();
       pushed++;
     }
   }

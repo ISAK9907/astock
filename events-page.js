@@ -68,12 +68,13 @@ function renderList() {
   if (!arr.length) { el.innerHTML = '<div class="mini" style="padding:14px 0">没有匹配的事件</div>'; return; }
   let html = '', lastY = '';
   arr.forEach((e) => {
-    const y = e.t0.slice(0, 4);
+    const y = (e.pending ? e.date : e.t0).slice(0, 4);
     if (y !== lastY) { html += '<div class="year">' + y + '</div>'; lastY = y; }
     const i = EV.indexOf(e);
     const sh = e.idx && e.idx.sh;
     html += '<div class="ev" onclick="openDetail(' + i + ')">' +
-      '<div class="ev-top"><span class="date">' + e.t0 + '</span>' +
+      '<div class="ev-top"><span class="date">' + (e.pending ? e.date : e.t0) + '</span>' +
+      (e.pending ? '<span class="lvl">待 T0 · ' + e.t0 + ' 开盘</span>' : '') +
       '<span class="badge b-' + e.type + '">' + e.type + '</span>' +
       (e.level ? '<span class="lvl">' + e.level + (e.levelName ? ' · ' + esc(e.levelName) : '') + '</span>' : '') +
       '</div>' +
@@ -124,13 +125,15 @@ function openDetail(i) {
   const same = EV.filter((x) => x.type === e.type && x.idx && x.idx.sh && x.idx.sh.t0 != null);
   const st = ST.find((s) => s.type === e.type);
   let rank = '';
+  if (e.pending) rank = 'T0 尚未开盘（' + e.t0 + '），本次反应待补';
   if (sh && sh.t0 != null && same.length > 1) {
     const sorted = same.map((x) => x.idx.sh.t0).sort((a, b) => b - a);
     const k = sorted.indexOf(sh.t0) + 1;
     rank = '本次 T0 ' + fmtRaw(sh.t0) + ' 在同类 ' + same.length + ' 次中排第 ' + k + ' 高';
   }
   const when = e.date + (e.time ? ' ' + e.time + ' 发布' : ' 发布（无时间）') +
-    ' · ' + (e.afterClose ? '盘后 → 触发日 ' + e.t0 : '盘中 → 触发日 ' + e.t0);
+    (e.pending ? ' · 盘后发布 · T0 待 ' + e.t0 + ' 开盘（行情未出）'
+               : ' · ' + (e.afterClose ? '盘后 → 触发日 ' + e.t0 : '盘中 → 触发日 ' + e.t0));
   let idxRows = '';
   ['sh', 'cyb', 'kc50', 'csi2000'].forEach((k) => {
     const r = e.idx && e.idx[k];
@@ -235,7 +238,8 @@ function drawCharts() {
   if (!keys.length) {
     el.innerHTML = ''; if (leg) leg.innerHTML = '';
     el.setAttribute('viewBox', '0 0 360 40');
-    if (lab) lab.textContent = 'T0（' + e.t0 + '）的 5 分钟分时不可回溯：新浪分钟线只覆盖近 105 个交易日（2026-07-14 起）';
+    if (lab) lab.textContent = e.pending ? ('T0（' + e.t0 + '）尚未开盘，5 日 K 线 / 分时开盘后自动补上')
+      : ('T0（' + e.t0 + '）的 5 分钟分时不可回溯：新浪分钟线只覆盖近 105 个交易日（2026-07-14 起）');
     return;
   }
   el.setAttribute('viewBox', '0 0 360 150');
