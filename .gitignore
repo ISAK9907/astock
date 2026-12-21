@@ -10,6 +10,7 @@ push-config.json
 _sh*/
 node_modules/
 .shot/
+sector-cache/
 *.log
 
 # ===== 本工作区里与「A 股看板」无关的内容 =====
