@@ -95,7 +95,7 @@ svg{width:100%;height:auto;display:block}
 .foot{font-size:10.5px;color:var(--fg2);line-height:1.7;margin-top:8px}
 @media(max-width:560px){.nm{width:98px}.sc{width:48px}.heat{font-size:7.8px;table-layout:fixed}.heat td{height:17px;padding:0}.heat td:first-child,.heat th:first-child{width:54px;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.heat th{font-size:7px;overflow:visible;white-space:nowrap}.heat .cnt{font-size:7.5px;margin-left:1px}.heat .dh{overflow:visible}}
 </style></head><body><div class="wrap">
-<header><h1>板块强度<span>同花顺概念指数 · 三因子（涨幅 / 量能 / 持续）</span></h1><select id="dt"></select></header>
+<header><h1>板块强度<span class="mhelp">同花顺概念指数 · 三因子（涨幅 / 量能 / 持续）</span></h1><select id="dt"></select></header>
 <div class="card"><div class="ttl"><div>强度排名 TOP 10</div><small id="dtinfo"></small></div><div id="top10">${top10Html(last)}</div>
 <div class="note" id="note"></div></div>
 <div class="card"><div class="ttl"><div>榜首强度走势 <span class="muted" id="trInfo"></span></div><div class="seg" id="seg"></div></div><svg id="trend" viewBox="0 0 520 190"></svg></div>

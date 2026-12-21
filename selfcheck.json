@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21T10:14:35.789Z",
+ "at": "2026-12-21T10:28:36.451Z",
  "expected": "2026-12-21",
  "ok": true,
  "checks": [
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-21T10:07:53.189Z（0.1h 前）"
+   "detail": "生成于 2026-12-21T10:25:57.586Z（0.0h 前）"
   },
   {
    "group": "看板",
@@ -109,7 +109,7 @@
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 714556 B e3bd4f533d979517"
+   "detail": "index.html 714556 B 18878b53ff33d108"
   },
   {
    "group": "线上",
@@ -121,19 +121,19 @@
    "group": "线上",
    "name": "事件触发 线上=本地",
    "ok": true,
-   "detail": "event-triggers.html 239223 B ceee5e11b6ff4f93"
+   "detail": "event-triggers.html 239248 B 0bef74742a1efd2d"
   },
   {
    "group": "线上",
    "name": "板块强度 线上=本地",
    "ok": true,
-   "detail": "sector-strength.html 246392 B 8829313bd9b97a26"
+   "detail": "sector-strength.html 246406 B 45e951fa15f066d3"
   },
   {
    "group": "线上",
    "name": "盘感 线上=本地",
    "ok": true,
-   "detail": "intuition.html 237656 B 47cf9299bc9f6a20"
+   "detail": "intuition.html 237662 B c64eabbaecbec775"
   }
  ]
 }

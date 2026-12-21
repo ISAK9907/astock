@@ -318,4 +318,4 @@ function showTerm(k) {
 renderStats();
 renderChips();
 renderList();
-document.getElementById('sub').textContent = '重大会议 / 政策通稿落地后的市场反应 · 共 ' + EV.length + ' 起 · ' + (DATA.window || '');
+document.getElementById('sub').innerHTML = '<span class="mhelp">重大会议 / 政策通稿落地后的市场反应 · </span>共 ' + EV.length + ' 起 · ' + (DATA.window || '');
