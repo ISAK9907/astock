@@ -64,6 +64,8 @@ const steps = [
   ['事件触发页', 'build-events.mjs'],
   // 速查卡（外部冲击 × A 股反应）：刷指数 → 重算 → 重出 shock-card.html（App 也从线上同步）
   ['速查卡', 'refresh-card.mjs'],
+  // 板块强度（同花顺概念指数 三年线 → 三因子 → sector-strength.html）
+  ['板块强度', 'refresh-sectors.mjs'],
   ['跌停三维', 'update-dt-daily.mjs'],
   // 2026-11-23 补：跌停三维每步只写「最新一个交易日」，前一步挂了或目标日取错，
   // 就会整段漏天而日更仍然 rc=0（9-25~11-19 漏了 34 天，散点图右端空了两个月）。

@@ -103,6 +103,8 @@ const FILES = [
   ['event-triggers.html', 'event-triggers.html'],
   // 速查卡（risk-ledger 生成；App 第 2 个 tab 也从线上同步它）
   ['shock-card.html', 'shock-card.html'],
+  // 板块强度（同花顺概念指数；App 第 4 个 tab 也从线上同步它）
+  ['sector-strength.html', 'sector-strength.html'],
   ['plan.html', 'plan.html'],
   // ---- 公开的持仓快照（用户 2026-10-13 明确同意公开）----
   // 文件名故意不显眼；但它**确实在公开仓库里**，不是保护措施。
