@@ -1,51 +1,87 @@
 // 第 5 个页面「盘感」· 寒武纪 688256：相似分时检索 + MACD 状态诊断 + 经典案例库
 // 输入 intuition-m5.json → 输出 intuition.html（自包含）
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const D = JSON.parse(readFileSync('intuition-m5.json', 'utf8'));
 const days = D.days.map((x) => ({ d: x.d, prev: x.prev, y: x.y, v: x.v }));
 const DATA = { code: D.code, name: D.name, times: D.times, generatedAt: D.generatedAt, days };
 
+// ---------- 1 分钟口径 MACD（与同花顺分时 MACD 同口径：1 分钟收盘价、每日重置、EMA 以首值为种子） ----------
+const M1 = existsSync('intuition-m1.json') ? JSON.parse(readFileSync('intuition-m1.json', 'utf8')) : { days: {} };
+const emaArr = (xs, n) => { const k = 2 / (n + 1); let e = xs[0]; return xs.map((x, i) => { if (i) e = e + k * (x - e); return e; }); };
+function macdFromMinute(cl) {
+  const e12 = emaArr(cl, 12), e26 = emaArr(cl, 26);
+  const dif = e12.map((v, i) => v - e26[i]);
+  const dea = emaArr(dif, 9);
+  return { dif, dea, h: dif.map((v, i) => 2 * (v - dea[i])) };
+}
+function interpMinute(y, prev) {
+  const out = [];
+  for (let i = 0; i < 48; i++) { const p0 = i === 0 ? 0 : y[i - 1]; for (let j = 1; j <= 5; j++) out.push(prev * (1 + (p0 + (y[i] - p0) * j / 5) / 100)); }
+  return out;
+}
+for (const d of days) {
+  const real = M1.days && M1.days[d.d];
+  let m, idxs = [];
+  if (real && real.c && real.c.length >= 200 && real.t) {
+    m = macdFromMinute(real.c);
+    for (const slot of D.times) { let j = 0; for (let q = 0; q < real.t.length; q++) { if (real.t[q] <= slot) j = q; else break; } idxs.push(j); }
+  } else {
+    const cl = interpMinute(d.y, d.prev);
+    m = macdFromMinute(cl);
+    for (let i = 0; i < 48; i++) idxs.push(5 * i + 4);
+  }
+  d.df = idxs.map((j) => +m.dif[j].toFixed(2));
+  d.de = idxs.map((j) => +m.dea[j].toFixed(2));
+  d.h = idxs.map((j) => +m.h[j].toFixed(2));
+  d.m1 = real ? (real.src || 'real') : 'interp';
+  let mmx = 1e-6, hmx = 1e-6;
+  for (let j = 0; j < m.h.length; j++) { mmx = Math.max(mmx, Math.abs(m.dif[j]), Math.abs(m.dea[j]), Math.abs(m.h[j])); hmx = Math.max(hmx, Math.abs(m.h[j])); }
+  d.msc = +mmx.toFixed(2);
+  d.hmx = +hmx.toFixed(2);
+}
+console.log('MACD days real:', days.filter((d) => d.m1 !== 'interp').length, 'interp:', days.filter((d) => d.m1 === 'interp').length);
+
 // ---------- 经典案例（从 113 天里挑出图最清楚的 8 个；k 为触发时点） ----------
 const CASES = [
   {
     d: '20261127', k: 6, name: '底背离后反弹',
-    desc: '10:05 回落到 +0.4% 的日内低点，但 DIF 已从 5.3 降到 4.2、绿柱连续缩短——下跌动能在衰减（底背离）。随后一路走高，收盘 +18.68%。',
+    desc: '10:05 回落到日内低点 +0.37%，此时 1 分钟绿柱连续缩短（−3.22 → −2.44 → −1.38），下一根 DIF 上穿 DEA、柱翻红；随后一路走高，收盘 +18.68%。',
     lesson: '动能先于价格见底：价格新低但 DIF 不新低时，等放量、站回均价线再确认。',
   },
   {
     d: '20260710', k: 11, name: '顶背离后回落',
-    desc: '10:30 冲到 +2.0% 的高点，但 DIF 从 12.6 降到 10.2、红柱转绿——上涨动能先走弱。之后单边下跌，收盘 -8.79%。',
+    desc: '10:30 冲到 +1.96% 的全天最高，DIF 到 7.60 后见顶、红柱 4.76 随即转绿（−2.76），死叉；之后单边下跌，收盘 −8.79%。',
     lesson: '价格新高、DIF 不新高 = 顶背离；冲高不放量，要防回落。',
   },
   {
     d: '20261109', k: 31, name: '放量滞涨',
-    desc: '13:40 冲到 +8.6% 的日内新高，但这一根 5 分钟量是前 20 根均量的 3 倍，价格却没再往上走。之后回落到 +6.0% 收盘，高位放量滞涨 = 有人在派发。',
+    desc: '13:35–13:40 两根巨量（68 万、55 万股）把价格推到 +8.61% 全天最高，随后一根就回落到 7.22，放量滞涨；收盘 +6.02%。',
     lesson: '量大而价不动，比「量大价涨」更值得警惕。',
   },
   {
     d: '20261104', k: 18, name: '缩量止跌',
-    desc: '11:05 前后成交量缩到前 20 根均量的 0.4 倍，价格在 0% 附近不再新低——抛压衰竭。午后放量拉升，收盘 +10.38%。',
+    desc: '11:05 价格在 0% 附近不再新低（+0.05%），成交量从 9~10 万股缩到 6.3 万股；随后 DIF 上穿 DEA，午后放量拉升，收盘 +10.38%。',
     lesson: '跌不动 + 缩量 = 抛压出尽的第一信号；等放量上涨确认。',
   },
   {
     d: '20260713', k: 12, name: '倒 V · 冲高回落',
-    desc: '早盘 10:35 冲到 +6.8% 的全天最高，随后跌破均价线一路下滑，收盘 -0.71%。',
+    desc: '早盘 10:35 冲到 +6.81% 的全天最高，DIF 9.94 见顶，下一根掉到 6.18、价格跌 1.1 个点；跌破均价后一路阴跌，收盘 −0.71%。',
     lesson: '早盘急拉后跌破均价线且量缩，容易走成单边阴跌。',
   },
   {
     d: '20261023', k: 21, name: 'V 型反包',
-    desc: '11:20 跌到 -5.6% 的日内低点，随后持续反包，收盘 +5.46%——从最低点拉起 11 个百分点。',
+    desc: '11:20 跌到 −5.59% 的日内低点，随后连续反包站回均价线，收盘 +5.46%（从最低拉起 11 个点）。',
     lesson: '早盘跌得越快越深，若午后能放量站回均价线，反抽力度也越大。',
   },
   {
     d: '20260720', k: 42, name: '尾盘偷袭',
-    desc: '14:35 之后最后 6 根 5 分钟线放量（1.45 倍）把价格从 -0.3% 拉到 +1.55% 收盘。',
+    desc: '14:35 之后最后 3 根 5 分钟线放量（46~56 万股）把价格从 −1.06% 拉到 +1.55% 收盘。',
     lesson: '尾盘突袭多为隔日情绪，次日开盘要看是否延续。',
   },
   {
     d: '20261210', k: 16, name: '脉冲量诱多',
-    desc: '10:55 一根 5 分钟巨量（前 10 根均量的 4 倍）把价格拉到 +3.7%，随后缩量回落，收盘 -1.41%。',
+    desc: '10:55 一根巨量 80.6 万股（前一根 52 万）把价格拉到 +3.66% 全天最高，随后缩量回落，收盘 −1.41%。',
     lesson: '单根脉冲量不持续，往往是拉高出货；要看后面 2-3 根量能不能跟上。',
   },
 ];
@@ -75,6 +111,11 @@ select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-
 .b-risk{background:rgba(255,90,90,.15);color:var(--red);border:1px solid rgba(255,90,90,.4)}
 .b-neu{background:rgba(159,176,200,.12);color:var(--fg2);border:1px solid var(--line)}
 .state-title{font-size:16px;font-weight:700;margin:8px 0 4px}
+.up{color:#ff5a5a}.dn{color:#22c55e}
+#stateCard{height:252px;overflow-y:auto;overflow-x:hidden}
+#simhint{display:block;height:36px;overflow:hidden;line-height:18px;font-size:12px;color:var(--fg3);margin:0 0 2px}
+#simSummary{height:50px;overflow:hidden}
+#nowMark{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .state-what{font-size:14px;line-height:1.7;color:var(--fg)}
 .state-why{font-size:13px;line-height:1.75;color:var(--fg2);margin-top:6px;padding-left:9px;border-left:2px solid var(--line)}
 .state-more{font-size:12.5px;line-height:1.7;color:var(--fg3);margin-top:6px}
@@ -99,6 +140,7 @@ td:first-child,th:first-child{text-align:left}
 .case .dt{font-size:11.5px;color:var(--fg3);margin-top:2px}
 .case svg{margin:6px 0 2px}
 .case .res{font-size:12px;color:var(--fg2)}
+.case .clb{font-size:10px;color:var(--fg3);margin:-2px 0 2px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:50;align-items:flex-end;justify-content:center}
 .modal.on{display:flex}
 .sheet{background:var(--card);border-top-left-radius:16px;border-top-right-radius:16px;width:100%;max-width:640px;max-height:88vh;overflow:auto;padding:14px 14px 22px}
@@ -116,7 +158,7 @@ td:first-child,th:first-child{text-align:left}
   <div class="row" style="justify-content:space-between">
     <div>
       <h1>盘感 · 寒武纪 <span style="font-size:13px;color:var(--fg3);font-weight:400">688256</span></h1>
-      <div class="sub" id="subline">5 分钟 · 相似分时回看 · MACD 状态 · 经典案例<span id="liveTag"></span></div>
+      <div class="sub" id="subline">5 分钟 · 相似分时回看 · 1 分钟 MACD · 经典案例<span id="liveTag"></span></div>
     </div>
     <div class="row">
       <select id="daySel" title="选择日期"></select>
@@ -134,15 +176,21 @@ td:first-child,th:first-child{text-align:left}
     <div class="state-more" id="stateMore"></div>
   </div>
 
+  <div class="card" id="todayCard">
+    <div style="font-size:15px;font-weight:700">今日走势总结 <span class="muted" style="font-weight:400;font-size:12px">（数据说话 · 自动生成，不构成预测）</span></div>
+    <div id="todaySum" style="font-size:13px;line-height:1.75;margin-top:4px"></div>
+  </div>
+
   <div class="card">
     <div class="row" style="justify-content:space-between">
-      <div style="font-size:15px;font-weight:700">分时 · 相似历史日的「之后」<span class="muted" style="font-weight:400;margin-left:6px" id="simhint"></span></div>
+      <div style="font-size:15px;font-weight:700">分时 · 相似历史日的「之后」</div>
       <div class="row"><span class="muted">时点</span><input id="kSlider" type="range" min="1" max="47" value="47" step="1" style="width:150px"><span id="kText" class="muted" style="min-width:42px;text-align:right"></span></div>
     </div>
+    <div id="simhint"></div>
     <div class="chart-box" id="mainChart"></div>
     <div class="legend"><span><i style="border-color:var(--blue)"></i>当日分时</span><span><i style="border-color:var(--amber);border-top-style:dashed"></i><span id="legendDash">相似日的之后（5 条 · 虚线）</span></span><span class="muted" id="nowMark"></span></div>
     <div class="hr"></div>
-    <div style="font-size:13px;font-weight:600;margin-bottom:2px">MACD(12,26,9) · 5 分钟连续</div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:2px">MACD(12,26,9) · 1 分钟（每日重置 · 同花顺口径）</div>
     <div class="chart-box" id="macdChart"></div>
     <div class="legend"><span><i style="border-color:var(--amber)"></i>DIF</span><span><i style="border-color:var(--purple)"></i>DEA</span><span class="muted">柱：红=多/绿=空</span></div>
     <div class="hr"></div>
@@ -160,18 +208,18 @@ td:first-child,th:first-child{text-align:left}
   </div>
 
   <div class="card">
-    <div style="font-size:15px;font-weight:700">经典案例 <span class="muted" style="font-weight:400;font-size:12px">（历史回放，点开看细节）</span></div>
+    <div style="font-size:15px;font-weight:700">经典案例 <span class="muted" style="font-weight:400;font-size:12px">（历史回放 · 分时 + 1 分钟 MACD；点开看文字讲解）</span></div>
     <div class="cases" id="caseGrid"></div>
   </div>
 
   <div class="card dict">
     <div style="font-size:15px;font-weight:700;margin-bottom:4px">词典</div>
-    <details><summary>MACD 到底在算什么？</summary>MACD 用两条均线的差看动能：<b>DIF = EMA(12) − EMA(26)</b>（短均线减小均线），<b>DEA = EMA(DIF, 9)</b> 是 DIF 的平滑，<b>柱 = 2×(DIF−DEA)</b>。在 5 分钟图上，它衡量的是「这半天里涨/跌的速度」。<br>价格由最新成交价决定，所以常常<b>先动</b>；均线滞后，所以 DIF 后动——但一旦价格「跌速变慢」，短均线就跟着变平，DIF 会先于价格拐头。</details>
+    <details><summary>MACD 到底在算什么？</summary>MACD 用两条均线的差看动能：<b>DIF = EMA(12) − EMA(26)</b>（短均线减小均线），<b>DEA = EMA(DIF, 9)</b> 是 DIF 的平滑，<b>柱 = 2×(DIF−DEA)</b>。在 1 分钟图上（与同花顺分时 MACD 同口径，每日重置），它衡量的是「这一小时里涨/跌的速度」。<br>价格由最新成交价决定，所以常常<b>先动</b>；均线滞后，所以 DIF 后动——但一旦价格「跌速变慢」，短均线就跟着变平，DIF 会先于价格拐头。</details>
     <details><summary>底背离 / 顶背离</summary><b>底背离</b>：价格创新低，但 DIF 不创新低（绿柱缩短）。意思：下跌动能在变弱，但买盘还没进来，所以价格还在被少量卖单压低。确认信号是放量 + 站回均价线 + DIF 上穿 DEA。<br><b>顶背离</b>：价格创新高、DIF 不新高（红柱缩短），上涨在变慢，警惕回落。</details>
     <details><summary>金叉 / 死叉 / 零轴</summary>DIF 上穿 DEA = 金叉（柱翻红），下穿 = 死叉（柱翻绿）。零轴以上金叉通常是强势中的二次进攻；零轴以下的金叉多是弱反弹，「反弹不是反转」。</details>
     <details><summary>均价线 / 放量滞涨 / 缩量止跌 / 脉冲量</summary><b>均价线</b>（VWAP）：当天累计成交额 ÷ 累计成交量，分时上的「多空成本线」。<br><b>放量滞涨</b>：量大但价格不涨，有人在卖。<br><b>缩量止跌</b>：量缩、价不再创新低，抛压衰竭。<br><b>脉冲量</b>：单根巨量拉一下、后面量跟不上，多为诱多。</details>
   </div>
-  <div class="note">口径：5 分钟 K 线（09:35–11:30、13:05–15:00 共 48 根），涨跌幅相对昨收；相似日是「时点之前走势最接近的 5 个历史交易日」，用它们的「之后」做参考。历史相似不代表未来会重演；样本 113 天，仅供参考，不构成投资建议。</div>
+  <div class="note">口径：5 分钟 K 线（09:35–11:30、13:05–15:00 共 48 根），涨跌幅相对昨收；MACD 按 1 分钟收盘价、每日重置（同花顺分时 MACD 口径），最近几天用真实 1 分钟数据、更早的日子由 5 分钟收盘插值近似；相似日是「时点之前走势最接近的 5 个历史交易日」，用它们的「之后」做参考。历史相似不代表未来会重演；样本 113 天，仅供参考，不构成投资建议。</div>
 </div>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -182,19 +230,32 @@ const CASES = ${JSON.stringify(casesIdx)};
 const TIMES = DATA.times, DAYS = DATA.days, G = 48;
 let N = DAYS.length;
 
-// ---------- 连续 MACD(12,26,9)（可重算：实时数据进来后要重算） ----------
-function ema(xs, n) { const k = 2 / (n + 1); let e = xs[0]; return xs.map((x, i) => { if (i) e = e + k * (x - e); return e; }); }
+// ---------- MACD(12,26,9)：1 分钟收盘价、按日重置（同花顺分时 MACD 口径）；历史日缺 1 分钟数据时由 5 分钟插值近似 ----------
 let DIF = [], DEA = [], HIST = [];
+function ema(xs, n) { const k = 2 / (n + 1); let e = xs[0]; return xs.map((x, i) => { if (i) e = e + k * (x - e); return e; }); }
+function macdFromMinute(cl) {
+  const e12 = ema(cl, 12), e26 = ema(cl, 26);
+  const dif = e12.map((v, i) => v - e26[i]);
+  const dea = ema(dif, 9);
+  return { dif, dea, h: dif.map((v, i) => 2 * (v - dea[i])) };
+}
+function interpMinute(y, prev) {
+  const out = [];
+  for (let i = 0; i < 48; i++) { const p0 = i === 0 ? 0 : y[i - 1]; for (let j = 1; j <= 5; j++) out.push(prev * (1 + (p0 + (y[i] - p0) * j / 5) / 100)); }
+  return out;
+}
 function calcMacd() {
   N = DAYS.length;
-  const flat = [];
-  for (const d of DAYS) for (const y of d.y) flat.push(d.prev * (1 + y / 100));
-  const e12 = ema(flat, 12), e26 = ema(flat, 26);
-  const difAll = e12.map((v, i) => v - e26[i]);
-  const deaAll = ema(difAll, 9);
-  const histAll = difAll.map((v, i) => 2 * (v - deaAll[i]));
   DIF = []; DEA = []; HIST = [];
-  for (let i = 0; i < N; i++) { DIF.push(difAll.slice(i * G, i * G + G)); DEA.push(deaAll.slice(i * G, i * G + G)); HIST.push(histAll.slice(i * G, i * G + G)); }
+  for (const d of DAYS) {
+    if (!d.df) {
+      const cl = interpMinute(d.y, d.prev);
+      const m = macdFromMinute(cl);
+      d.df = []; d.de = []; d.h = [];
+      for (let i = 0; i < G; i++) { const j = 5 * i + 4; d.df.push(m.dif[j]); d.de.push(m.dea[j]); d.h.push(m.h[j]); }
+    }
+    DIF.push(d.df); DEA.push(d.de); HIST.push(d.h);
+  }
 }
 calcMacd();
 
@@ -343,9 +404,9 @@ function drawDay(mainEl, macdEl, volEl, di, k, sims, opts) {
 
   // ---- MACD ----
   const H2 = 76, T2 = 6, B2 = 10;
-  let m2 = 1e-6;
-  for (let t = 0; t <= k; t++) m2 = Math.max(m2, Math.abs(h[t]), Math.abs(df[t]), Math.abs(de[t]));
-  m2 *= 1.12;
+  // 量程与同花顺分时 MACD 一致：按全天「柱」的最大绝对值对称（同花顺 12-21 轴标 1.88 = max|HIST|）
+  let m2 = Math.max(1e-6, DAYS[di].hmx || 0);
+  m2 *= 1.05;
   const Y2 = (val) => T2 + ((m2 - val) / (2 * m2)) * (H2 - T2 - B2);
   const zero = Y2(0);
   let s2 = '<svg viewBox="0 0 ' + W + ' ' + H2 + '">';
@@ -383,6 +444,33 @@ const el = (id) => document.getElementById(id);
 let curDi = N - 1, curK = 47;
 let mini = false; // 缩略图模式（案例卡）
 
+function todaySumHtml(di) {
+  const dd = DAYS[di], y = dd.y, v = dd.v, n = y.length;
+  const prev = dd.prev;
+  const hi = Math.max(...y), lo = Math.min(...y);
+  const hiI = y.indexOf(hi), loI = y.indexOf(lo);
+  const chg = y[n - 1];
+  const amp = hi - lo;
+  const pos = amp > 0 ? (chg - lo) / amp * 100 : 50;
+  const segs = [[0, 11, '09:35–10:30'], [12, 23, '10:35–11:30'], [24, 35, '13:05–14:00'], [36, 47, '14:05–15:00']];
+  const segTxt = segs.map(([a, b, nm]) => { const p0 = a === 0 ? 0 : y[a - 1]; return nm + ' ' + snapPct(y[b] - p0); }).join('；');
+  const vol = v.reduce((a, b) => a + b, 0);
+  const pv = []; for (let j = Math.max(0, di - 5); j < di; j++) pv.push(DAYS[j].v.reduce((a, b) => a + b, 0));
+  const avgPv = pv.length ? pv.reduce((a, b) => a + b, 0) / pv.length : vol;
+  const vr = avgPv ? (vol / avgPv) : 1;
+  let mv = 0, mi = 0; for (let i = 0; i < n; i++) if (v[i] > mv) { mv = v[i]; mi = i; }
+  const w5 = []; for (let j = Math.max(0, di - 4); j <= di; j++) w5.push(fmtDate(DAYS[j].d).slice(5) + ' ' + snapPct(DAYS[j].y[47]));
+  const dif = dd.df ? dd.df[n - 1] : 0, de = dd.de ? dd.de[n - 1] : 0, hh = dd.h ? dd.h[n - 1] : 0;
+  const up = chg >= 0;
+  const L = [];
+  L.push('<b>一句话</b>：昨收 ' + prev.toFixed(2) + ' → 收 ' + (prev * (1 + chg / 100)).toFixed(2) + '（<b class="' + (up ? 'up' : 'dn') + '">' + snapPct(chg) + '</b>）；最高 ' + (prev * (1 + hi / 100)).toFixed(2) + '（' + snapPct(hi) + '，' + fmtT(hiI) + '）、最低 ' + (prev * (1 + lo / 100)).toFixed(2) + '（' + snapPct(lo) + '，' + fmtT(loI) + '）；振幅 ' + amp.toFixed(2) + '%。');
+  L.push('<b>节奏</b>：' + segTxt + '。');
+  L.push('<b>量能</b>：共 ' + (vol / 1e4).toFixed(1) + ' 万股，为前 ' + pv.length + ' 日均量的 <b>' + vr.toFixed(2) + ' 倍</b>；最大量在 ' + fmtT(mi) + '（' + (mv / 1e4).toFixed(0) + ' 万股）。');
+  L.push('<b>收盘位置</b>：处于全天振幅的 <b>' + pos.toFixed(0) + '%</b>（0%=最低，100%=最高）；1 分钟 DIF ' + dif.toFixed(2) + ' / DEA ' + de.toFixed(2) + '，柱 ' + (hh >= 0 ? '+' : '') + hh.toFixed(2) + '（' + (hh >= 0 ? '红' : '绿') + '）' + (dif >= 0 ? '，在零轴上方' : '，在零轴下方') + '。');
+  L.push('<b>近 5 日</b>：' + w5.join(' / ') + '。');
+  return L.map((x) => '<div>' + x + '</div>').join('');
+}
+
 function render() {
   const di = curDi, k = curK;
   const sims = similar(di, k);
@@ -395,6 +483,7 @@ function render() {
   el('stateWhat').textContent = st.what;
   el('stateWhy').innerHTML = '<b>为什么会这样：</b>' + st.why;
   el('stateMore').innerHTML = '<b>接下来看什么：</b>' + st.more;
+  if (el('todaySum')) el('todaySum').innerHTML = todaySumHtml(di);
   // 图
   drawDay(el('mainChart'), el('macdChart'), el('volChart'), di, k, sims, { nowLabel: k < 47 ? fmtT(k) : '收盘' });
   el('kText').textContent = fmtT(k);
@@ -493,6 +582,7 @@ function mergeLive(arr) {
       return;
     }
     cur.y = y; cur.v = v;
+    delete cur.df; delete cur.de; delete cur.h; // 实时变动 → 按 5 分钟插值重算
   }
   calcMacd();
   if (isNew) fillDaySel();
@@ -529,7 +619,21 @@ setInterval(function () {
 }, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) liveTick(); });
 
-// 案例卡
+// 案例卡：分时 + 1 分钟 MACD 同卡显示（不用点开）；点开只弹文字讲解
+function miniMacdSvg(di, k) {
+  const df = DIF[di], de = DEA[di], h = HIST[di];
+  const W = 150, H = 34, T = 4, B = 3;
+  let m = 1e-6; for (let t = 0; t < 48; t++) m = Math.max(m, Math.abs(h[t]), Math.abs(df[t]), Math.abs(de[t]));
+  m *= 1.08;
+  const X = (t) => 4 + t * (W - 8) / 47, Y = (v) => T + ((m - v) / (2 * m)) * (H - T - B);
+  const zero = Y(0);
+  let o = '<svg viewBox="0 0 150 34"><line x1="4" y1="' + zero.toFixed(1) + '" x2="146" y2="' + zero.toFixed(1) + '" stroke="#3a4a66" stroke-width=".7"/>';
+  const cw = Math.max(0.8, (W - 8) / 47 * 0.5);
+  for (let t = 0; t < 48; t++) { const yy = Y(h[t]); o += '<rect x="' + (X(t) - cw / 2).toFixed(1) + '" y="' + Math.min(yy, zero).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + Math.abs(yy - zero).toFixed(1) + '" fill="' + (h[t] >= 0 ? '#ff5a5a' : '#22c55e') + '" opacity=".7"/>'; }
+  for (const [arr, col] of [[df, '#ffb020'], [de, '#c084fc']]) { const p = []; for (let t = 0; t < 48; t++) p.push(X(t).toFixed(1) + ',' + Y(arr[t]).toFixed(1)); o += '<polyline fill="none" stroke="' + col + '" stroke-width="1.1" points="' + p.join(' ') + '"/>'; }
+  o += '<line x1="' + X(k).toFixed(1) + '" y1="2" x2="' + X(k).toFixed(1) + '" y2="' + (H - 2) + '" stroke="#ffb020" stroke-width=".9" stroke-dasharray="2 2"/></svg>';
+  return o;
+}
 el('caseGrid').innerHTML = CASES.map((c, idx) => {
   const yd = DAYS[c.i].y;
   const smin = Math.min(0, ...yd), smax = Math.max(0, ...yd);
@@ -537,21 +641,16 @@ el('caseGrid').innerHTML = CASES.map((c, idx) => {
   let pts = []; for (let t = 0; t < 48; t++) pts.push(X(t).toFixed(1) + ',' + Y(yd[t]).toFixed(1));
   const sv = '<svg viewBox="0 0 150 50"><line x1="4" y1="' + Y(0).toFixed(1) + '" x2="146" y2="' + Y(0).toFixed(1) + '" stroke="#3a4a66" stroke-width=".8"/><polyline fill="none" stroke="#5aaaff" stroke-width="1.4" points="' + pts.join(' ') + '"/><line x1="' + X(c.k).toFixed(1) + '" y1="4" x2="' + X(c.k).toFixed(1) + '" y2="46" stroke="#ffb020" stroke-width="1" stroke-dasharray="2 2"/></svg>';
   const res = snapPct(yd[47]);
-  return '<div class="case" data-i="' + idx + '"><div class="nm">' + c.name + '</div><div class="dt">' + fmtDate(DAYS[c.i].d) + ' · ' + '当天 ' + res + '</div>' + sv + '<div class="res">' + fmtT(c.k) + ' 触发 → 收盘 ' + res + '</div></div>';
+  return '<div class="case" data-i="' + idx + '"><div class="nm">' + c.name + '</div><div class="dt">' + fmtDate(DAYS[c.i].d) + ' · 当天 ' + res + '</div>' + sv + '<div class="clb">分时</div>' + miniMacdSvg(c.i, c.k) + '<div class="clb">MACD(1分钟)</div><div class="res">' + fmtT(c.k) + ' 触发 → 收盘 ' + res + '</div></div>';
 }).join('');
 el('caseGrid').addEventListener('click', (e) => {
   const card = e.target.closest('.case'); if (!card) return;
   const c = CASES[+card.dataset.i];
-  const di = c.i, k = 47;
-  el('sheet').innerHTML = '<button class="close" onclick="closeModal()">关闭</button><h3>' + c.name + '</h3><div class="muted">' + fmtDate(DAYS[di].d) + ' · 触发时点 ' + fmtT(c.k) + '</div><div class="state-what" style="margin:10px 0 4px">' + c.desc + '</div><div class="state-more"><b>教训：</b>' + c.lesson + '</div><div class="chart-box" id="mMain"></div><div class="chart-box" id="mMacd"></div><div class="chart-box" id="mVol"></div>';
+  el('sheet').innerHTML = '<button class="close" onclick="closeModal()">关闭</button><h3>' + c.name + '</h3><div class="muted">' + fmtDate(DAYS[c.i].d) + ' · 触发时点 ' + fmtT(c.k) + ' · 当天 ' + snapPct(DAYS[c.i].y[47]) + '</div><div class="state-what" style="margin:10px 0 4px">' + c.desc + '</div><div class="state-more"><b>教训：</b>' + c.lesson + '</div>';
   el('modal').classList.add('on');
-  renderCase(di, c.k);
 });
-function renderCase(di, k) {
-  const sims = [];
-  drawDay(el('mMain'), el('mMacd'), el('mVol'), di, k, sims, { nowLabel: fmtT(k) });
-}
 function closeModal() { el('modal').classList.remove('on'); }
+
 el('modal').addEventListener('click', (e) => { if (e.target === el('modal')) closeModal(); });
 
 render();

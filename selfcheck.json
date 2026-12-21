@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21T07:52:28.811Z",
+ "at": "2026-12-21T08:58:44.958Z",
  "expected": "2026-12-21",
  "ok": true,
  "checks": [
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-21T07:45:42.946Z（0.1h 前）"
+   "detail": "生成于 2026-12-21T07:45:42.946Z（1.2h 前）"
   },
   {
    "group": "看板",
@@ -85,7 +85,7 @@
    "group": "板块强度",
    "name": "sector-strength.html 存在",
    "ok": true,
-   "detail": "258 KB"
+   "detail": "239 KB"
   },
   {
    "group": "盘感",
@@ -103,7 +103,37 @@
    "group": "盘感",
    "name": "intuition.html 存在",
    "ok": true,
-   "detail": "108 KB"
+   "detail": "206 KB"
+  },
+  {
+   "group": "线上",
+   "name": "看板 线上=本地",
+   "ok": true,
+   "detail": "index.html 708954 B 1ab45a49bbd1be06"
+  },
+  {
+   "group": "线上",
+   "name": "速查卡 线上=本地",
+   "ok": true,
+   "detail": "shock-card.html 168312 B af409a351ece8c47"
+  },
+  {
+   "group": "线上",
+   "name": "事件触发 线上=本地",
+   "ok": true,
+   "detail": "event-triggers.html 233597 B 0ce3bc674bab33fa"
+  },
+  {
+   "group": "线上",
+   "name": "板块强度 线上=本地",
+   "ok": true,
+   "detail": "sector-strength.html 240776 B 6be310b326245819"
+  },
+  {
+   "group": "线上",
+   "name": "盘感 线上=本地",
+   "ok": true,
+   "detail": "intuition.html 205620 B d965def42afac025"
   }
  ]
 }
