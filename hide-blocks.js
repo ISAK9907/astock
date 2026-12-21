@@ -31,7 +31,13 @@
   }
   function titleOf(el) {
     var t = el.querySelector('h2,h3,.ttl > div,.ttl,.nm,.state-title,.case .nm,summary');
-    var s = t ? t.textContent : (el.getAttribute('data-panel') || '小块');
+    var s = '';
+    if (t) {
+      var c = t.cloneNode(true);
+      var hs = c.querySelectorAll('.hint,.chg,.tag,.habit,.kind');
+      for (var hi = 0; hi < hs.length; hi++) hs[hi].parentNode.removeChild(hs[hi]);
+      s = c.textContent;
+    } else s = el.getAttribute('data-panel') || '小块';
     return (s || '小块').replace(/\s+/g, ' ').trim().slice(0, 20);
   }
 
@@ -78,6 +84,58 @@
     }
     renderBar();
   }
+  // ---- 长按菜单：先问你「看说明 / 隐藏这块 / 取消」 ----
+  var menuEl = null;
+  function ensureMenu() {
+    if (menuEl) return menuEl;
+    var st = document.createElement('style');
+    st.id = 'hbmenuStyle';
+    st.textContent = '.hbmenu{position:fixed;inset:0;z-index:99995;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center}'
+      + '.hbmenu[hidden]{display:none}'
+      + '.hbmenu-box{background:var(--card,#1b2130);color:var(--fg,#e6ebf5);width:100%;max-width:540px;border-radius:18px 18px 0 0;padding:14px 16px 18px;box-sizing:border-box}'
+      + '.hbmenu-t{font-weight:700;font-size:15px;margin-bottom:6px}'
+      + '.hbmenu-x{font-size:13px;line-height:1.6;white-space:pre-wrap;max-height:38vh;overflow:auto;color:var(--fg2,#b9c3d3)}'
+      + '.hbmenu-x:empty{display:none}'
+      + '.hbmenu button{display:block;width:100%;margin-top:9px;padding:11px 12px;border-radius:11px;border:1px solid var(--line,#2a3140);background:rgba(127,127,127,.06);color:inherit;font-size:15px;text-align:left}'
+      + '.hbmenu button.hide{color:#ff9a90}'
+      + '.hbmenu button.cancel{color:var(--fg2,#9aa6b8)}';
+    (document.head || document.documentElement).appendChild(st);
+    var d = document.createElement('div');
+    d.className = 'hbmenu'; d.id = 'hbmenu'; d.hidden = true;
+    d.innerHTML = '<div class="hbmenu-box"><div class="hbmenu-t" id="hbmenu-t"></div><div class="hbmenu-x" id="hbmenu-x"></div>'
+      + '<button type="button" class="hide" id="hbmenu-hide">隐藏这块</button>'
+      + '<button type="button" class="cancel" id="hbmenu-cancel">取消</button></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (e) { if (e.target === d) closeMenu(); });
+    document.getElementById('hbmenu-cancel').addEventListener('click', closeMenu);
+    document.getElementById('hbmenu-hide').addEventListener('click', function () {
+      var el = d._el; closeMenu(); if (el) hide(el);
+    });
+    menuEl = d;
+    return d;
+  }
+  function closeMenu() { if (menuEl) menuEl.hidden = true; }
+  function explainOf(el) {
+    var out = [], pd = el.querySelector('.pdesc');
+    if (pd) out.push(pd.textContent);
+    var ns = el.querySelectorAll('.hint,.foot,.note,.holnote,.toolfoot,.tblx-hint,.mhelp,#simhint,#nowMark,.sub,.desc');
+    for (var i = 0; i < ns.length; i++) out.push(ns[i].textContent);
+    var seen = {}, res = [];
+    for (var j = 0; j < out.length; j++) {
+      var tx = (out[j] || '').replace(/\s+/g, ' ').trim();
+      if (tx.length > 4 && !seen[tx]) { seen[tx] = 1; res.push(tx); }
+    }
+    var s = res.join('\n');
+    return s.length > 900 ? s.slice(0, 900) + ' …' : s;
+  }
+  function openMenu(el) {
+    var m = ensureMenu();
+    m._el = el;
+    document.getElementById('hbmenu-t').textContent = '「' + titleOf(el) + '」';
+    document.getElementById('hbmenu-x').textContent = explainOf(el);
+    m.hidden = false;
+  }
+
   function init() {
     mountBar();
     document.getElementById('hblockbtn').addEventListener('click', restoreAll);
@@ -98,7 +156,7 @@
       timer = null;
       suppress = true;
       setTimeout(function () { suppress = false; }, 450);
-      hide(t);
+      openMenu(t);
     }, 550);
   }, { passive: true });
   document.addEventListener('pointermove', function (e) {

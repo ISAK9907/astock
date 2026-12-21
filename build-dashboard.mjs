@@ -961,6 +961,7 @@ const PDESC = {
 };
 
 const panelsJs = readFileSync('panels.js', 'utf8');
+const todayLayerJs = readFileSync('today-layer.js', 'utf8');
 
 const themeJs = readFileSync('theme.js', 'utf8');
 const pwaJs = readFileSync('pwa.js', 'utf8');
@@ -1501,6 +1502,7 @@ ${statePanel}
 <script>${themeJs}</script>
 <script>${pwaJs}</script>
 <script>${panelsJs}</script>
+<script>${todayLayerJs}</script>
 <script>${sentChartJs}</script>
 <script>${updateJs}</script>
 <script>${autosyncJs}</script>
