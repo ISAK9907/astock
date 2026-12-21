@@ -603,8 +603,10 @@ function macdBrief(di, k) {
   const df = DIF[di], de = DEA[di], h = HIST[di];
   const kk = Math.max(0, k - 3), k2 = Math.min(47, k + 1);
   const hs = h.slice(kk, k2 + 1).map((x) => (x >= 0 ? '+' : '') + x.toFixed(2)).join(' → ');
-  const rising = k > 0 ? (h[k] > h[k - 1] ? '放大' : '缩短') : '';
-  return '柱近 3 根：' + hs + '；触发时 DIF ' + df[k].toFixed(2) + '、DEA ' + de[k].toFixed(2) + '（' + (df[k] >= de[k] ? 'DIF 在 DEA 上方' : 'DIF 在 DEA 下方') + '，' + (h[k] >= 0 ? '红柱' : '绿柱') + rising + '）。';
+  const prev = k > 0 ? h[k - 1] : h[k];
+  const grow = Math.abs(h[k]) > Math.abs(prev);
+  const rising = grow ? '拉长' : '缩短';
+  return '柱：' + hs + '；触发时 DIF ' + df[k].toFixed(2) + '、DEA ' + de[k].toFixed(2) + '（' + (df[k] >= de[k] ? 'DIF 在 DEA 上方' : 'DIF 在 DEA 下方') + '，' + (h[k] >= 0 ? '红柱' : '绿柱') + rising + '）。';
 }
 function openCase(idx) {
   const c = CASES[idx], dd = DAYS[c.i];
