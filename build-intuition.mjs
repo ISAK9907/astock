@@ -194,7 +194,7 @@ td:first-child,th:first-child{text-align:left}
   </div>
 
   <div class="card" id="todayCard">
-    <div style="font-size:15px;font-weight:700">今日走势总结 <span class="muted" style="font-weight:400;font-size:12px">（数据说话 · 自动生成，不构成预测）</span></div>
+    <div style="font-size:15px;font-weight:700">今日走势总结 <span class="muted mhelp" style="font-weight:400;font-size:12px">（数据说话 · 自动生成，不构成预测）</span></div>
     <div id="todaySum" style="font-size:13px;line-height:1.75;margin-top:4px"></div>
   </div>
 
@@ -209,14 +209,14 @@ td:first-child,th:first-child{text-align:left}
     <div class="hr"></div>
     <div style="font-size:13px;font-weight:600;margin-bottom:2px">MACD(12,26,9) · 1 分钟（每日重置 · 同花顺口径）</div>
     <div class="chart-box" id="macdChart"></div>
-    <div class="legend"><span><i style="border-color:var(--amber)"></i>DIF</span><span><i style="border-color:var(--purple)"></i>DEA</span><span class="muted">柱：红=多/绿=空</span></div>
+    <div class="legend"><span><i style="border-color:var(--amber)"></i>DIF</span><span><i style="border-color:var(--purple)"></i>DEA</span><span class="muted mhelp">柱：红=多/绿=空</span></div>
     <div class="hr"></div>
     <div style="font-size:13px;font-weight:600;margin-bottom:2px">成交量</div>
     <div class="chart-box" id="volChart"></div>
   </div>
 
   <div class="card">
-    <div style="font-size:15px;font-weight:700">这些相似日之后怎么走 <span class="muted" style="font-weight:400;font-size:12px">（取时点之前最像的 5 天）</span></div>
+    <div style="font-size:15px;font-weight:700">这些相似日之后怎么走 <span class="muted mhelp" style="font-weight:400;font-size:12px">（取时点之前最像的 5 天）</span></div>
     <div class="summary" id="simSummary"></div>
     <table>
       <thead><tr><th>日期</th><th id="simTh1">之后到收盘</th><th>期间最高</th><th>期间最低</th><th>收盘位置</th></tr></thead>
@@ -225,7 +225,7 @@ td:first-child,th:first-child{text-align:left}
   </div>
 
   <div class="card">
-    <div style="font-size:15px;font-weight:700">经典案例 <span class="muted" style="font-weight:400;font-size:12px">（历史回放 · 分时 + 1 分钟 MACD；点开看该案例的总结、分时、日K 与 MACD）</span></div>
+    <div style="font-size:15px;font-weight:700">经典案例 <span class="muted mhelp" style="font-weight:400;font-size:12px">（历史回放 · 分时 + 1 分钟 MACD；点开看该案例的总结、分时、日K 与 MACD）</span></div>
     <div class="cases" id="caseGrid"></div>
   </div>
 

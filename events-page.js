@@ -144,7 +144,7 @@ function openDetail(i) {
   const long = (e.body || '').length > 180;
   let extra = '';
   const ag = (e.agenda || []).map((x) => String(x || '').trim()).filter((x) => x.length >= 6);
-  if (ag.length) extra += '<div class="sect" style="margin-top:10px">通稿要点 <span class="mini" style="font-weight:400">（机器抽取，可能断句，以通稿全文为准）</span></div><ul class="ag">' + ag.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  if (ag.length) extra += '<div class="sect" style="margin-top:10px">通稿要点 <span class="mini mhelp" style="font-weight:400">（机器抽取，可能断句，以通稿全文为准）</span></div><ul class="ag">' + ag.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>';
   if (e.measures && e.measures.length) extra += '<div class="sect" style="margin-top:8px">措施 / 提法</div><div class="tags">' + e.measures.map((x) => '<span class="tag">' + esc(x) + '</span>').join('') + '</div>';
   if (e.phrases && e.phrases.length) extra += '<div class="sect" style="margin-top:8px">新说法</div><div class="tags">' + e.phrases.map((x) => '<span class="tag">' + esc(x) + '</span>').join('') + '</div>';
   const link = e.url ? ' · <a href="' + esc(e.url) + '" target="_blank" rel="noopener">查看原文</a>' : '';
@@ -185,7 +185,7 @@ function openDetail(i) {
       (long ? '<span class="expand" id="expBtn" onclick="toggleBody()">展开全文 ▾</span>' : '') : '') +
     extra +
     '<div class="src">来源：' + esc(e.source || (e.src === 'corpus' ? '新华社 / 中国政府网（历史语料）' : '政策台账')) + link + '</div>' +
-    '<div class="mini" style="margin-top:6px">带下划线的词只解释本事件里出现的名词（点右上「本事件名词」看全部）；历史统计不代表未来。</div>';
+    '<div class="mini mhelp" style="margin-top:6px">带下划线的词只解释本事件里出现的名词（点右上「本事件名词」看全部）；历史统计不代表未来。</div>';
   const tb = document.getElementById('termBtn');
   if (tb) {
     tb.textContent = '本事件名词（' + curTerms.length + '）';

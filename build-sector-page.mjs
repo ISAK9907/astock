@@ -100,7 +100,7 @@ svg{width:100%;height:auto;display:block}
 <div class="note" id="note"></div></div>
 <div class="card"><div class="ttl"><div>榜首强度走势 <span class="muted" id="trInfo"></span></div><div class="seg" id="seg"></div></div><svg id="trend" viewBox="0 0 520 190"></svg></div>
 <div class="card"><div class="ttl"><div>近 30 日登顶次数 TOP 10</div><small>共 ${d30.length} 个交易日</small></div><div class="pills">${topChamp.map((si) => `<span class="pill">${esc(secName(si))}<b>${cnt30[si]}</b></span>`).join('')}</div></div>
-<div class="card"><div class="ttl"><div>近 30 日上榜热力图</div><small>数字 = 当日强度排名（1 最强）· 越活跃越靠前</small></div>
+<div class="card"><div class="ttl"><div>近 30 日上榜热力图</div><small class="mhelp">数字 = 当日强度排名（1 最强）· 越活跃越靠前</small></div>
 <div class="heatx" id="heatx" style="overflow-x:auto"><table class="heat"><thead><tr><th>板块 <span class="cnt">上榜</span></th>${headCols}</tr></thead><tbody>${hotRows.map((si) => `<tr><td>${esc(secName(si))}<span class="cnt">${total30[si]}</span></td>${rowHeat(si)}</tr>`).join('')}</tbody></table></div>
 <div class="legend"><span><i style="background:#8f1f14"></i>1-2</span><span><i style="background:#c0392b"></i>3-4</span><span><i style="background:#e0665a"></i>5-6</span><span><i style="background:#f0b2a9"></i>7-8</span><span><i style="background:#fbe3de"></i>9-10</span><span>空白 = 未进前 10</span></div></div>
 <div class="foot">口径：同花顺概念指数（885xxx / 886xxx）；每日动态池 = 剔除 ST/次新/融资融券等交易属性类后，按当日成交额取前 ${D.rules.pool.replace(/[^0-9]/g, '')} 个概念。<br>

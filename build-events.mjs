@@ -266,7 +266,7 @@ ul.ag li{margin:1px 0}
     </div>
   </div>
 
-  <div class="card">
+  <div class="card mhelp">
     <div class="sect">怎么读这张表</div>
     <div class="sub" style="line-height:1.75">
       <b class="term" data-t="触发" onclick="showTerm('触发')">触发</b>：政治局会议、中央经济工作会议、国常会、发布会、证监会通稿落地即记一次。<br>
@@ -279,7 +279,7 @@ ul.ag li{margin:1px 0}
   <div class="card">
     <div class="sect">按类型 · 触发后市场反应（上证）</div>
     <table id="statTable"></table>
-    <div class="mini" style="margin-top:6px">点某一行 = 只看该类事件</div>
+    <div class="mini mhelp" style="margin-top:6px">点某一行 = 只看该类事件</div>
   </div>
 
   <div class="card">

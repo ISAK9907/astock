@@ -2,6 +2,17 @@
 (function () {
   if (window.__hbInit) return;
   window.__hbInit = true;
+  // 「隐藏功能解释小字」：App 设置开启时给 <html> 加 .help-off，用下面的 CSS 隐藏说明性小字
+  (function () {
+    if (document.getElementById('hbHelpStyle')) return;
+    var st = document.createElement('style');
+    st.id = 'hbHelpStyle';
+    st.textContent = 'html.help-off .hint:not(#pushDate),html.help-off .foot,html.help-off .note,html.help-off .holnote,'
+      + 'html.help-off .toolfoot,html.help-off .tblx-hint,html.help-off .mhelp,html.help-off #simhint,'
+      + 'html.help-off #nowMark{display:none!important}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
+
   var PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/i, '') || 'index';
   var KEY = 'astock.hiddenBlocks.v1';
   var SEL = '.card, [data-panel], .case';
