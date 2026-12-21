@@ -369,7 +369,7 @@ document.body.classList.remove('detail');
 })();
 </script>
 
-<script>/*HIDEBLOCKS 51ead588*/
+<script>/*HIDEBLOCKS db0c9032*/
 /*HIDEBLOCKS v1  长按任意小块（卡片 .card / 面板 [data-panel] / 案例 .case）→ 隐藏并记住；底部浮条可恢复 */
 (function () {
   if (window.__hbInit) return;
@@ -379,7 +379,7 @@ document.body.classList.remove('detail');
     if (document.getElementById('hbHelpStyle')) return;
     var st = document.createElement('style');
     st.id = 'hbHelpStyle';
-    st.textContent = 'html.help-off .hint,html.help-off .foot,html.help-off .note,html.help-off .holnote,'
+    st.textContent = 'html.help-off .hint:not(#pushDate),html.help-off .foot,html.help-off .note,html.help-off .holnote,'
       + 'html.help-off .toolfoot,html.help-off .tblx-hint,html.help-off .mhelp,html.help-off #simhint,'
       + 'html.help-off #nowMark{display:none!important}';
     (document.head || document.documentElement).appendChild(st);
