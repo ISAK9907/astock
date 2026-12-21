@@ -23,8 +23,22 @@ select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-
 .state-title{font-size:16px;font-weight:700;margin:8px 0 4px}
 .up{color:#ff5a5a}.dn{color:#22c55e}
 #stateCard{height:252px;overflow-y:auto;overflow-x:hidden}
-#simhint{display:block;height:36px;overflow:hidden;line-height:18px;font-size:12px;color:var(--fg3);margin:0 0 2px}
-#simSummary{height:50px;overflow:hidden}
+.swbar{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.swb{background:var(--bg);border:1px solid var(--line);color:var(--fg2);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
+.swb.on{background:#2a3a55;color:var(--fg);border-color:#3b527a}
+.swbar .swhint{margin-left:auto;font-size:11px}
+.swbody{overflow:hidden;transition:height .22s ease}
+.swtrack{display:flex;align-items:flex-start;transition:transform .26s ease;will-change:transform}
+.swpane{flex:0 0 100%;min-width:0;box-sizing:border-box}
+.swdots{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.swdots i{width:6px;height:6px;border-radius:50%;background:#35435e;display:block;cursor:pointer}
+.swdots i.on{background:var(--blue)}
+.dfig{margin:8px 0 2px}
+.dfig svg{width:100%;height:auto;display:block}
+.dfig .cap{font-size:11px;color:var(--fg3);margin-top:2px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 2px}
+#simhint{display:block;line-height:18px;font-size:12px;color:var(--fg3);margin:0 0 2px}
+
 #nowMark{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .state-what{font-size:14px;line-height:1.7;color:var(--fg)}
 .state-why{font-size:13px;line-height:1.75;color:var(--fg2);margin-top:6px;padding-left:9px;border-left:2px solid var(--line)}
@@ -88,35 +102,46 @@ td:first-child,th:first-child{text-align:left}
     <div class="state-more" id="stateMore"></div>
   </div>
 
-  <div class="card" id="todayCard">
-    <div style="font-size:15px;font-weight:700">今日走势总结 <span class="muted mhelp" style="font-weight:400;font-size:12px">（数据说话 · 自动生成，不构成预测）</span></div>
-    <div id="todaySum" style="font-size:13px;line-height:1.75;margin-top:4px"></div>
-  </div>
-
-  <div class="card">
-    <div class="row" style="justify-content:space-between">
-      <div style="font-size:15px;font-weight:700">分时 · 相似历史日的「之后」</div>
-      <div class="row"><span class="muted">时点</span><input id="kSlider" type="range" min="1" max="47" value="47" step="1" style="width:150px"><span id="kText" class="muted" style="min-width:42px;text-align:right"></span></div>
+  <div class="card" id="swCard">
+    <div class="swbar">
+      <button class="swb on" data-i="0">今日走势总结</button>
+      <button class="swb" data-i="1">相似分时 · 之后</button>
+      <button class="swb" data-i="2">次日与之后</button>
+      <span class="swhint muted mhelp">左右滑动切换</span>
     </div>
-    <div id="simhint"></div>
-    <div class="chart-box" id="mainChart"></div>
-    <div class="legend"><span><i style="border-color:var(--blue)"></i>当日分时</span><span><i style="border-color:var(--amber);border-top-style:dashed"></i><span id="legendDash">相似日的之后（5 条 · 虚线）</span></span><span class="muted" id="nowMark"></span></div>
-    <div class="hr"></div>
-    <div style="font-size:13px;font-weight:600;margin-bottom:2px">MACD(12,26,9) · 1 分钟（每日重置 · 同花顺口径）</div>
-    <div class="chart-box" id="macdChart"></div>
-    <div class="legend"><span><i style="border-color:var(--amber)"></i>DIF</span><span><i style="border-color:var(--purple)"></i>DEA</span><span class="muted mhelp">柱：红=多/绿=空</span></div>
-    <div class="hr"></div>
-    <div style="font-size:13px;font-weight:600;margin-bottom:2px">成交量</div>
-    <div class="chart-box" id="volChart"></div>
-  </div>
-
-  <div class="card">
-    <div style="font-size:15px;font-weight:700">这些相似日之后怎么走 <span class="muted mhelp" style="font-weight:400;font-size:12px">（取时点之前最像的 5 天）</span></div>
-    <div class="summary" id="simSummary"></div>
-    <table>
-      <thead><tr><th>日期</th><th id="simTh1">之后到收盘</th><th>期间最高</th><th>期间最低</th><th>收盘位置</th></tr></thead>
-      <tbody id="simRows"></tbody>
-    </table>
+    <div class="swbody" id="swBody">
+      <div class="swtrack" id="swTrack">
+        <div class="swpane" id="pane0">
+          <div id="todaySum" style="font-size:13px;line-height:1.75"></div>
+        </div>
+        <div class="swpane" id="pane1">
+          <div class="row" style="justify-content:space-between">
+            <div style="font-size:14px;font-weight:700">相似分时 · 相似历史日的「之后」</div>
+            <div class="row"><span class="muted">时点</span><input id="kSlider" type="range" min="1" max="47" value="47" step="1" style="width:110px"><span id="kText" class="muted" style="min-width:42px;text-align:right"></span></div>
+          </div>
+          <div id="simhint"></div>
+          <div class="chart-box" id="mainChart"></div>
+          <div class="legend"><span><i style="border-color:var(--blue)"></i>当日分时</span><span><i style="border-color:var(--amber);border-top-style:dashed"></i><span id="legendDash">相似日的之后（5 条 · 虚线）</span></span><span class="muted" id="nowMark"></span></div>
+          <div class="hr"></div>
+          <div style="font-size:13px;font-weight:600;margin-bottom:2px">MACD(12,26,9) · 1 分钟（每日重置 · 同花顺口径）</div>
+          <div class="chart-box" id="macdChart"></div>
+          <div class="legend"><span><i style="border-color:var(--amber)"></i>DIF</span><span><i style="border-color:var(--purple)"></i>DEA</span><span class="muted mhelp">柱：红=多/绿=空</span></div>
+          <div class="hr"></div>
+          <div style="font-size:13px;font-weight:600;margin-bottom:2px">成交量</div>
+          <div class="chart-box" id="volChart"></div>
+        </div>
+        <div class="swpane" id="pane2">
+          <div style="font-size:14px;font-weight:700">相似日的次日与之后 <span class="muted mhelp" style="font-weight:400;font-size:12px">（取时点之前最像的 5 天）</span></div>
+          <div class="summary" id="simSummary"></div>
+          <table>
+            <thead><tr><th>日期</th><th>次日</th><th>后 5 日</th><th>5 日最高</th><th>5 日最低</th></tr></thead>
+            <tbody id="simRows"></tbody>
+          </table>
+          <div class="muted mhelp" style="font-size:11px;margin-top:4px">次日 = 下一个交易日的涨跌；后 5 日 = 次日起 5 个交易日的累计涨跌；最高/最低 = 这 5 天相对相似日收盘的最大/最小幅度。</div>
+        </div>
+      </div>
+    </div>
+    <div class="swdots" id="swDots"><i class="on" data-i="0"></i><i data-i="1"></i><i data-i="2"></i></div>
   </div>
 
   <div class="card">
@@ -126,10 +151,10 @@ td:first-child,th:first-child{text-align:left}
 
   <div class="card dict">
     <div style="font-size:15px;font-weight:700;margin-bottom:4px">词典</div>
-    <details><summary>MACD 到底在算什么？</summary>MACD 用两条均线的差看动能：<b>DIF = EMA(12) − EMA(26)</b>（短均线减小均线），<b>DEA = EMA(DIF, 9)</b> 是 DIF 的平滑，<b>柱 = 2×(DIF−DEA)</b>。在 1 分钟图上（与同花顺分时 MACD 同口径，每日重置），它衡量的是「这一小时里涨/跌的速度」。<br>价格由最新成交价决定，所以常常<b>先动</b>；均线滞后，所以 DIF 后动——但一旦价格「跌速变慢」，短均线就跟着变平，DIF 会先于价格拐头。</details>
-    <details><summary>底背离 / 顶背离</summary><b>底背离</b>：价格创新低，但 DIF 不创新低（绿柱缩短）。意思：下跌动能在变弱，但买盘还没进来，所以价格还在被少量卖单压低。确认信号是放量 + 站回均价线 + DIF 上穿 DEA。<br><b>顶背离</b>：价格创新高、DIF 不新高（红柱缩短），上涨在变慢，警惕回落。</details>
-    <details><summary>金叉 / 死叉 / 零轴</summary>DIF 上穿 DEA = 金叉（柱翻红），下穿 = 死叉（柱翻绿）。零轴以上金叉通常是强势中的二次进攻；零轴以下的金叉多是弱反弹，「反弹不是反转」。</details>
-    <details><summary>均价线 / 放量滞涨 / 缩量止跌 / 脉冲量</summary><b>均价线</b>（VWAP）：当天累计成交额 ÷ 累计成交量，分时上的「多空成本线」。<br><b>放量滞涨</b>：量大但价格不涨，有人在卖。<br><b>缩量止跌</b>：量缩、价不再创新低，抛压衰竭。<br><b>脉冲量</b>：单根巨量拉一下、后面量跟不上，多为诱多。</details>
+    <details><summary>MACD 到底在算什么？</summary>MACD 用两条均线的差看动能：<b>DIF = EMA(12) − EMA(26)</b>（短均线减小均线），<b>DEA = EMA(DIF, 9)</b> 是 DIF 的平滑，<b>柱 = 2×(DIF−DEA)</b>。在 1 分钟图上（与同花顺分时 MACD 同口径，每日重置），它衡量的是「这一小时里涨/跌的速度」。<br>价格由最新成交价决定，所以常常<b>先动</b>；均线滞后，所以 DIF 后动——但一旦价格「跌速变慢」，短均线就跟着变平，DIF 会先于价格拐头。<div class="dfig"><svg viewBox="0 0 340 108"><line x1="14" y1="54" x2="326" y2="54" stroke="#3a4a66" stroke-width="1"/><text x="9" y="57" fill="#8b9bb5" font-size="9" text-anchor="end">0</text><rect x="11.8" y="54.0" width="4.4" height="0.0" fill="#ff5a5a" opacity=".7"/><rect x="18.4" y="50.7" width="4.4" height="3.3" fill="#ff5a5a" opacity=".7"/><rect x="25.1" y="48.3" width="4.4" height="5.7" fill="#ff5a5a" opacity=".7"/><rect x="31.7" y="46.6" width="4.4" height="7.4" fill="#ff5a5a" opacity=".7"/><rect x="38.4" y="45.6" width="4.4" height="8.4" fill="#ff5a5a" opacity=".7"/><rect x="45.0" y="45.1" width="4.4" height="8.9" fill="#ff5a5a" opacity=".7"/><rect x="51.6" y="45.1" width="4.4" height="8.9" fill="#ff5a5a" opacity=".7"/><rect x="58.3" y="45.4" width="4.4" height="8.6" fill="#ff5a5a" opacity=".7"/><rect x="64.9" y="45.9" width="4.4" height="8.1" fill="#ff5a5a" opacity=".7"/><rect x="71.5" y="46.6" width="4.4" height="7.4" fill="#ff5a5a" opacity=".7"/><rect x="78.2" y="47.2" width="4.4" height="6.8" fill="#ff5a5a" opacity=".7"/><rect x="84.8" y="47.9" width="4.4" height="6.1" fill="#ff5a5a" opacity=".7"/><rect x="91.5" y="48.4" width="4.4" height="5.6" fill="#ff5a5a" opacity=".7"/><rect x="98.1" y="48.8" width="4.4" height="5.2" fill="#ff5a5a" opacity=".7"/><rect x="104.7" y="49.1" width="4.4" height="4.9" fill="#ff5a5a" opacity=".7"/><rect x="111.4" y="49.3" width="4.4" height="4.7" fill="#ff5a5a" opacity=".7"/><rect x="118.0" y="49.4" width="4.4" height="4.6" fill="#ff5a5a" opacity=".7"/><rect x="124.7" y="49.5" width="4.4" height="4.5" fill="#ff5a5a" opacity=".7"/><rect x="131.3" y="49.7" width="4.4" height="4.3" fill="#ff5a5a" opacity=".7"/><rect x="137.9" y="50.1" width="4.4" height="3.9" fill="#ff5a5a" opacity=".7"/><rect x="144.6" y="50.6" width="4.4" height="3.4" fill="#ff5a5a" opacity=".7"/><rect x="151.2" y="51.4" width="4.4" height="2.6" fill="#ff5a5a" opacity=".7"/><rect x="157.8" y="52.4" width="4.4" height="1.6" fill="#ff5a5a" opacity=".7"/><rect x="164.5" y="53.7" width="4.4" height="0.3" fill="#ff5a5a" opacity=".7"/><rect x="171.1" y="54.0" width="4.4" height="1.4" fill="#22c55e" opacity=".7"/><rect x="177.8" y="54.0" width="4.4" height="3.2" fill="#22c55e" opacity=".7"/><rect x="184.4" y="54.0" width="4.4" height="5.2" fill="#22c55e" opacity=".7"/><rect x="191.0" y="54.0" width="4.4" height="7.3" fill="#22c55e" opacity=".7"/><rect x="197.7" y="54.0" width="4.4" height="9.4" fill="#22c55e" opacity=".7"/><rect x="204.3" y="54.0" width="4.4" height="11.4" fill="#22c55e" opacity=".7"/><rect x="210.9" y="54.0" width="4.4" height="13.2" fill="#22c55e" opacity=".7"/><rect x="217.6" y="54.0" width="4.4" height="14.7" fill="#22c55e" opacity=".7"/><rect x="224.2" y="54.0" width="4.4" height="15.7" fill="#22c55e" opacity=".7"/><rect x="230.9" y="54.0" width="4.4" height="16.2" fill="#22c55e" opacity=".7"/><rect x="237.5" y="54.0" width="4.4" height="16.3" fill="#22c55e" opacity=".7"/><rect x="244.1" y="54.0" width="4.4" height="15.7" fill="#22c55e" opacity=".7"/><rect x="250.8" y="54.0" width="4.4" height="14.6" fill="#22c55e" opacity=".7"/><rect x="257.4" y="54.0" width="4.4" height="13.0" fill="#22c55e" opacity=".7"/><rect x="264.1" y="54.0" width="4.4" height="11.0" fill="#22c55e" opacity=".7"/><rect x="270.7" y="54.0" width="4.4" height="8.6" fill="#22c55e" opacity=".7"/><rect x="277.3" y="54.0" width="4.4" height="6.0" fill="#22c55e" opacity=".7"/><rect x="284.0" y="54.0" width="4.4" height="3.3" fill="#22c55e" opacity=".7"/><rect x="290.6" y="54.0" width="4.4" height="0.6" fill="#22c55e" opacity=".7"/><rect x="297.2" y="52.0" width="4.4" height="2.0" fill="#ff5a5a" opacity=".7"/><rect x="303.9" y="49.7" width="4.4" height="4.3" fill="#ff5a5a" opacity=".7"/><rect x="310.5" y="47.6" width="4.4" height="6.4" fill="#ff5a5a" opacity=".7"/><rect x="317.2" y="45.9" width="4.4" height="8.1" fill="#ff5a5a" opacity=".7"/><rect x="323.8" y="44.7" width="4.4" height="9.3" fill="#ff5a5a" opacity=".7"/><polyline fill="none" stroke="#ffb020" stroke-width="1.8" points="14.0,61.6 20.6,59.1 27.3,56.7 33.9,54.5 40.6,52.6 47.2,50.9 53.8,49.6 60.5,48.4 67.1,47.5 73.7,46.8 80.4,46.1 87.0,45.6 93.7,45.0 100.3,44.5 106.9,43.9 113.6,43.3 120.2,42.7 126.9,42.1 133.5,41.6 140.1,41.1 146.8,40.9 153.4,41.0 160.0,41.4 166.7,42.2 173.3,43.4 180.0,45.0 186.6,47.1 193.2,49.5 199.9,52.2 206.5,55.2 213.1,58.3 219.8,61.5 226.4,64.5 233.1,67.3 239.7,69.8 246.3,71.9 253.0,73.5 259.6,74.5 266.3,75.0 272.9,74.8 279.5,74.2 286.2,73.0 292.8,71.4 299.4,69.5 306.1,67.4 312.7,65.2 319.4,62.9 326.0,60.7"/><polyline fill="none" stroke="#c084fc" stroke-width="1.8" points="14.0,61.6 20.6,61.1 27.3,60.2 33.9,59.1 40.6,57.8 47.2,56.4 53.8,55.0 60.5,53.7 67.1,52.5 73.7,51.3 80.4,50.3 87.0,49.3 93.7,48.5 100.3,47.7 106.9,46.9 113.6,46.2 120.2,45.5 126.9,44.8 133.5,44.2 140.1,43.6 146.8,43.0 153.4,42.6 160.0,42.4 166.7,42.4 173.3,42.6 180.0,43.0 186.6,43.9 193.2,45.0 199.9,46.4 206.5,48.2 213.1,50.2 219.8,52.5 226.4,54.9 233.1,57.4 239.7,59.9 246.3,62.3 253.0,64.5 259.6,66.5 266.3,68.2 272.9,69.5 279.5,70.5 286.2,71.0 292.8,71.1 299.4,70.8 306.1,70.1 312.7,69.1 319.4,67.9 326.0,66.4"/><text x="20" y="16" fill="#ffb020" font-size="10" text-anchor="start">DIF = EMA(12) − EMA(26)</text><text x="196" y="16" fill="#c084fc" font-size="10" text-anchor="start">DEA = EMA(DIF, 9)</text><text x="20" y="32" fill="#8b9bb5" font-size="9.5" text-anchor="start">柱 = 2 × (DIF − DEA)   红 = DIF 在 DEA 上方</text></svg></div></details>
+    <details><summary>底背离 / 顶背离</summary><b>底背离</b>：价格创新低，但 DIF 不创新低（绿柱缩短）。意思：下跌动能在变弱，但买盘还没进来，所以价格还在被少量卖单压低。确认信号是放量 + 站回均价线 + DIF 上穿 DEA。<br><b>顶背离</b>：价格创新高、DIF 不新高（红柱缩短），上涨在变慢，警惕回落。<div class="dfig"><svg viewBox="0 0 340 96"><text x="14" y="12" fill="#ff8e84" font-size="10" text-anchor="start">底背离：价创新低，DIF 不新低</text><text x="180" y="12" fill="#8fdc9a" font-size="10" text-anchor="start">顶背离：价创新高，DIF 不新高</text><polyline fill="none" stroke="#5aaaff" stroke-width="1.8" points="14.0,30.0 36.0,40.0 58.0,62.0 80.0,46.0 104.0,76.0 128.0,54.0 156.0,44.0"/><polyline fill="none" stroke="#ffb020" stroke-width="1.8" points="14.0,34.0 36.0,42.0 58.0,64.0 80.0,48.0 104.0,56.0 128.0,40.0 156.0,28.0"/><polyline fill="none" stroke="#5aaaff" stroke-width="1.8" points="180.0,70.0 202.0,58.0 224.0,36.0 246.0,52.0 270.0,24.0 294.0,44.0 318.0,58.0"/><polyline fill="none" stroke="#ffb020" stroke-width="1.8" points="180.0,54.0 202.0,46.0 224.0,30.0 246.0,38.0 270.0,40.0 294.0,50.0 318.0,58.0"/><line x1="58" y1="62" x2="104" y2="62" stroke="#3a4a66" stroke-dasharray="3 3"/><line x1="58" y1="64" x2="104" y2="64" stroke="#3a4a66" stroke-dasharray="3 3"/><line x1="224" y1="36" x2="270" y2="36" stroke="#3a4a66" stroke-dasharray="3 3"/><line x1="224" y1="30" x2="270" y2="30" stroke="#3a4a66" stroke-dasharray="3 3"/><circle cx="58" cy="62" r="3" fill="#5aaaff"/><circle cx="104" cy="76" r="3" fill="#5aaaff"/><circle cx="224" cy="36" r="3" fill="#5aaaff"/><circle cx="270" cy="24" r="3" fill="#5aaaff"/><circle cx="58" cy="64" r="3" fill="#ffb020"/><circle cx="104" cy="56" r="3" fill="#ffb020"/><circle cx="224" cy="30" r="3" fill="#ffb020"/><circle cx="270" cy="40" r="3" fill="#ffb020"/><text x="14" y="88" fill="#8b9bb5" font-size="8.5" text-anchor="start">低点：价更低 · DIF 更高 → 跌速变慢</text><text x="180" y="88" fill="#8b9bb5" font-size="8.5" text-anchor="start">高点：价更高 · DIF 更低 → 涨速变慢</text></svg></div></details>
+    <details><summary>金叉 / 死叉 / 零轴</summary>DIF 上穿 DEA = 金叉（柱翻红），下穿 = 死叉（柱翻绿）。零轴以上金叉通常是强势中的二次进攻；零轴以下的金叉多是弱反弹，「反弹不是反转」。<div class="dfig"><svg viewBox="0 0 340 100"><line x1="10" y1="44" x2="326" y2="44" stroke="#3a4a66" stroke-dasharray="4 3"/><text x="330" y="47" fill="#8b9bb5" font-size="8.5" text-anchor="end">零轴</text><polyline fill="none" stroke="#ffb020" stroke-width="1.8" points="14.0,64.0 40.0,62.0 62.0,55.0 86.0,40.0 112.0,24.0 140.0,18.0 165.0,28.0 190.0,40.0 215.0,42.0 245.0,22.0 275.0,20.0 300.0,28.0 326.0,38.0"/><polyline fill="none" stroke="#c084fc" stroke-width="1.8" points="14.0,62.0 40.0,60.0 62.0,56.0 86.0,46.0 112.0,36.0 140.0,30.0 165.0,32.0 190.0,38.0 215.0,38.0 245.0,30.0 275.0,26.0 300.0,28.0 326.0,32.0"/><circle cx="50" cy="58" r="3.2" fill="#ff5a5a"/><circle cx="178" cy="40" r="3.2" fill="#22c55e"/><circle cx="228" cy="28" r="3.2" fill="#ff5a5a"/><text x="14" y="92" fill="#ff8e84" font-size="9" text-anchor="start">①零轴下金叉=弱反弹</text><text x="134" y="92" fill="#8fdc9a" font-size="9" text-anchor="start">②零轴上死叉=走弱</text><text x="238" y="92" fill="#ff8e84" font-size="9" text-anchor="start">③零轴上金叉=强</text></svg></div></details>
+    <details><summary>均价线 / 放量滞涨 / 缩量止跌 / 脉冲量</summary><b>均价线</b>（VWAP）：当天累计成交额 ÷ 累计成交量，分时上的「多空成本线」。<br><b>放量滞涨</b>：量大但价格不涨，有人在卖。<br><b>缩量止跌</b>：量缩、价不再创新低，抛压衰竭。<br><b>脉冲量</b>：单根巨量拉一下、后面量跟不上，多为诱多。<div class="dgrid"><div><svg viewBox="0 0 170 92"><line x1="6" y1="54" x2="164" y2="54" stroke="#2a3750" stroke-width="1"/><polyline fill="none" stroke="#ffb020" stroke-width="1.6" points="8.0,38.0 44.0,38.0 80.0,40.0 118.0,38.0 162.0,37.0"/><polyline fill="none" stroke="#5aaaff" stroke-width="1.9" points="8.0,40.0 22.0,30.0 36.0,42.0 50.0,32.0 64.0,45.0 78.0,34.0 92.0,46.0 106.0,38.0 120.0,30.0 134.0,42.0 148.0,34.0 162.0,38.0"/><text x="8" y="12" fill="#cfd8e6" font-size="9.5" text-anchor="start">均价线 · 多空成本线</text></svg></div><div><svg viewBox="0 0 170 92"><line x1="6" y1="54" x2="164" y2="54" stroke="#2a3750" stroke-width="1"/><rect x="8.0" y="81.1" width="5" height="6.9" fill="#5b6b85" opacity=".8"/><rect x="16.0" y="78.8" width="5" height="9.2" fill="#5b6b85" opacity=".8"/><rect x="24.0" y="76.5" width="5" height="11.5" fill="#5b6b85" opacity=".8"/><rect x="32.0" y="73.0" width="5" height="14.9" fill="#5b6b85" opacity=".8"/><rect x="40.0" y="65.0" width="5" height="23.0" fill="#5b6b85" opacity=".8"/><rect x="48.0" y="60.4" width="5" height="27.6" fill="#5b6b85" opacity=".8"/><rect x="56.0" y="59.3" width="5" height="28.7" fill="#5b6b85" opacity=".8"/><rect x="64.0" y="62.7" width="5" height="25.3" fill="#5b6b85" opacity=".8"/><rect x="72.0" y="65.0" width="5" height="23.0" fill="#5b6b85" opacity=".8"/><rect x="80.0" y="71.9" width="5" height="16.1" fill="#5b6b85" opacity=".8"/><rect x="88.0" y="76.5" width="5" height="11.5" fill="#5b6b85" opacity=".8"/><rect x="96.0" y="78.8" width="5" height="9.2" fill="#5b6b85" opacity=".8"/><rect x="104.0" y="77.7" width="5" height="10.3" fill="#5b6b85" opacity=".8"/><rect x="112.0" y="78.8" width="5" height="9.2" fill="#5b6b85" opacity=".8"/><rect x="120.0" y="80.0" width="5" height="8.0" fill="#5b6b85" opacity=".8"/><rect x="128.0" y="78.8" width="5" height="9.2" fill="#5b6b85" opacity=".8"/><rect x="136.0" y="80.0" width="5" height="8.0" fill="#5b6b85" opacity=".8"/><rect x="144.0" y="78.8" width="5" height="9.2" fill="#5b6b85" opacity=".8"/><rect x="152.0" y="80.0" width="5" height="8.0" fill="#5b6b85" opacity=".8"/><rect x="160.0" y="78.8" width="5" height="9.2" fill="#5b6b85" opacity=".8"/><polyline fill="none" stroke="#5aaaff" stroke-width="1.9" points="8.0,46.0 30.0,38.0 50.0,24.0 68.0,19.0 86.0,21.0 104.0,19.0 122.0,21.0 140.0,20.0 162.0,21.0"/><text x="8" y="12" fill="#cfd8e6" font-size="9.5" text-anchor="start">放量滞涨 · 量大价不涨</text></svg></div><div><svg viewBox="0 0 170 92"><line x1="6" y1="54" x2="164" y2="54" stroke="#2a3750" stroke-width="1"/><rect x="8.0" y="60.4" width="5" height="27.6" fill="#5b6b85" opacity=".8"/><rect x="16.0" y="62.7" width="5" height="25.3" fill="#5b6b85" opacity=".8"/><rect x="24.0" y="65.0" width="5" height="23.0" fill="#5b6b85" opacity=".8"/><rect x="32.0" y="67.3" width="5" height="20.7" fill="#5b6b85" opacity=".8"/><rect x="40.0" y="70.8" width="5" height="17.3" fill="#5b6b85" opacity=".8"/><rect x="48.0" y="74.2" width="5" height="13.8" fill="#5b6b85" opacity=".8"/><rect x="56.0" y="76.5" width="5" height="11.5" fill="#5b6b85" opacity=".8"/><rect x="64.0" y="78.8" width="5" height="9.2" fill="#5b6b85" opacity=".8"/><rect x="72.0" y="81.1" width="5" height="6.9" fill="#5b6b85" opacity=".8"/><rect x="80.0" y="82.3" width="5" height="5.8" fill="#5b6b85" opacity=".8"/><rect x="88.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="96.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="104.0" y="84.5" width="5" height="3.4" fill="#5b6b85" opacity=".8"/><rect x="112.0" y="84.5" width="5" height="3.4" fill="#5b6b85" opacity=".8"/><rect x="120.0" y="84.5" width="5" height="3.4" fill="#5b6b85" opacity=".8"/><rect x="128.0" y="84.5" width="5" height="3.4" fill="#5b6b85" opacity=".8"/><rect x="136.0" y="84.5" width="5" height="3.4" fill="#5b6b85" opacity=".8"/><rect x="144.0" y="84.5" width="5" height="3.4" fill="#5b6b85" opacity=".8"/><rect x="152.0" y="84.5" width="5" height="3.4" fill="#5b6b85" opacity=".8"/><rect x="160.0" y="84.5" width="5" height="3.4" fill="#5b6b85" opacity=".8"/><polyline fill="none" stroke="#5aaaff" stroke-width="1.9" points="8.0,20.0 28.0,32.0 46.0,44.0 64.0,53.0 84.0,55.0 104.0,54.0 124.0,55.0 144.0,54.0 162.0,55.0"/><text x="8" y="12" fill="#cfd8e6" font-size="9.5" text-anchor="start">缩量止跌 · 抛压衰竭</text></svg></div><div><svg viewBox="0 0 170 92"><line x1="6" y1="54" x2="164" y2="54" stroke="#2a3750" stroke-width="1"/><rect x="8.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="16.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="24.0" y="82.3" width="5" height="5.8" fill="#5b6b85" opacity=".8"/><rect x="32.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="40.0" y="81.1" width="5" height="6.9" fill="#5b6b85" opacity=".8"/><rect x="48.0" y="58.1" width="5" height="29.9" fill="#5b6b85" opacity=".8"/><rect x="56.0" y="77.7" width="5" height="10.3" fill="#5b6b85" opacity=".8"/><rect x="64.0" y="82.3" width="5" height="5.8" fill="#5b6b85" opacity=".8"/><rect x="72.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="80.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="88.0" y="82.3" width="5" height="5.8" fill="#5b6b85" opacity=".8"/><rect x="96.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="104.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="112.0" y="82.3" width="5" height="5.8" fill="#5b6b85" opacity=".8"/><rect x="120.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="128.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="136.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="144.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="152.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><rect x="160.0" y="83.4" width="5" height="4.6" fill="#5b6b85" opacity=".8"/><polyline fill="none" stroke="#5aaaff" stroke-width="1.9" points="8.0,42.0 26.0,43.0 44.0,41.0 60.0,36.0 68.0,18.0 76.0,12.0 84.0,38.0 100.0,42.0 120.0,41.0 140.0,43.0 162.0,41.0"/><text x="8" y="12" fill="#cfd8e6" font-size="9.5" text-anchor="start">脉冲量 · 单根巨量诱多</text></svg></div></div></details>
   </div>
   <div class="note">口径：5 分钟 K 线（09:35–11:30、13:05–15:00 共 48 根），涨跌幅相对昨收；MACD 按 1 分钟收盘价、每日重置（同花顺分时 MACD 口径），最近几天用真实 1 分钟数据、更早的日子由 5 分钟收盘插值近似；相似日是「时点之前走势最接近的 5 个历史交易日」，用它们的「之后」做参考。历史相似不代表未来会重演；样本 113 天，仅供参考，不构成投资建议。</div>
 </div>
@@ -187,21 +212,22 @@ function similar(di, k) {
     res.push({ j, d: 0.6 * rmseZ + 0.2 * rmseY });
   }
   res.sort((a, b) => a.d - b.d);
-  const atClose = k >= G - 1;
-  return res.slice(0, 5).map((r) => {
-    const yd = DAYS[r.j].y;
-    if (atClose) { // 收盘后没有「之后」：比全天
-      let hi = -1e9, lo = 1e9;
-      for (let t = 0; t < G; t++) { if (yd[t] > hi) hi = yd[t]; if (yd[t] < lo) lo = yd[t]; }
-      const end = yd[G - 1];
-      return { j: r.j, rem: end, hi, lo, pos: hi > lo ? (end - lo) / (hi - lo) : 0.5, base: yd[0], end };
-    }
-    const base = yd[k];
-    let hi = -1e9, lo = 1e9;
-    for (let t = k; t < G; t++) { if (yd[t] > hi) hi = yd[t]; if (yd[t] < lo) lo = yd[t]; }
-    const end = yd[G - 1];
-    return { j: r.j, rem: end - base, hi: hi - base, lo: lo - base, pos: hi > lo ? (end - lo) / (hi - lo) : 0.5, base, end };
-  });
+  return res.slice(0, 5).map((r) => ({ j: r.j }));
+}
+
+// 相似日的「次日 / 之后」：用日 K 线（KL = 新浪日K 300 根）算 次日涨跌、次日高/低、后 5 日累计与区间
+const KLIDX = {};
+for (let i = 0; i < KL.length; i++) KLIDX[KL[i].d] = i;
+function afterSim(j) {
+  const d = DAYS[j].d, i = KLIDX[d];
+  if (i == null) return null;
+  const c0 = KL[i].c, n1 = KL[i + 1];
+  if (!n1) return null;
+  const end = Math.min(KL.length - 1, i + 5);
+  let hi = -1e9, lo = 1e9;
+  for (let q = i + 1; q <= end; q++) { if (KL[q].h > hi) hi = KL[q].h; if (KL[q].l < lo) lo = KL[q].l; }
+  return { j, d, days: end - i, t1: (n1.c / c0 - 1) * 100, h1: (n1.h / c0 - 1) * 100, l1: (n1.l / c0 - 1) * 100,
+    t5: (KL[end].c / c0 - 1) * 100, h5: (hi / c0 - 1) * 100, l5: (lo / c0 - 1) * 100 };
 }
 
 // ---------- MACD 状态 ----------
@@ -403,28 +429,60 @@ function render() {
   el('nowMark').textContent = k < 47 ? '（时点 ' + fmtT(k) + ' 之前 48 根中只用前 ' + (k + 1) + ' 根）' : (DAYS[di].d === DAYS[N - 1].d ? '（今日收盘）' : '（历史日回放）');
   const atClose0 = k >= G - 1;
   el('legendDash').textContent = atClose0 ? '最像今天的 5 天全天走势（虚线 · 对照）' : '相似日的之后（5 条 · 虚线）';
-  el('simTh1').textContent = atClose0 ? '当天涨跌' : '之后到收盘';
   el('simhint').textContent = sims.length ? (atClose0 ? '（已收盘：虚线为最像今天的 5 天全天走势，供对照；拖时点可回看当时之后的走势）' : '（往前找最像的 5 天，虚线是它们在这之后的走势）') : '';
-  // 汇总 + 表
-  const n = sims.length;
+  // 汇总 + 表（次日 / 后 5 日，来自日 K）
+  const after = sims.map((s) => afterSim(s.j)).filter(Boolean);
+  const n = after.length;
   if (n) {
-    const ups = sims.filter((s) => s.rem > 0).length;
-    const avg = sims.reduce((a, s) => a + s.rem, 0) / n;
-    const worst = Math.min(...sims.map((s) => s.rem)), best = Math.max(...sims.map((s) => s.rem));
+    const ups = after.filter((x) => x.t1 > 0).length;
+    const avg = after.reduce((a, x) => a + x.t1, 0) / n;
+    const worst = Math.min(...after.map((x) => x.t1)), best = Math.max(...after.map((x) => x.t1));
+    const avg5 = after.reduce((a, x) => a + x.t5, 0) / n;
     let tone = 'b-neu', verdict = '分歧较大';
     if (ups >= 4) { tone = 'b-opp'; verdict = '偏机会'; }
     else if (ups <= 1) { tone = 'b-risk'; verdict = '偏风险'; }
-    const wUp = atClose0 ? '收涨' : '之后上涨', wDn = atClose0 ? '收跌' : '下跌';
-    el('simSummary').innerHTML = '5 个相似日里 <b>' + ups + ' 个</b>' + wUp + '、<b>' + (n - ups) + ' 个</b>' + wDn + '；平均 ' + snapPct(avg) + '（最好 ' + snapPct(best) + '，最差 ' + snapPct(worst) + '）→ <span class="badge ' + tone + '">' + verdict + '</span>';
-    el('simRows').innerHTML = sims.map((s) => '<tr><td>' + fmtDate(DAYS[s.j].d) + '</td><td class="' + (s.rem >= 0 ? 'pos' : 'neg') + '">' + snapPct(s.rem) + '</td><td class="' + (s.hi >= 0 ? 'pos' : 'neg') + '">' + snapPct(s.hi) + '</td><td class="' + (s.lo >= 0 ? 'pos' : 'neg') + '">' + snapPct(s.lo) + '</td><td>' + Math.round(s.pos * 100) + '%</td></tr>').join('');
+    el('simSummary').innerHTML = '5 个相似日的<b>次日</b>：<b>' + ups + ' 个</b>涨、<b>' + (n - ups) + ' 个</b>跌；平均 ' + snapPct(avg) + '（最好 ' + snapPct(best) + '，最差 ' + snapPct(worst) + '）；<b>后 5 日</b>平均 ' + snapPct(avg5) + ' → <span class="badge ' + tone + '">' + verdict + '</span>';
+    el('simRows').innerHTML = after.map((x) => '<tr><td>' + fmtDate(x.d) + '</td><td class="' + (x.t1 >= 0 ? 'pos' : 'neg') + '">' + snapPct(x.t1) + '</td><td class="' + (x.t5 >= 0 ? 'pos' : 'neg') + '">' + snapPct(x.t5) + '</td><td class="' + (x.h5 >= 0 ? 'pos' : 'neg') + '">' + snapPct(x.h5) + '</td><td class="' + (x.l5 >= 0 ? 'pos' : 'neg') + '">' + snapPct(x.l5) + '</td></tr>').join('');
   } else {
     el('simSummary').textContent = '这一天之前没有历史样本可比较。';
     el('simRows').innerHTML = '';
   }
+  if (typeof syncSwHeight === 'function') syncSwHeight();
   // 状态卡标题时点
 }
 function snapPct(v) { return (v >= 0 ? '+' : '') + v.toFixed(2) + '%'; }
 function fmtDate(d) { return d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8); }
+
+// ---------- 三块滑卡（今日走势总结 / 相似分时 / 次日与之后） ----------
+let swIdx = 0;
+function syncSwHeight() {
+  const b = el('swBody'), p = el('pane' + swIdx);
+  if (b && p) b.style.height = p.offsetHeight + 'px';
+}
+function setSw(i) {
+  swIdx = Math.max(0, Math.min(2, i));
+  el('swTrack').style.transform = 'translateX(' + (-swIdx * 100) + '%)';
+  document.querySelectorAll('.swb').forEach((b) => b.classList.toggle('on', +b.dataset.i === swIdx));
+  document.querySelectorAll('#swDots i').forEach((d) => d.classList.toggle('on', +d.dataset.i === swIdx));
+  syncSwHeight();
+}
+document.querySelectorAll('.swb').forEach((b) => b.addEventListener('click', () => setSw(+b.dataset.i)));
+document.querySelectorAll('#swDots i').forEach((d) => d.addEventListener('click', () => setSw(+d.dataset.i)));
+(function () {
+  const body = el('swBody');
+  let sx = 0, sy = 0, live = false, mx = 0, mdown = false;
+  body.addEventListener('touchstart', (e) => { if (e.target.closest('input,select,button')) { live = false; return; } live = true; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  body.addEventListener('touchend', (e) => {
+    if (!live) return; live = false;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) setSw(swIdx + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+  body.addEventListener('mousedown', (e) => { if (e.target.closest('input,select,button')) return; mdown = true; mx = e.clientX; });
+  window.addEventListener('mouseup', (e) => { if (!mdown) return; mdown = false; const dx = e.clientX - mx; if (Math.abs(dx) > 45) setSw(swIdx + (dx < 0 ? 1 : -1)); });
+  window.addEventListener('resize', syncSwHeight);
+  window.addEventListener('load', syncSwHeight);
+  try { new MutationObserver(syncSwHeight).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+})();
 
 // 日期下拉
 const sel = el('daySel');
@@ -632,6 +690,7 @@ function closeModal() { el('modal').classList.remove('on'); }
 el('modal').addEventListener('click', (e) => { if (e.target === el('modal')) closeModal(); });
 
 render();
+setSw(0);
 </script>
 
 <script>/*HIDEBLOCKS db0c9032*/
