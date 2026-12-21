@@ -2,6 +2,7 @@
 //   node build-events.mjs
 // 数据：event-triggers.json（event-triggers.mjs 生成）
 import { readFileSync, writeFileSync } from 'node:fs';
+import { injectHide } from './inject-hide.mjs';
 
 const DATA = JSON.parse(readFileSync('event-triggers.json', 'utf8'));
 const safeJson = (o) => JSON.stringify(o).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
@@ -330,4 +331,5 @@ ${PAGE_JS}
 `;
 
 writeFileSync('event-triggers.html', HTML);
+injectHide('event-triggers.html');
 console.log('wrote event-triggers.html', (HTML.length / 1024).toFixed(1) + ' KB', (DATA.events || []).length + ' events');

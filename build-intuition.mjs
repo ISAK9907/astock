@@ -1,6 +1,7 @@
 // 第 5 个页面「盘感」· 寒武纪 688256：相似分时检索 + MACD 状态诊断 + 经典案例库
 // 输入 intuition-m5.json → 输出 intuition.html（自包含）
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { injectHide } from './inject-hide.mjs';
 
 const D = JSON.parse(readFileSync('intuition-m5.json', 'utf8'));
 const days = D.days.map((x) => ({ d: x.d, prev: x.prev, y: x.y, v: x.v }));
@@ -85,7 +86,21 @@ const CASES = [
     lesson: '单根脉冲量不持续，往往是拉高出货；要看后面 2-3 根量能不能跟上。',
   },
 ];
+const KLINE = existsSync('intuition-kline.json') ? (JSON.parse(readFileSync('intuition-kline.json', 'utf8')).bars || []) : [];
 const casesIdx = CASES.map((c) => ({ ...c, i: days.findIndex((x) => x.d === c.d) }));
+
+const CASE_SUM = {
+  '底背离后反弹': '早盘 10:05 探至当日低点 +0.37%，1 分钟绿柱持续缩短后翻红（DIF 上穿 DEA），随后一路走高，收盘 +18.68% 收在全天最高。',
+  '顶背离后回落': '10:30 冲至 +1.96% 全天最高，DIF 7.60 见顶、红柱 4.74 转绿（−2.76）死叉，随后单边下跌，收盘 −8.79% 收在最低。',
+  '放量滞涨': '13:35–13:40 两根巨量（68 万 / 55 万股）把价格推到 +8.61% 全天最高，随后回落到 7.22，收盘 +6.02%。',
+  '缩量止跌': '11:05 价格在 0% 附近不再新低（+0.05%），成交缩到 6.3 万股，随后 DIF 金叉、午后放量拉升，收盘 +10.38%。',
+  '倒 V · 冲高回落': '10:35 冲高 +6.81% 见全天最高，DIF 9.94 见顶后掉到 6.18，跌破均价线阴跌，收盘 −0.71%。',
+  'V 型反包': '11:20 探至 −5.59% 的日内低点，随后连续反包站回均价线，收盘 +5.46%，从最低拉起 11 个百分点。',
+  '尾盘偷袭': '14:35 后最后 3 根 5 分钟线放量（46~56 万股），把价格从 −1.06% 拉到 +1.55% 收盘。',
+  '脉冲量诱多': '10:55 一根 80.6 万股巨量把价格拉到 +3.66% 全天最高，随后缩量回落，收盘 −1.41%。',
+};
+casesIdx.forEach((c) => { c.sum = CASE_SUM[c.name] || c.desc; });
+
 for (const c of casesIdx) if (c.i < 0) throw new Error('case day not found: ' + c.d);
 
 const html = `<!doctype html>
@@ -132,8 +147,10 @@ td:first-child,th:first-child{text-align:left}
 .pos{color:var(--red)} .neg{color:var(--green)}
 .summary{font-size:13.5px;line-height:1.7;margin:8px 0 2px}
 .summary b{font-size:15px}
-.cases{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
-@media(max-width:560px){.cases{grid-template-columns:1fr 1fr}}
+.cases{display:grid;grid-template-columns:1fr;gap:10px;margin-top:8px}
+.case-sum{margin:8px 0 2px;padding:8px 10px;background:var(--bg);border-left:3px solid var(--amber);border-radius:5px;font-size:13px;line-height:1.7}
+.sheet .clb2{font-size:11px;color:var(--fg3);margin:10px 0 2px}
+.sheet svg{width:100%;height:auto;display:block}
 .case{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer}
 .case:active{opacity:.75}
 .case .nm{font-size:13px;font-weight:700}
@@ -208,7 +225,7 @@ td:first-child,th:first-child{text-align:left}
   </div>
 
   <div class="card">
-    <div style="font-size:15px;font-weight:700">经典案例 <span class="muted" style="font-weight:400;font-size:12px">（历史回放 · 分时 + 1 分钟 MACD；点开看文字讲解）</span></div>
+    <div style="font-size:15px;font-weight:700">经典案例 <span class="muted" style="font-weight:400;font-size:12px">（历史回放 · 分时 + 1 分钟 MACD；点开看该案例的总结、分时、日K 与 MACD）</span></div>
     <div class="cases" id="caseGrid"></div>
   </div>
 
@@ -227,6 +244,7 @@ td:first-child,th:first-child{text-align:left}
 <script>
 const DATA = ${JSON.stringify(DATA)};
 const CASES = ${JSON.stringify(casesIdx)};
+const KL = ${JSON.stringify(KLINE)};
 const TIMES = DATA.times, DAYS = DATA.days, G = 48;
 let N = DAYS.length;
 
@@ -619,35 +637,98 @@ setInterval(function () {
 }, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) liveTick(); });
 
-// 案例卡：分时 + 1 分钟 MACD 同卡显示（不用点开）；点开只弹文字讲解
-function miniMacdSvg(di, k) {
+// 经典案例：一排一张（分时 + 1 分钟 MACD 大图）；点开看该案例的「一句话总结 + 分时 + 日K + MACD」
+function caseChartSvg(di, k, big) {
+  const y = DAYS[di].y;
+  const W = big ? 420 : 320, H = big ? 165 : 104, ML = 6, MR = 6, MT = 10, MB = 20;
+  const smin = Math.min(0, ...y), smax = Math.max(0, ...y);
+  const X = (t) => ML + t * (W - ML - MR) / 47;
+  const Y = (v) => MT + (smax - v) / (smax - smin || 1) * (H - MT - MB);
+  let o = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">';
+  o += '<line x1="' + ML + '" y1="' + Y(0).toFixed(1) + '" x2="' + (W - MR) + '" y2="' + Y(0).toFixed(1) + '" stroke="#3a4a66" stroke-width="1"/>';
+  const pts = []; for (let t = 0; t < 48; t++) pts.push(X(t).toFixed(1) + ',' + Y(y[t]).toFixed(1));
+  o += '<polyline fill="none" stroke="#5aaaff" stroke-width="' + (big ? 2 : 1.8) + '" points="' + pts.join(' ') + '"/>';
+  o += '<line x1="' + X(k).toFixed(1) + '" y1="' + MT + '" x2="' + X(k).toFixed(1) + '" y2="' + (H - MB) + '" stroke="#ffb020" stroke-width="1.2" stroke-dasharray="4 3"/>';
+  o += '<text x="' + Math.min(X(k) + 4, W - 34).toFixed(1) + '" y="' + (MT + 10) + '" fill="#ffb020" font-size="10">' + fmtT(k) + '</text>';
+  for (const t of [0, 12, 24, 36, 47]) o += '<text x="' + X(t).toFixed(1) + '" y="' + (H - 4) + '" fill="#8b9bb5" font-size="10" text-anchor="' + (t === 0 ? 'start' : t === 47 ? 'end' : 'middle') + '">' + fmtT(t) + '</text>';
+  o += '<text x="' + (ML + 2) + '" y="' + (Y(0) - 3).toFixed(1) + '" fill="#8b9bb5" font-size="9">0%</text>';
+  return o + '</svg>';
+}
+function caseMacdSvg(di, k, big) {
   const df = DIF[di], de = DEA[di], h = HIST[di];
-  const W = 150, H = 34, T = 4, B = 3;
-  let m = 1e-6; for (let t = 0; t < 48; t++) m = Math.max(m, Math.abs(h[t]), Math.abs(df[t]), Math.abs(de[t]));
-  m *= 1.08;
-  const X = (t) => 4 + t * (W - 8) / 47, Y = (v) => T + ((m - v) / (2 * m)) * (H - T - B);
+  const W = big ? 420 : 320, H = big ? 92 : 64, MT = 8, MB = 12;
+  const m = Math.max(1e-6, DAYS[di].hmx || 0) * 1.05;
+  const X = (t) => 6 + t * (W - 12) / 47;
+  const Y = (v) => MT + ((m - v) / (2 * m)) * (H - MT - MB);
   const zero = Y(0);
-  let o = '<svg viewBox="0 0 150 34"><line x1="4" y1="' + zero.toFixed(1) + '" x2="146" y2="' + zero.toFixed(1) + '" stroke="#3a4a66" stroke-width=".7"/>';
-  const cw = Math.max(0.8, (W - 8) / 47 * 0.5);
-  for (let t = 0; t < 48; t++) { const yy = Y(h[t]); o += '<rect x="' + (X(t) - cw / 2).toFixed(1) + '" y="' + Math.min(yy, zero).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + Math.abs(yy - zero).toFixed(1) + '" fill="' + (h[t] >= 0 ? '#ff5a5a' : '#22c55e') + '" opacity=".7"/>'; }
-  for (const [arr, col] of [[df, '#ffb020'], [de, '#c084fc']]) { const p = []; for (let t = 0; t < 48; t++) p.push(X(t).toFixed(1) + ',' + Y(arr[t]).toFixed(1)); o += '<polyline fill="none" stroke="' + col + '" stroke-width="1.1" points="' + p.join(' ') + '"/>'; }
-  o += '<line x1="' + X(k).toFixed(1) + '" y1="2" x2="' + X(k).toFixed(1) + '" y2="' + (H - 2) + '" stroke="#ffb020" stroke-width=".9" stroke-dasharray="2 2"/></svg>';
-  return o;
+  let o = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
+  o += '<line x1="6" y1="' + zero.toFixed(1) + '" x2="' + (W - 6) + '" y2="' + zero.toFixed(1) + '" stroke="#3a4a66" stroke-width="1"/>';
+  const cw = Math.max(1.2, (W - 12) / 47 * 0.52);
+  for (let t = 0; t < 48; t++) { const yy = Y(h[t]); o += '<rect x="' + (X(t) - cw / 2).toFixed(1) + '" y="' + Math.min(yy, zero).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + Math.abs(yy - zero).toFixed(1) + '" fill="' + (h[t] >= 0 ? '#ff5a5a' : '#22c55e') + '" opacity=".75"/>'; }
+  for (const [arr, col] of [[df, '#ffb020'], [de, '#c084fc']]) { const p = []; for (let t = 0; t < 48; t++) p.push(X(t).toFixed(1) + ',' + Y(arr[t]).toFixed(1)); o += '<polyline fill="none" stroke="' + col + '" stroke-width="' + (big ? 1.6 : 1.4) + '" points="' + p.join(' ') + '"/>'; }
+  o += '<line x1="' + X(k).toFixed(1) + '" y1="2" x2="' + X(k).toFixed(1) + '" y2="' + (H - 2) + '" stroke="#ffb020" stroke-width="1" stroke-dasharray="4 3"/>';
+  o += '<text x="' + (W - 4) + '" y="' + (MT + 8) + '" fill="#8b9bb5" font-size="9" text-anchor="end">±' + m.toFixed(1) + '</text>';
+  return o + '</svg>';
+}
+function klineSvg(di) {
+  const d = DAYS[di].d;
+  if (!KL.length) return '';
+  let idx = -1; for (let j = 0; j < KL.length; j++) if (KL[j].d === d) idx = j;
+  if (idx < 0) return '';
+  const a = Math.max(0, idx - 24), b = Math.min(KL.length - 1, idx + 4);
+  const seg = KL.slice(a, b + 1);
+  const W = 420, H = 128, MT = 8, MB = 18, ML = 6, MR = 46;
+  const hi = Math.max(...seg.map((x) => x.h)), lo = Math.min(...seg.map((x) => x.l));
+  const Y = (v) => MT + (hi - v) / (hi - lo || 1) * (H - MT - MB);
+  const step = (W - ML - MR) / seg.length;
+  const bw = Math.max(1.5, step * 0.55);
+  let o = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
+  seg.forEach((x, i) => {
+    const cx = ML + step * i + step / 2;
+    const col = x.c >= x.o ? '#ff5a5a' : '#22c55e';
+    if (a + i === idx) o += '<rect x="' + (ML + step * i).toFixed(1) + '" y="0" width="' + step.toFixed(1) + '" height="' + H + '" fill="#5aaaff" opacity=".12"/>';
+    o += '<line x1="' + cx.toFixed(1) + '" y1="' + Y(x.h).toFixed(1) + '" x2="' + cx.toFixed(1) + '" y2="' + Y(x.l).toFixed(1) + '" stroke="' + col + '" stroke-width="1"/>';
+    const y1 = Y(Math.max(x.o, x.c)), y2 = Y(Math.min(x.o, x.c));
+    o += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, y2 - y1).toFixed(1) + '" fill="' + col + '"/>';
+  });
+  const last = seg[seg.length - 1];
+  o += '<line x1="' + ML + '" y1="' + Y(last.c).toFixed(1) + '" x2="' + (W - MR) + '" y2="' + Y(last.c).toFixed(1) + '" stroke="#3a4a66" stroke-width=".8" stroke-dasharray="3 3"/>';
+  o += '<text x="' + (W - 4) + '" y="' + (Y(last.c) + 3).toFixed(1) + '" fill="#8b9bb5" font-size="9" text-anchor="end">' + last.c.toFixed(2) + '</text>';
+  seg.forEach((x, i) => { if (i % 6 === 0 || i === seg.length - 1) o += '<text x="' + (ML + step * i + step / 2).toFixed(1) + '" y="' + (H - 4) + '" fill="#8b9bb5" font-size="9" text-anchor="middle">' + x.d.slice(4, 6) + '/' + x.d.slice(6) + '</text>'; });
+  return o + '</svg>';
 }
 el('caseGrid').innerHTML = CASES.map((c, idx) => {
   const yd = DAYS[c.i].y;
-  const smin = Math.min(0, ...yd), smax = Math.max(0, ...yd);
-  const X = (t) => 4 + t * (150 - 8) / 47, Y = (v) => 6 + (smax - v) / (smax - smin || 1) * (44 - 12);
-  let pts = []; for (let t = 0; t < 48; t++) pts.push(X(t).toFixed(1) + ',' + Y(yd[t]).toFixed(1));
-  const sv = '<svg viewBox="0 0 150 50"><line x1="4" y1="' + Y(0).toFixed(1) + '" x2="146" y2="' + Y(0).toFixed(1) + '" stroke="#3a4a66" stroke-width=".8"/><polyline fill="none" stroke="#5aaaff" stroke-width="1.4" points="' + pts.join(' ') + '"/><line x1="' + X(c.k).toFixed(1) + '" y1="4" x2="' + X(c.k).toFixed(1) + '" y2="46" stroke="#ffb020" stroke-width="1" stroke-dasharray="2 2"/></svg>';
   const res = snapPct(yd[47]);
-  return '<div class="case" data-i="' + idx + '"><div class="nm">' + c.name + '</div><div class="dt">' + fmtDate(DAYS[c.i].d) + ' · 当天 ' + res + '</div>' + sv + '<div class="clb">分时</div>' + miniMacdSvg(c.i, c.k) + '<div class="clb">MACD(1分钟)</div><div class="res">' + fmtT(c.k) + ' 触发 → 收盘 ' + res + '</div></div>';
+  return '<div class="case" data-i="' + idx + '"><div class="nm">' + c.name + '</div><div class="dt">' + fmtDate(DAYS[c.i].d) + ' · 当天 ' + res + '</div>' +
+    caseChartSvg(c.i, c.k, false) + '<div class="clb">分时</div>' + caseMacdSvg(c.i, c.k, false) + '<div class="clb">MACD(1分钟)</div>' +
+    '<div class="res">' + fmtT(c.k) + ' 触发 → 收盘 ' + res + '</div></div>';
 }).join('');
+function macdBrief(di, k) {
+  const df = DIF[di], de = DEA[di], h = HIST[di];
+  const kk = Math.max(0, k - 3), k2 = Math.min(47, k + 1);
+  const hs = h.slice(kk, k2 + 1).map((x) => (x >= 0 ? '+' : '') + x.toFixed(2)).join(' → ');
+  const rising = k > 0 ? (h[k] > h[k - 1] ? '放大' : '缩短') : '';
+  return '柱近 3 根：' + hs + '；触发时 DIF ' + df[k].toFixed(2) + '、DEA ' + de[k].toFixed(2) + '（' + (df[k] >= de[k] ? 'DIF 在 DEA 上方' : 'DIF 在 DEA 下方') + '，' + (h[k] >= 0 ? '红柱' : '绿柱') + rising + '）。';
+}
+function openCase(idx) {
+  const c = CASES[idx], dd = DAYS[c.i];
+  const difk = dd.df[c.k], dek = dd.de[c.k], hk = dd.h[c.k];
+  const kl = klineSvg(c.i);
+  let h = '<button class="close" onclick="closeModal()">关闭</button><h3>' + c.name + '</h3>' +
+    '<div class="muted">' + fmtDate(dd.d) + ' · 触发时点 ' + fmtT(c.k) + ' · 当天 ' + snapPct(dd.y[47]) + '</div>' +
+    '<div class="case-sum"><b>一句话总结：</b>' + c.sum + '</div>' +
+    '<div class="clb2">分时 · 当日 48 根 5 分钟（竖线 = 触发时点 ' + fmtT(c.k) + '）</div>' + caseChartSvg(c.i, c.k, true) +
+    '<div class="clb2">MACD(12,26,9) · 1 分钟（每日重置）　触发时 DIF ' + difk.toFixed(2) + ' / DEA ' + dek.toFixed(2) + ' / 柱 ' + (hk >= 0 ? '+' : '') + hk.toFixed(2) + '</div>' + caseMacdSvg(c.i, c.k, true);
+  if (kl) h += '<div class="clb2">日 K 线 · 近 30 个交易日（高亮 = 案例当天）</div>' + kl;
+  h += '<div class="clb2">MACD 总结（1 分钟，12,26,9）</div><div class="state-more">' + macdBrief(c.i, c.k) + '</div>' +
+    '<div class="state-what" style="margin:10px 0 4px"><b>过程：</b>' + c.desc + '</div><div class="state-more"><b>教训：</b>' + c.lesson + '</div>';
+  el('sheet').innerHTML = h;
+  el('modal').classList.add('on');
+}
 el('caseGrid').addEventListener('click', (e) => {
   const card = e.target.closest('.case'); if (!card) return;
-  const c = CASES[+card.dataset.i];
-  el('sheet').innerHTML = '<button class="close" onclick="closeModal()">关闭</button><h3>' + c.name + '</h3><div class="muted">' + fmtDate(DAYS[c.i].d) + ' · 触发时点 ' + fmtT(c.k) + ' · 当天 ' + snapPct(DAYS[c.i].y[47]) + '</div><div class="state-what" style="margin:10px 0 4px">' + c.desc + '</div><div class="state-more"><b>教训：</b>' + c.lesson + '</div>';
-  el('modal').classList.add('on');
+  openCase(+card.dataset.i);
 });
 function closeModal() { el('modal').classList.remove('on'); }
 
@@ -659,4 +740,5 @@ render();
 </html>`;
 
 writeFileSync('intuition.html', html);
+injectHide('intuition.html');
 console.log(`wrote intuition.html ${(html.length / 1024).toFixed(0)} KB, days ${days.length}, cases ${casesIdx.length}`);

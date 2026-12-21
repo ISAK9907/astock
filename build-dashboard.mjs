@@ -1,5 +1,6 @@
 // 生成紧凑版看板：45 日 5 分钟线 + 近一周情绪指标 + 事件倒计时
 import { readFileSync, writeFileSync } from 'node:fs';
+import { injectHide } from './inject-hide.mjs';
 
 // 表格窄屏适配（A 横滑兜底 + B 紧凑排版），构建时内联进单文件
 const TABLE_FIT_CSS = readFileSync(new URL('./table-fit.css', import.meta.url), 'utf8');
@@ -1024,7 +1025,7 @@ const PUSHLOG = (() => {
   try { const a = JSON.parse(readFileSync('push-archive.json', 'utf8')); return Array.isArray(a) ? a : []; } catch { return []; }
 })();
 const pushDates = [...new Set(PUSHLOG.map((e) => e.date))].sort();
-const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+let html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>A股看板 · ${last.date}</title>
 <link rel="manifest" href="./manifest.webmanifest">
@@ -1567,6 +1568,8 @@ ${statePanel}
 </body></html>`;
 
 writeFileSync('astock-dashboard.html', html, 'utf8');
+injectHide('astock-dashboard.html');
+html = readFileSync('astock-dashboard.html', 'utf8');
 console.log('wrote astock-dashboard.html');
 // version.json：极小的版本标记，供手机端轮询。
 // 为什么不直接轮询 index.html：那是 575 KB，每 60 秒拉一次纯属浪费流量。

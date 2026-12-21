@@ -68,6 +68,7 @@ const steps = [
   ['板块强度', 'refresh-sectors.mjs'],
   // 盘感（寒武纪 5 分钟：历史 113 天 + 当日实时合并 → intuition.html；抓取失败沿用旧数据）
   ['盘感', 'fetch-intuition-m5.mjs'],
+  ['盘感K线', 'fetch-intuition-kline.mjs'],
   ['盘感页', 'build-intuition.mjs'],
   ['跌停三维', 'update-dt-daily.mjs'],
   // 2026-11-23 补：跌停三维每步只写「最新一个交易日」，前一步挂了或目标日取错，
@@ -149,7 +150,7 @@ console.log(`===== 盘后日更 ${new Date().toLocaleString('zh-CN')} =====`);
 // 所以退出码非 0 只代表这次没拿到新数据，不该让整盘日更被记为失败。
 // 2026-10-22 之前 fetch-daily-long 偶发 exit=1（东财 kline 整段封禁 + 同花顺残缺 bar 被挡），
 // 结果日更天天显示「⚠️ 失败 1 项」，用户以为数据坏了 —— 数据其实是旧的、完整的。
-const SOFT_STEPS = new Set(['长历史日线', '全球市场日线', 'ETF 份额', '速查卡', '板块强度', '盘感']);
+const SOFT_STEPS = new Set(['长历史日线', '全球市场日线', 'ETF 份额', '速查卡', '板块强度', '盘感', '盘感K线']);
 
 process.env.DSH_IN_PIPELINE = '1';
 for (const [name, script] of steps) {

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21T08:58:44.958Z",
+ "at": "2026-12-21T09:55:32.080Z",
  "expected": "2026-12-21",
  "ok": true,
  "checks": [
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-21T07:45:42.946Z（1.2h 前）"
+   "detail": "生成于 2026-12-21T09:53:06.541Z（0.0h 前）"
   },
   {
    "group": "看板",
@@ -49,7 +49,7 @@
    "group": "速查卡",
    "name": "今日已重出",
    "ok": true,
-   "detail": "mtime 2026/12/21 15:41:44"
+   "detail": "mtime 2026/12/21 17:53:07"
   },
   {
    "group": "事件触发",
@@ -67,7 +67,7 @@
    "group": "事件触发",
    "name": "event-triggers.html 存在",
    "ok": true,
-   "detail": "407 KB"
+   "detail": "412 KB"
   },
   {
    "group": "板块强度",
@@ -85,7 +85,7 @@
    "group": "板块强度",
    "name": "sector-strength.html 存在",
    "ok": true,
-   "detail": "239 KB"
+   "detail": "244 KB"
   },
   {
    "group": "盘感",
@@ -103,37 +103,37 @@
    "group": "盘感",
    "name": "intuition.html 存在",
    "ok": true,
-   "detail": "206 KB"
+   "detail": "237 KB"
   },
   {
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 708954 B 1ab45a49bbd1be06"
+   "detail": "index.html 713969 B 21ac80918f823d9d"
   },
   {
    "group": "线上",
    "name": "速查卡 线上=本地",
    "ok": true,
-   "detail": "shock-card.html 168312 B af409a351ece8c47"
+   "detail": "shock-card.html 173327 B f094be8dceacf10c"
   },
   {
    "group": "线上",
    "name": "事件触发 线上=本地",
    "ok": true,
-   "detail": "event-triggers.html 233597 B 0ce3bc674bab33fa"
+   "detail": "event-triggers.html 238612 B 8fe6e60b2df1fc3a"
   },
   {
    "group": "线上",
    "name": "板块强度 线上=本地",
    "ok": true,
-   "detail": "sector-strength.html 240776 B 6be310b326245819"
+   "detail": "sector-strength.html 245791 B 5b5ee25e3e6db51e"
   },
   {
    "group": "线上",
    "name": "盘感 线上=本地",
    "ok": true,
-   "detail": "intuition.html 205620 B d965def42afac025"
+   "detail": "intuition.html 236988 B 398b78713f4529fb"
   }
  ]
 }

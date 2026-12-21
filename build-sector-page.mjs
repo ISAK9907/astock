@@ -1,5 +1,6 @@
 // 板块强度页（自包含 HTML）：TOP10 + 榜首走势(30/90/全部) + 近30日登顶次数 + 近30日热力图
 import { readFileSync, writeFileSync } from 'node:fs';
+import { injectHide } from './inject-hide.mjs';
 const D = JSON.parse(readFileSync('sector-strength.json', 'utf8'));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dates = Object.keys(D.days).sort();
@@ -178,4 +179,5 @@ drawTrend();
   window.addEventListener('load',function(){try{var hx=document.getElementById('heatx'); if(hx) hx.scrollLeft=hx.scrollWidth;}catch(e){}});
 </script></body></html>`;
 writeFileSync('sector-strength.html', html);
+injectHide('sector-strength.html');
 console.log('sector-strength.html', (html.length / 1024).toFixed(0), 'KB', 'dates', dates.length, 'last', last);
