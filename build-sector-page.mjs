@@ -37,14 +37,23 @@ for (const d of d30) for (const t of (D.days[d]?.top || [])) total30[t[0]] = (to
 const hotRows = Object.keys(total30).map(Number).sort((a, b) => total30[b] - total30[a] || a - b).slice(0, 20);
 const rankOf = {}; // date → Map(si → rank 1..10)
 for (const d of d30) { const m = new Map(); (D.days[d]?.top || []).forEach((t, i) => m.set(t[0], i + 1)); rankOf[d] = m; }
-const heatBg = (rk) => (rk <= 2 ? '#8f1f14' : rk <= 4 ? '#c0392b' : rk <= 6 ? '#e0665a' : rk <= 8 ? '#f0b2a9' : '#fbe3de');
-const heatTx = (rk) => (rk <= 6 ? '#fff' : '#3a1a15');
-const rowHeat = (si) => d30.map((d) => {
-  const rk = rankOf[d].get(si);
-  return rk ? `<td style="background:${heatBg(rk)};color:${heatTx(rk)}">${rk}</td>` : '<td class="e"></td>';
-}).join('');
-// 表头：每 5 列标一个日期（避免重叠）
-const headCols = d30.map((d, i) => `<th class="dh">${i % 5 === 0 ? `<span>${d.slice(5)}</span>` : ''}</th>`).join('');
+// 色块热力图：颜色深度 = 当日强度排名（1 最强 = 最深）；不显示数字
+const heatA = (rk) => (rk <= 2 ? 1 : rk <= 4 ? 0.82 : rk <= 6 ? 0.64 : rk <= 8 ? 0.46 : 0.30);
+const heatBg = (rk) => `rgba(255,88,74,${heatA(rk)})`;
+const heatCells = (() => {
+  const out = [];
+  out.push('<span class="hn hd">板块</span>');
+  d30.forEach((d, i) => out.push(`<span class="hcell hdate">${i === 0 || i === d30.length - 1 || i % 6 === 0 ? d.slice(5) : ''}</span>`));
+  for (const si of hotRows) {
+    out.push(`<span class="hn" title="${esc(secName(si))} · 近 30 日上榜 ${total30[si]} 天">${esc(secName(si))}<em>${total30[si]}</em></span>`);
+    for (const d of d30) {
+      const rk = rankOf[d].get(si);
+      out.push(rk ? `<span class="hcell" style="background:${heatBg(rk)}" title="${d.slice(5)} · 第 ${rk} 名"></span>` : '<span class="hcell"></span>');
+    }
+  }
+  return out.join('');
+})();
+const heatLegend = [0.30, 0.46, 0.64, 0.82, 1].map((a) => `<i style="background:rgba(255,88,74,${a})"></i>`).join('');
 
 // ---- 默认当日 TOP10 ----
 function top10Html(date) {
@@ -82,10 +91,13 @@ h1{font-size:19px;margin:0}h1 span{font-size:12px;color:var(--fg2);font-weight:4
 .sc{width:56px;text-align:right;font-weight:700;color:#ff7a6e;font-variant-numeric:tabular-nums}
 .note{font-size:11.5px;color:var(--fg2);line-height:1.6;border-left:2px solid var(--red);padding:4px 10px;margin:8px 0}
 .pills{display:flex;flex-wrap:wrap;gap:6px}.pill{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--fg2)}.pill b{color:var(--fg);margin-left:3px}
-.heat{width:100%;border-collapse:collapse;font-size:10px;table-layout:fixed}.heat td{text-align:center;height:22px}.heat th{font-weight:400;color:var(--fg2);font-size:9.5px;padding:0}.heat td:first-child,.heat th:first-child{width:92px;text-align:left;padding-right:6px;white-space:nowrap;color:var(--fg);overflow:hidden;text-overflow:ellipsis}
-.heat .dh span{display:inline-block;white-space:nowrap;transform:translateX(-2px)}
-.heat td.e{background:rgba(255,255,255,.03)}
-.heat .cnt{color:var(--fg2);font-size:10px;margin-left:4px}
+.hm{display:grid;grid-template-columns:100px repeat(30,minmax(0,1fr));gap:5px 3px;align-items:center}
+.hm .hn{font-size:11.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
+.hm .hn em{font-style:normal;font-size:10px;color:var(--fg2);margin-left:4px}
+.hm .hcell{height:13px;border-radius:3px;display:block}
+.hm .hdate{background:none;height:auto;font-size:9px;color:var(--fg2);white-space:nowrap;overflow:visible;line-height:1}
+.hm .hd{background:none;font-size:9.5px;color:var(--fg2);font-weight:400}
+.hmleg{align-items:center}.hmleg .lg{display:inline-flex;gap:2px;margin-right:2px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:var(--card);color:var(--fg2);border:0;padding:2px 9px;font-size:11px;cursor:pointer}
 .seg button.on{background:#2a3a55;color:var(--fg)}
@@ -93,16 +105,16 @@ select{background:var(--card);color:var(--fg);border:1px solid var(--line);borde
 svg{width:100%;height:auto;display:block}
 .legend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:10px;color:var(--fg2);margin-top:4px}.legend i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:2px}
 .foot{font-size:10.5px;color:var(--fg2);line-height:1.7;margin-top:8px}
-@media(max-width:560px){.nm{width:98px}.sc{width:48px}.heat{font-size:7.8px;table-layout:fixed}.heat td{height:17px;padding:0}.heat td:first-child,.heat th:first-child{width:54px;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.heat th{font-size:7px;overflow:visible;white-space:nowrap}.heat .cnt{font-size:7.5px;margin-left:1px}.heat .dh{overflow:visible}}
+@media(max-width:560px){.nm{width:98px}.sc{width:48px}.hm{grid-template-columns:74px repeat(30,minmax(0,1fr));gap:3px 2px}.hm .hn{font-size:9.5px}.hm .hn em{font-size:8.5px;margin-left:2px}.hm .hcell{height:11px;border-radius:2px}.hm .hdate{font-size:7.5px}.hm .hd{font-size:8.5px}}
 </style></head><body><div class="wrap">
 <header><h1>板块强度<span class="mhelp">同花顺概念指数 · 三因子（涨幅 / 量能 / 持续）</span></h1><select id="dt"></select></header>
 <div class="card"><div class="ttl"><div>强度排名 TOP 10</div><small id="dtinfo"></small></div><div id="top10">${top10Html(last)}</div>
 <div class="note" id="note"></div></div>
 <div class="card"><div class="ttl"><div>榜首强度走势 <span class="muted" id="trInfo"></span></div><div class="seg" id="seg"></div></div><svg id="trend" viewBox="0 0 520 190"></svg></div>
 <div class="card"><div class="ttl"><div>近 30 日登顶次数 TOP 10</div><small>共 ${d30.length} 个交易日</small></div><div class="pills">${topChamp.map((si) => `<span class="pill">${esc(secName(si))}<b>${cnt30[si]}</b></span>`).join('')}</div></div>
-<div class="card"><div class="ttl"><div>近 30 日上榜热力图</div><small class="mhelp">数字 = 当日强度排名（1 最强）· 越活跃越靠前</small></div>
-<div class="heatx" id="heatx" style="overflow-x:auto"><table class="heat"><thead><tr><th>板块 <span class="cnt">上榜</span></th>${headCols}</tr></thead><tbody>${hotRows.map((si) => `<tr><td>${esc(secName(si))}<span class="cnt">${total30[si]}</span></td>${rowHeat(si)}</tr>`).join('')}</tbody></table></div>
-<div class="legend"><span><i style="background:#8f1f14"></i>1-2</span><span><i style="background:#c0392b"></i>3-4</span><span><i style="background:#e0665a"></i>5-6</span><span><i style="background:#f0b2a9"></i>7-8</span><span><i style="background:#fbe3de"></i>9-10</span><span>空白 = 未进前 10</span></div></div>
+<div class="card"><div class="ttl"><div>近 30 日上榜热力图</div><small class="mhelp">色越深 = 当日排名越靠前 · 行按上榜天数排序</small></div>
+<div class="hm" id="hm">${heatCells}</div>
+<div class="legend hmleg"><span>弱</span><span class="lg">${heatLegend}</span><span>强</span><span style="margin-left:8px">空白 = 未进前 10</span></div></div>
 <div class="foot">口径：同花顺概念指数（885xxx / 886xxx）；每日动态池 = 剔除 ST/次新/融资融券等交易属性类后，按当日成交额取前 ${D.rules.pool.replace(/[^0-9]/g, '')} 个概念。<br>
 三因子：当日涨幅 ${D.rules.weights.r1 * 100}% + 量能（ln 当日成交额 / 过去20日均额）${D.rules.weights.amt * 100}% + 持续（近 5 日累计涨幅）${D.rules.weights.r5 * 100}%；每因子做稳健 z（中位数/MAD，截断 ±3）后加权，强度分 S = 1000·e<sup>Z</sup>。<br>
 数据：同花顺（主源），生成于 ${D.generatedAt.slice(0, 16).replace('T', ' ')} UTC。仅作统计参考，不构成投资建议。</div>
@@ -176,7 +188,6 @@ segEl.innerHTML = RANGES.map((r) => '<button data-k="' + r.k + '"' + (r.k === cu
 segEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; curRange = +b.dataset.k; drawTrend(); });
 drawTrend();
 
-  window.addEventListener('load',function(){try{var hx=document.getElementById('heatx'); if(hx) hx.scrollLeft=hx.scrollWidth;}catch(e){}});
 </script></body></html>`;
 writeFileSync('sector-strength.html', html);
 injectHide('sector-strength.html');

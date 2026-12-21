@@ -1,7 +1,7 @@
 {
- "at": "2026-12-21T10:28:36.451Z",
+ "at": "2026-12-21T12:16:25.293Z",
  "expected": "2026-12-21",
- "ok": true,
+ "ok": false,
  "checks": [
   {
    "group": "看板",
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-21T10:25:57.586Z（0.0h 前）"
+   "detail": "生成于 2026-12-21T10:25:57.586Z（1.8h 前）"
   },
   {
    "group": "看板",
@@ -85,7 +85,7 @@
    "group": "板块强度",
    "name": "sector-strength.html 存在",
    "ok": true,
-   "detail": "245 KB"
+   "detail": "255 KB"
   },
   {
    "group": "盘感",
@@ -103,7 +103,7 @@
    "group": "盘感",
    "name": "intuition.html 存在",
    "ok": true,
-   "detail": "238 KB"
+   "detail": "256 KB"
   },
   {
    "group": "线上",
@@ -126,13 +126,13 @@
   {
    "group": "线上",
    "name": "板块强度 线上=本地",
-   "ok": true,
+   "ok": false,
    "detail": "sector-strength.html 246406 B 45e951fa15f066d3"
   },
   {
    "group": "线上",
    "name": "盘感 线上=本地",
-   "ok": true,
+   "ok": false,
    "detail": "intuition.html 237662 B c64eabbaecbec775"
   }
  ]
