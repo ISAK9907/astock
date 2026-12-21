@@ -1,0 +1,109 @@
+{
+ "at": "2026-12-21T07:52:28.811Z",
+ "expected": "2026-12-21",
+ "ok": true,
+ "checks": [
+  {
+   "group": "看板",
+   "name": "version.json 可读",
+   "ok": true,
+   "detail": "date=2026-12-21 kind=daily"
+  },
+  {
+   "group": "看板",
+   "name": "数据日期=应有交易日",
+   "ok": true,
+   "detail": "date=2026-12-21 期望≥2026-12-21"
+  },
+  {
+   "group": "看板",
+   "name": "24h 内生成",
+   "ok": true,
+   "detail": "生成于 2026-12-21T07:45:42.946Z（0.1h 前）"
+  },
+  {
+   "group": "看板",
+   "name": "日更任务已跑且成功",
+   "ok": true,
+   "detail": "at=2026-12-21T07:47:19.084Z rc=0 source=scheduled"
+  },
+  {
+   "group": "看板",
+   "name": "automation.json 可读",
+   "ok": true,
+   "detail": "lastOk=2026-12-18 15:46"
+  },
+  {
+   "group": "速查卡",
+   "name": "事件数",
+   "ok": true,
+   "detail": "33 起 · 最近事件 2026-12-16 · 指数末日 2026-12-21"
+  },
+  {
+   "group": "速查卡",
+   "name": "指数序列=应有交易日",
+   "ok": true,
+   "detail": "末日 2026-12-21 期望≥2026-12-21"
+  },
+  {
+   "group": "速查卡",
+   "name": "今日已重出",
+   "ok": true,
+   "detail": "mtime 2026/12/21 15:41:44"
+  },
+  {
+   "group": "事件触发",
+   "name": "今日已重算",
+   "ok": true,
+   "detail": "generatedAt=2026-12-21T07:41:43.324Z"
+  },
+  {
+   "group": "事件触发",
+   "name": "事件与台账",
+   "ok": true,
+   "detail": "120 起 · 最新事件 2026-12-18"
+  },
+  {
+   "group": "事件触发",
+   "name": "event-triggers.html 存在",
+   "ok": true,
+   "detail": "407 KB"
+  },
+  {
+   "group": "板块强度",
+   "name": "今日已重算",
+   "ok": true,
+   "detail": "generatedAt=2026-12-21T07:41:45.285Z"
+  },
+  {
+   "group": "板块强度",
+   "name": "板块数与日期",
+   "ok": true,
+   "detail": "369 个板块 · 末日 2026-12-21 期望≥2026-12-21"
+  },
+  {
+   "group": "板块强度",
+   "name": "sector-strength.html 存在",
+   "ok": true,
+   "detail": "258 KB"
+  },
+  {
+   "group": "盘感",
+   "name": "今日已重算",
+   "ok": true,
+   "detail": "generatedAt=2026-12-21T07:41:03.329Z"
+  },
+  {
+   "group": "盘感",
+   "name": "数据天数与末日",
+   "ok": true,
+   "detail": "113 天 · 末日 2026-12-21 期望≥2026-12-21"
+  },
+  {
+   "group": "盘感",
+   "name": "intuition.html 存在",
+   "ok": true,
+   "detail": "108 KB"
+  }
+ ]
+}

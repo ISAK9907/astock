@@ -105,6 +105,8 @@ const FILES = [
   ['shock-card.html', 'shock-card.html'],
   // 板块强度（同花顺概念指数；App 第 4 个 tab 也从线上同步它）
   ['sector-strength.html', 'sector-strength.html'],
+  // 盘感（寒武纪 5 分钟相似分时 + 经典案例 + MACD 状态；App 第 5 个 tab 也读它）
+  ['intuition.html', 'intuition.html'],
   ['plan.html', 'plan.html'],
   // ---- 公开的持仓快照（用户 2026-10-13 明确同意公开）----
   // 文件名故意不显眼；但它**确实在公开仓库里**，不是保护措施。
@@ -226,12 +228,17 @@ if (!cfg.skipWait) {
           const ev = await (await fetch(`${URL}event-triggers.html?cb=${Date.now()}`, { headers: { 'User-Agent': 'dsh' } })).text();
           missingEv = ['const KB =', 'kbl', '这类事件怎么看'].filter((k) => !ev.includes(k));
         } catch { missingEv = ['(event-triggers.html 抓取失败)']; }
-        if (missing.length || missingEv.length) {
-          console.error(`✗ 已上线但内容自检未通过：index 缺 [${missing.join(', ') || '无'}]；event-triggers 缺 [${missingEv.join(', ') || '无'}]`);
-          console.error('  多半是构建产物过期（先跑 node build-dashboard.mjs 与 node build-events.mjs 再部署）或被旧文件覆盖。');
+        let missingIn = [];
+        try {
+          const ins = await (await fetch(`${URL}intuition.html?cb=${Date.now()}`, { headers: { 'User-Agent': 'dsh' } })).text();
+          missingIn = ['盘感 · 寒武纪', 'sinaJsonp', 'kSlider'].filter((k) => !ins.includes(k));
+        } catch { missingIn = ['(intuition.html 抓取失败)']; }
+        if (missing.length || missingEv.length || missingIn.length) {
+          console.error(`✗ 已上线但内容自检未通过：index 缺 [${missing.join(', ') || '无'}]；event-triggers 缺 [${missingEv.join(', ') || '无'}]；intuition 缺 [${missingIn.join(', ') || '无'}]`);
+          console.error('  多半是构建产物过期（先跑 node build-dashboard.mjs / build-events.mjs / build-intuition.mjs 再部署）或被旧文件覆盖。');
           process.exit(6);
         }
-        console.log(`✓ 内容自检通过（index ${needIdx.length} 项功能标记 + event-triggers 3 项）`);
+        console.log(`✓ 内容自检通过（index ${needIdx.length} 项功能标记 + event-triggers 3 项 + intuition 3 项）`);
         console.log(`✓ 已上线（第 ${i} 次探测，hash ${h}，${(body.length / 1024).toFixed(1)} KB）`);
         process.exit(0);
       }

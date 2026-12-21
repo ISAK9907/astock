@@ -44,7 +44,7 @@ console.log(`待推文件 ${files.length} 个`);
 // 本地这些文件可能是过期产物，一旦被 push-source 当「源码变更」推上去就会覆盖线上新版本
 // （实测：本机 10-30 的旧 index.html 把刚部署的 18:34 新版覆盖，功能一整批消失）。
 const ARTIFACTS = new Set([
-  'index.html', 'astock-dashboard.html', 'event-triggers.html', 'plan.html', 'sector-strength.html', 'shock-card.html',
+  'index.html', 'astock-dashboard.html', 'event-triggers.html', 'plan.html', 'sector-strength.html', 'shock-card.html', 'intuition.html',
   'version.json', 'automation.json', 'version-plan.json',
   // 本机运行时状态（每分钟在变，不该反复提交；云端用不到）
   'scheduler-daemon.json', 'local-ai/state-ann.json', 'nohup.out',
