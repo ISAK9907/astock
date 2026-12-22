@@ -1,139 +1,139 @@
 {
- "at": "2026-12-22T02:22:17.009Z",
- "expected": "2026-12-21",
+ "at": "2026-12-22T08:17:12.385Z",
+ "expected": "2026-12-22",
  "ok": true,
  "checks": [
   {
    "group": "看板",
    "name": "version.json 可读",
    "ok": true,
-   "detail": "date=2026-12-21 kind=daily"
+   "detail": "date=2026-12-22 kind=daily"
   },
   {
    "group": "看板",
    "name": "数据日期=应有交易日",
    "ok": true,
-   "detail": "date=2026-12-21 期望≥2026-12-21"
+   "detail": "date=2026-12-22 期望≥2026-12-22"
   },
   {
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-21T17:22:39.173Z（9.0h 前）"
+   "detail": "生成于 2026-12-22T08:01:43.810Z（0.3h 前）"
   },
   {
    "group": "看板",
    "name": "日更任务已跑且成功",
    "ok": true,
-   "detail": "at=2026-12-21T07:47:19.084Z rc=0 source=scheduled"
+   "detail": "at=2026-12-22T08:03:49.936Z rc=0 source=scheduled"
   },
   {
    "group": "看板",
    "name": "automation.json 可读",
    "ok": true,
-   "detail": "lastOk=2026-12-18 15:46"
+   "detail": "lastOk=2026-12-21 15:47"
   },
   {
    "group": "速查卡",
    "name": "事件数",
    "ok": true,
-   "detail": "33 起 · 最近事件 2026-12-16 · 指数末日 2026-12-21"
+   "detail": "33 起 · 最近事件 2026-12-16 · 指数末日 2026-12-22"
   },
   {
    "group": "速查卡",
    "name": "指数序列=应有交易日",
    "ok": true,
-   "detail": "末日 2026-12-21 期望≥2026-12-21"
+   "detail": "末日 2026-12-22 期望≥2026-12-22"
   },
   {
    "group": "速查卡",
    "name": "今日已重出",
    "ok": true,
-   "detail": "mtime 2026/12/21 18:07:53"
+   "detail": "mtime 2026/12/22 15:59:24"
   },
   {
    "group": "事件触发",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-21T07:41:43.324Z"
+   "detail": "generatedAt=2026-12-22T07:59:23.927Z"
   },
   {
    "group": "事件触发",
    "name": "事件与台账",
    "ok": true,
-   "detail": "120 起 · 最新事件 2026-12-18"
+   "detail": "122 起 · 最新事件 2026-12-22"
   },
   {
    "group": "事件触发",
    "name": "event-triggers.html 存在",
    "ok": true,
-   "detail": "412 KB"
+   "detail": "422 KB"
   },
   {
    "group": "板块强度",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-21T07:41:45.285Z"
+   "detail": "generatedAt=2026-12-22T08:15:27.836Z"
   },
   {
    "group": "板块强度",
    "name": "板块数与日期",
    "ok": true,
-   "detail": "369 个板块 · 末日 2026-12-21 期望≥2026-12-21"
+   "detail": "369 个板块 · 末日 2026-12-22 期望≥2026-12-22"
   },
   {
    "group": "板块强度",
    "name": "sector-strength.html 存在",
    "ok": true,
-   "detail": "255 KB"
+   "detail": "258 KB"
   },
   {
    "group": "盘感",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-21T07:41:03.329Z"
+   "detail": "generatedAt=2026-12-22T07:59:26.353Z"
   },
   {
    "group": "盘感",
    "name": "数据天数与末日",
    "ok": true,
-   "detail": "113 天 · 末日 2026-12-21 期望≥2026-12-21"
+   "detail": "114 天 · 末日 2026-12-22 期望≥2026-12-22"
   },
   {
    "group": "盘感",
    "name": "intuition.html 存在",
    "ok": true,
-   "detail": "368 KB"
+   "detail": "371 KB"
   },
   {
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 727413 B 9289a70f6252360c"
+   "detail": "index.html 728015 B 0962acca07f01c83"
   },
   {
    "group": "线上",
    "name": "速查卡 线上=本地",
    "ok": true,
-   "detail": "shock-card.html 173914 B 0e7cfa4cd2328c26"
+   "detail": "shock-card.html 176875 B 5d3e5bf9ee1b05ee"
   },
   {
    "group": "线上",
    "name": "事件触发 线上=本地",
    "ok": true,
-   "detail": "event-triggers.html 239248 B 0bef74742a1efd2d"
+   "detail": "event-triggers.html 246716 B b8e9a08ea182b805"
   },
   {
    "group": "线上",
    "name": "板块强度 线上=本地",
    "ok": true,
-   "detail": "sector-strength.html 256233 B e69381bc144da089"
+   "detail": "sector-strength.html 259116 B bd660b1c6c560bd3"
   },
   {
    "group": "线上",
    "name": "盘感 线上=本地",
    "ok": true,
-   "detail": "intuition.html 370445 B 2fe5b58b65a9170c"
+   "detail": "intuition.html 372909 B 6a3a3871aa8192cc"
   }
  ]
 }

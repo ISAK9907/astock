@@ -79,7 +79,7 @@ const klines = existsSync(kFile) ? JSON.parse(readFileSync(kFile, 'utf8')) : {};
 let extraCodes = [];
 try { extraCodes = Object.keys(JSON.parse(readFileSync(`${CACHE}/universe.json`, 'utf8'))); } catch (e) {}
 const idxCodes = [...new Set([...Object.values(codes), ...extraCodes])];
-const todoK = idxCodes.filter((c) => !klines[c]);
+const todoK = process.argv.includes('--refresh') ? idxCodes.slice() : idxCodes.filter((c) => !klines[c]);
 console.log('待抓年线', todoK.length);
 if (todoK.length) {
   let done = 0;
