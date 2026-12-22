@@ -211,6 +211,12 @@ select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-
 .swb.on{background:#2a3a55;color:var(--fg);border-color:#3b527a}
 .swbar .swhint{margin-left:auto;font-size:11px}
 .swbody{overflow:hidden;transition:height .22s ease}
+.krow{flex-wrap:nowrap;width:100%;gap:8px;margin:4px 0 2px}
+#kSlider.kslider{flex:1 1 auto;width:auto;min-width:0;margin:0;height:28px}
+.kref{flex:0 0 auto;width:34px;height:30px;border-radius:9px;background:var(--bg);border:1px solid var(--line);color:var(--fg);font-size:17px;line-height:1;cursor:pointer;padding:0}
+.kref:active{background:var(--line)}
+.kref.busy{opacity:.45}
+.kref.ok{border-color:var(--blue);color:var(--blue)}
 .swtrack{display:flex;align-items:flex-start;transition:transform .26s ease;will-change:transform}
 .swpane{flex:0 0 100%;min-width:0;box-sizing:border-box}
 .swdots{display:flex;gap:6px;justify-content:center;margin-top:8px}
@@ -298,9 +304,9 @@ td:first-child,th:first-child{text-align:left}
           <div id="todaySum" style="font-size:13px;line-height:1.75"></div>
         </div>
         <div class="swpane" id="pane1">
-          <div class="row" style="justify-content:space-between">
-            <div style="font-size:14px;font-weight:700">相似分时 · 相似历史日的「之后」</div>
-            <div class="row"><span class="muted">时点</span><input id="kSlider" type="range" min="1" max="47" value="47" step="1" style="width:110px"><span id="kText" class="muted" style="min-width:42px;text-align:right"></span></div>
+          <div style="font-size:14px;font-weight:700">相似分时 · 相似历史日的「之后」</div>
+          <div class="row krow">
+            <span class="muted">时点</span><input id="kSlider" class="kslider" type="range" min="1" max="47" value="47" step="1"><span id="kText" class="muted" style="min-width:42px;text-align:right"></span><button id="kRef" class="kref" title="刷新行情，开盘时定位到最新一根">&#8635;</button>
           </div>
           <div id="simhint"></div>
           <div class="chart-box" id="mainChart"></div>
@@ -680,7 +686,7 @@ el('kSlider').addEventListener('input', () => { curK = +el('kSlider').value; ren
 
 // ---------- 盘中实时：新浪 5 分钟 JSONP（与归档同源，数据口径一致） ----------
 // http://quotes.sina.cn/cn/api/jsonp_v2.php/<cb>/CN_MarketDataService.getKLineData?symbol=sh688256&scale=5&datalen=60
-let liveSeq = 0, liveBusy = false;
+let liveSeq = 0, liveBusy = false, lastLive = null;
 function sinaJsonp(cb) {
   const name = 'sinaK' + (++liveSeq);
   let done = false;
@@ -710,6 +716,7 @@ function mergeLive(arr) {
   const slots = Object.keys(dayObj).map(Number).sort((a, b) => a - b);
   if (!slots.length) return;
   const lastSlot = slots[slots.length - 1];
+  lastLive = { slot: lastSlot, d: lastD };
   const idx = DAYS.findIndex((x) => x.d === lastD);
   let prev;
   if (idx >= 0) prev = DAYS[idx].prev;
@@ -772,6 +779,39 @@ setInterval(function () {
   if (inSession) liveTick();
 }, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) liveTick(); });
+
+// 时点行的刷新键：立刻拉一次新浪 5 分钟；开盘时间（9:30–11:30 / 13:00–15:00）自动把时点跳到最新一根
+function isTradingNow() {
+  const p = bjParts(), hm = p.hh * 60 + p.mm, wd = new Date(Date.now() + 8 * 3600 * 1000).getUTCDay();
+  if (wd === 0 || wd === 6) return false;
+  return (hm >= 9 * 60 + 30 && hm <= 11 * 60 + 32) || (hm >= 13 * 60 && hm <= 15 * 60 + 1);
+}
+function kRefresh() {
+  const btn = el('kRef'); if (!btn || liveBusy) return;
+  liveBusy = true; btn.classList.add('busy');
+  let done = false;
+  const finish = function () { if (done) return; done = true; liveBusy = false; btn.classList.remove('busy'); };
+  setTimeout(function () { finish(); }, 12000);
+  sinaJsonp(function (arr) {
+    finish();
+    if (!arr) { btn.classList.add('ok'); btn.title = '刷新失败，稍后再试'; setTimeout(function () { btn.classList.remove('ok'); }, 1500); return; }
+    try { mergeLive(arr); } catch (e) {}
+    if (isTradingNow() && lastLive && lastLive.d === bjDayStr()) {
+      curDi = N - 1;
+      curK = Math.max(0, Math.min(G - 1, lastLive.slot));
+      el('kSlider').value = curK;
+      if (typeof swIdx !== 'undefined' && swIdx !== 1 && typeof setSw === 'function') setSw(1);
+      render();
+    } else {
+      render();
+    }
+    btn.classList.add('ok'); btn.title = '已刷新 ' + fmt2(new Date(Date.now() + 8 * 3600 * 1000).getUTCHours()) + ':' + fmt2(new Date(Date.now() + 8 * 3600 * 1000).getUTCMinutes());
+    setTimeout(function () { btn.classList.remove('ok'); }, 1200);
+  });
+}
+function fmt2(n) { return (n < 10 ? '0' : '') + n; }
+el('kRef').addEventListener('click', kRefresh);
+
 
 // 经典案例：一排一张（分时 + 1 分钟 MACD 大图）；点开看该案例的「一句话总结 + 分时 + 日K + MACD」
 function caseChartSvg(di, k, big) {
