@@ -4,7 +4,10 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { injectHide } from './inject-hide.mjs';
 
 const D = JSON.parse(readFileSync('intuition-m5.json', 'utf8'));
-const days = D.days.map((x) => ({ d: x.d, prev: x.prev, y: x.y, v: x.v }));
+const days = D.days.map((x) => ({ d: x.d, prev: x.prev, y: x.y, v: x.v, hi: x.hi, lo: x.lo }));
+// 均价线（VWAP）：用 5 分钟「(高+低+收)/3 × 量」累积近似「累计成交额 / 累计成交量」（同花顺分时均价线同口径）
+function vwapSeries(y, hi, lo, v) { let sa = 0, sv = 0; const out = []; for (let i = 0; i < y.length; i++) { const hh = (hi && isFinite(hi[i])) ? hi[i] : y[i], ll = (lo && isFinite(lo[i])) ? lo[i] : y[i]; const tp = (hh + ll + y[i]) / 3; sa += tp * (v[i] || 0); sv += v[i] || 0; out.push(sv ? +(sa / sv).toFixed(3) : 0); } return out; }
+for (const d of days) { d.vw = vwapSeries(d.y, d.hi || d.y, d.lo || d.y, d.v); }
 const DATA = { code: D.code, name: D.name, times: D.times, generatedAt: D.generatedAt, days };
 
 // ---------- 1 分钟口径 MACD（与同花顺分时 MACD 同口径：1 分钟收盘价、每日重置、EMA 以首值为种子） ----------
@@ -310,7 +313,7 @@ td:first-child,th:first-child{text-align:left}
           </div>
           <div id="simhint"></div>
           <div class="chart-box" id="mainChart"></div>
-          <div class="legend"><span><i style="border-color:var(--blue)"></i>当日分时</span><span><i style="border-color:var(--amber);border-top-style:dashed"></i><span id="legendDash">相似日的之后（5 条 · 虚线）</span></span><span class="muted" id="nowMark"></span></div>
+          <div class="legend"><span><i style="border-color:#eef2f8"></i>当日分时</span><span><i style="border-color:#f5b301"></i>均价线</span><span><i style="border-color:#ff7ab8;border-top-style:dashed"></i><span id="legendDash">相似日的之后（5 条 · 虚线）</span></span><span class="muted" id="nowMark"></span></div>
           <div class="hr"></div>
           <div style="font-size:13px;font-weight:600;margin-bottom:2px">MACD(12,26,9) · 1 分钟（每日重置 · 同花顺口径）</div>
           <div class="chart-box" id="macdChart"></div>
@@ -371,6 +374,7 @@ function interpMinute(y, prev) {
   for (let i = 0; i < 48; i++) { const p0 = i === 0 ? 0 : y[i - 1]; for (let j = 1; j <= 5; j++) out.push(prev * (1 + (p0 + (y[i] - p0) * j / 5) / 100)); }
   return out;
 }
+function vwapSeries(y, hi, lo, v) { let sa = 0, sv = 0; const out = []; for (let i = 0; i < y.length; i++) { const hh = (hi && isFinite(hi[i])) ? hi[i] : y[i], ll = (lo && isFinite(lo[i])) ? lo[i] : y[i]; const tp = (hh + ll + y[i]) / 3; sa += tp * (v[i] || 0); sv += v[i] || 0; out.push(sv ? +(sa / sv).toFixed(3) : 0); } return out; }
 function calcMacd() {
   N = DAYS.length;
   DIF = []; DEA = []; HIST = [];
@@ -380,6 +384,9 @@ function calcMacd() {
       const m = macdFromMinute(cl);
       d.df = []; d.de = []; d.h = [];
       for (let i = 0; i < G; i++) { const j = 5 * i + 4; d.df.push(m.dif[j]); d.de.push(m.dea[j]); d.h.push(m.h[j]); }
+      let hh = 1e-6, mmx = 1e-6;
+      for (let j = 0; j < m.h.length; j++) { hh = Math.max(hh, Math.abs(m.h[j])); mmx = Math.max(mmx, Math.abs(m.dif[j]), Math.abs(m.dea[j])); }
+      d.hmx = +hh.toFixed(2); d.msc = +mmx.toFixed(2);
     }
     DIF.push(d.df); DEA.push(d.de); HIST.push(d.h);
   }
@@ -485,7 +492,7 @@ function niceTicks(a, b, n) { const out = []; const step = (b - a) / n; for (let
 
 function drawDay(mainEl, macdEl, volEl, di, k, sims, opts) {
   const y = DAYS[di].y, h = HIST[di], df = DIF[di], de = DEA[di], v = DAYS[di].v;
-  const W = 460, ML = 34, MR = 8;
+  const W = 460, ML = 40, MR = 8;
 
   // ---- 主图：当日 + 5 条相似日「之后」 ----
   const HM = 190, MT = 8, MB = 18;
@@ -498,12 +505,13 @@ function drawDay(mainEl, macdEl, volEl, di, k, sims, opts) {
     for (let t = k; t < G; t++) out.push({ t, v: y[k] + (yd[t] - base) });
     return out;
   });
-  let lo = 0, hi = 0;
-  for (let t = 0; t <= k; t++) { if (y[t] < lo) lo = y[t]; if (y[t] > hi) hi = y[t]; }
-  for (const c of cont) for (const p of c) { if (p.v < lo) lo = p.v; if (p.v > hi) hi = p.v; }
-  const pad = Math.max(0.35, (hi - lo) * 0.12); lo -= pad; hi += pad;
+  let M = 0;
+  for (let t = 0; t <= k; t++) M = Math.max(M, Math.abs(y[t]));
+  for (const c of cont) for (const p of c) M = Math.max(M, Math.abs(p.v));
+  M = Math.max(0.3, M) * 1.12;
+  const lo = -M, hi = M;
   const Y = (val) => MT + ((hi - val) / (hi - lo)) * (HM - MT - MB);
-  const pal = ['#ffb020', '#c084fc', '#5ad1a8', '#ff8a8a', '#8ab4ff'];
+  const pal = ['#ff7ab8', '#c084fc', '#5ad1a8', '#ff8a8a', '#8ab4ff'];
   let s = '<svg viewBox="0 0 ' + W + ' ' + HM + '" preserveAspectRatio="xMidYMid meet">';
   // 网格
   for (const tv of niceTicks(lo, hi, 4)) {
@@ -514,6 +522,13 @@ function drawDay(mainEl, macdEl, volEl, di, k, sims, opts) {
   for (const t of [0, 12, 24, 36, 47]) {
     s += '<text x="' + X(t).toFixed(1) + '" y="' + (HM - 3) + '" fill="#8b9bb5" font-size="10" text-anchor="' + (t === 0 ? 'start' : t === 47 ? 'end' : 'middle') + '">' + fmtT(t) + '</text>';
   }
+  // 均价线（同花顺黄色均价线：累计成交额 / 累计成交量）
+  const vw = DAYS[di].vw || [];
+  if (vw.length) {
+    const vp = [];
+    for (let t = 0; t <= k; t++) vp.push(X(t).toFixed(1) + ',' + Y(vw[t]).toFixed(1));
+    s += '<polyline fill="none" stroke="#f5b301" stroke-width="1.6" points="' + vp.join(' ') + '"/>';
+  }
   // 相似日之后（虚线）
   cont.forEach((c, idx) => {
     if (!c.length) return;
@@ -522,10 +537,10 @@ function drawDay(mainEl, macdEl, volEl, di, k, sims, opts) {
   // 当日
   const pts = [];
   for (let t = 0; t <= k; t++) pts.push(X(t).toFixed(1) + ',' + Y(y[t]).toFixed(1));
-  s += '<polyline fill="none" stroke="#5aaaff" stroke-width="2" points="' + pts.join(' ') + '"/>';
+  s += '<polyline fill="none" stroke="#eef2f8" stroke-width="1.9" points="' + pts.join(' ') + '"/>';
   // 当前点
   s += '<line x1="' + X(k) + '" y1="' + MT + '" x2="' + X(k) + '" y2="' + (HM - MB) + '" stroke="#5aaaff" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>';
-  s += '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(y[k]).toFixed(1) + '" r="3.2" fill="#5aaaff"/>';
+  s += '<circle cx="' + X(k).toFixed(1) + '" cy="' + Y(y[k]).toFixed(1) + '" r="3.2" fill="#eef2f8"/>';
   s += '<text x="' + Math.min(W - MR - 2, X(k) + 4).toFixed(1) + '" y="' + (MT + 10) + '" fill="#5aaaff" font-size="10" text-anchor="end" opacity="0.9">' + (opts && opts.nowLabel || '现在') + '</text>';
   s += '</svg>';
   mainEl.innerHTML = s;
@@ -687,13 +702,13 @@ el('kSlider').addEventListener('input', () => { curK = +el('kSlider').value; ren
 // ---------- 盘中实时：新浪 5 分钟 JSONP（与归档同源，数据口径一致） ----------
 // http://quotes.sina.cn/cn/api/jsonp_v2.php/<cb>/CN_MarketDataService.getKLineData?symbol=sh688256&scale=5&datalen=60
 let liveSeq = 0, liveBusy = false, lastLive = null;
-function sinaJsonp(cb) {
+function sinaJsonp(cb, scale, datalen) {
   const name = 'sinaK' + (++liveSeq);
   let done = false;
   const finish = () => { if (done) return; done = true; try { delete window[name]; } catch (e) {} if (s && s.parentNode) s.parentNode.removeChild(s); };
   const s = document.createElement('script');
   window[name] = function (arr) { finish(); cb(arr); };
-  s.src = 'https://quotes.sina.cn/cn/api/jsonp_v2.php/' + name + '/CN_MarketDataService.getKLineData?symbol=sh688256&scale=5&ma=no&datalen=60&_=' + Date.now();
+  s.src = 'https://quotes.sina.cn/cn/api/jsonp_v2.php/' + name + '/CN_MarketDataService.getKLineData?symbol=sh688256&scale=' + (scale || 5) + '&ma=no&datalen=' + (datalen || 60) + '&_=' + Date.now();
   s.onerror = function () { finish(); cb(null); };
   document.head.appendChild(s);
   setTimeout(function () { if (!done) { finish(); cb(null); } }, 9000);
@@ -707,7 +722,7 @@ function mergeLive(arr) {
     const hhmm = String(b.day || '').slice(11, 16).replace(':', '');
     const ti = TIMES.indexOf(hhmm);
     if (ti < 0 || !isFinite(+b.close)) continue;
-    (byDay[d] = byDay[d] || {})[ti] = { c: +b.close, v: +b.volume || 0 };
+    (byDay[d] = byDay[d] || {})[ti] = { c: +b.close, v: +b.volume || 0, h: +b.high || +b.close, l: +b.low || +b.close };
   }
   const dates = Object.keys(byDay).sort();
   if (!dates.length) return;
@@ -722,27 +737,27 @@ function mergeLive(arr) {
   if (idx >= 0) prev = DAYS[idx].prev;
   else { const p = DAYS[DAYS.length - 1]; prev = +(p.prev * (1 + p.y[G - 1] / 100)).toFixed(4); }
   if (!(prev > 0)) return;
-  const y = new Array(G).fill(0), v = new Array(G).fill(0);
+  const y = new Array(G).fill(0), v = new Array(G).fill(0), hiA = new Array(G).fill(0), loA = new Array(G).fill(0);
   let any = false;
   for (let i = 0; i < G; i++) {
-    if (dayObj[i]) { y[i] = +(((dayObj[i].c / prev) - 1) * 100).toFixed(3); v[i] = Math.round(dayObj[i].v); any = true; }
-    else if (i > 0) { y[i] = y[i - 1]; v[i] = 0; }
+    if (dayObj[i]) { y[i] = +(((dayObj[i].c / prev) - 1) * 100).toFixed(3); hiA[i] = +(((dayObj[i].h / prev) - 1) * 100).toFixed(3); loA[i] = +(((dayObj[i].l / prev) - 1) * 100).toFixed(3); v[i] = Math.round(dayObj[i].v); any = true; }
+    else if (i > 0) { y[i] = y[i - 1]; hiA[i] = loA[i] = y[i]; v[i] = 0; }
   }
   if (!any) return;
   const isNew = idx < 0;
   const todayStr = bjDayStr();
   if (isNew) {
     if (lastD < DAYS[DAYS.length - 1].d) return;
-    DAYS.push({ d: lastD, prev, y, v });
+    DAYS.push({ d: lastD, prev, y, v, hi: hiA, lo: loA, vw: vwapSeries(y, hiA, loA, v) });
   } else {
     const cur = DAYS[idx];
     // 不改历史：只更新最新一天，且只在数据变多/变新时重画
     if (idx !== N - 1) return;
-    if (cur.y.join() === y.join() && cur.v.join() === v.join()) {
+    if (cur.y.join() === y.join() && cur.v.join() === v.join() && (cur.hi || []).join() === hiA.join() && (cur.lo || []).join() === loA.join()) {
       if (idx === N - 1 && curDi === N - 1) { liveTagText(lastSlot, lastD); }
       return;
     }
-    cur.y = y; cur.v = v;
+    cur.y = y; cur.v = v; cur.hi = hiA; cur.lo = loA; cur.vw = vwapSeries(y, hiA, loA, v);
     delete cur.df; delete cur.de; delete cur.h; // 实时变动 → 按 5 分钟插值重算
   }
   calcMacd();
@@ -751,6 +766,26 @@ function mergeLive(arr) {
   curDi = N - 1;
   if (wasLatest || isNew) { curK = Math.min(G - 1, lastSlot); el('kSlider').value = curK; }
   liveTagText(lastSlot, lastD);
+  render();
+}
+function mergeLiveM1(arr) {
+  if (!Array.isArray(arr) || arr.length < 20) return;
+  const today = bjDayStr();
+  const rows = arr.filter(function (b) { return String(b.day || '').slice(0, 10).replace(/-/g, '') === today && isFinite(+b.close); });
+  if (rows.length < 30) return;
+  const c = rows.map(function (b) { return +b.close; });
+  const tt = rows.map(function (b) { return String(b.day || '').slice(11, 16).replace(':', ''); });
+  const m = macdFromMinute(c);
+  const idxs = TIMES.map(function (slot) { let j = 0; for (let q = 0; q < tt.length; q++) { if (tt[q] <= slot) j = q; else break; } return j; });
+  const last = DAYS[N - 1];
+  if (!last || last.d !== today) return;
+  last.df = idxs.map(function (j) { return +m.dif[j].toFixed(2); });
+  last.de = idxs.map(function (j) { return +m.dea[j].toFixed(2); });
+  last.h = idxs.map(function (j) { return +m.h[j].toFixed(2); });
+  let hm = 1e-6, mm = 1e-6;
+  for (let j = 0; j < m.h.length; j++) { hm = Math.max(hm, Math.abs(m.h[j])); mm = Math.max(mm, Math.abs(m.dif[j]), Math.abs(m.dea[j])); }
+  last.hmx = +hm.toFixed(2); last.msc = +mm.toFixed(2); last.m1 = 'real';
+  DIF[N - 1] = last.df; DEA[N - 1] = last.de; HIST[N - 1] = last.h;
   render();
 }
 function bjParts() {
@@ -769,7 +804,7 @@ function liveTagText(lastSlot, lastD) {
 function liveTick() {
   if (liveBusy) return;
   liveBusy = true;
-  sinaJsonp(function (arr) { liveBusy = false; if (arr) { try { mergeLive(arr); } catch (e) {} } });
+  sinaJsonp(function (arr) { liveBusy = false; if (arr) { try { mergeLive(arr); } catch (e) {} } sinaJsonp(function (a1) { if (a1) { try { mergeLiveM1(a1); } catch (e) {} } }, 1, 300); });
   setTimeout(function () { liveBusy = false; }, 10000);
 }
 liveTick();
@@ -796,6 +831,7 @@ function kRefresh() {
     finish();
     if (!arr) { btn.classList.add('ok'); btn.title = '刷新失败，稍后再试'; setTimeout(function () { btn.classList.remove('ok'); }, 1500); return; }
     try { mergeLive(arr); } catch (e) {}
+    sinaJsonp(function (a1) { if (a1) { try { mergeLiveM1(a1); } catch (e) {} } }, 1, 300);
     if (isTradingNow() && lastLive && lastLive.d === bjDayStr()) {
       curDi = N - 1;
       curK = Math.max(0, Math.min(G - 1, lastLive.slot));
