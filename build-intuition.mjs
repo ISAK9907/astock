@@ -226,6 +226,59 @@ try {
   for (const m of JSON.parse(readFileSync('market-data.json', 'utf8'))) AMT[m.date.replace(/-/g, '')] = m.amountYi;
 } catch (e) { AMT = {}; }
 
+
+// ---------- 复合赔率分：同方向全样本里，各因子对「反转赔率」的提升倍数 ----------
+function _oddsSimple(arr) {
+  let w = 0, l = 0, ws = 0, ls = 0, sum = 0;
+  for (const r of arr) { sum += r; if (r > 0) { w++; ws += r; } else if (r < 0) { l++; ls -= r; } }
+  const n = arr.length;
+  return { n, w, l, pW: n ? w / n : 0, avgW: w ? ws / w : 0, avgL: l ? ls / l : 0, odds: (l && ls > 0) ? ((w / n) * (ws / w)) / ((l / n) * (ls / l)) : 0, mean: n ? sum / n : 0 };
+}
+const LIFT = (() => {
+  try {
+    const pool = { down: [], up: [] };
+    for (let di0 = 1; di0 < days.length - 1; di0++) {
+      const dd = days[di0], y = dd.y, df = dd.df, de = dd.de, hh = dd.h, vw = dd.vw || [], v = dd.v;
+      for (let k0 = 1; k0 <= 46; k0++) {
+        let lo = y[0], hi = y[0];
+        for (let t = 0; t <= k0; t++) { if (y[t] < lo) lo = y[t]; if (y[t] > hi) hi = y[t]; }
+        const newLow = Math.abs(y[k0] - lo) < 1e-9, newHigh = Math.abs(y[k0] - hi) < 1e-9;
+        const falling = y[k0] < y[k0 - 1] - 1e-9, rising = y[k0] > y[k0 - 1] + 1e-9;
+        const dfUp = df[k0] > df[k0 - 1] + 1e-9, dfDn = df[k0] < df[k0 - 1] - 1e-9;
+        const hUp = hh[k0] > hh[k0 - 1] + 1e-9, hDn = hh[k0] < hh[k0 - 1] - 1e-9;
+        let crossUp = false, crossDn = false;
+        for (let t = Math.max(1, k0 - 1); t <= k0; t++) { const a0 = df[t - 1] - de[t - 1], a1 = df[t] - de[t]; if (a0 <= 0 && a1 > 0) crossUp = true; if (a0 >= 0 && a1 < 0) crossDn = true; }
+        let mn = 1e9, mx = -1e9; for (let t = 0; t <= k0; t++) { if (df[t] < mn) mn = df[t]; if (df[t] > mx) mx = df[t]; }
+        const divBot = newLow && df[k0] > mn + 0.01, divTop = newHigh && df[k0] < mx - 0.01;
+        const macdBottom = ((newLow || falling) && (dfUp || hUp) && !(hh[k0] > 0 && dfUp && rising));
+        const macdTop = ((newHigh || rising) && dfDn && hh[k0] > 0);
+        let vs = 0, vn = 0; for (let t = Math.max(0, k0 - 2); t <= k0; t++) { vs += v[t] || 0; vn++; }
+        let bs = 0, bn = 0;
+        for (let j = Math.max(0, di0 - 5); j < di0; j++) for (let t = Math.max(0, k0 - 2); t <= k0; t++) { bs += days[j].v[t] || 0; bn++; }
+        const vr = bn && bs > 0 ? (vs / vn) / (bs / bn) : 1;
+        const dir = y[k0] < 0 ? -1 : 1;
+        const r = y[47] - y[k0];
+        pool[dir < 0 ? 'down' : 'up'].push({ rev: dir < 0 ? r : -r, macdBottom, divBot, crossUp, macdTop, divTop, crossDn, vr, aboveVw: (vw[k0] != null && y[k0] > vw[k0]), belowVw: (vw[k0] != null && y[k0] < vw[k0]) });
+      }
+    }
+    const out = {};
+    for (const nm of ['down', 'up']) {
+      const arr = pool[nm];
+      const base = _oddsSimple(arr.map((x) => x.rev));
+      const keys = nm === 'down' ? ['macdBottom', 'divBot', 'crossUp'] : ['macdTop', 'divTop', 'crossDn'];
+      const fac = {};
+      for (const kk of keys) { const o = _oddsSimple(arr.filter((x) => x[kk]).map((x) => x.rev)); fac[kk] = { n: o.n, odds: +o.odds.toFixed(3), lift: base.odds > 0 ? +(o.odds / base.odds).toFixed(3) : 1 }; }
+      const v12 = _oddsSimple(arr.filter((x) => x.vr >= 1.2 && x.vr < 1.5).map((x) => x.rev));
+      const v15 = _oddsSimple(arr.filter((x) => x.vr >= 1.5).map((x) => x.rev));
+      fac.vr12 = { n: v12.n, odds: +v12.odds.toFixed(3), lift: base.odds > 0 ? +(v12.odds / base.odds).toFixed(3) : 1 };
+      fac.vr15 = { n: v15.n, odds: +v15.odds.toFixed(3), lift: base.odds > 0 ? +(v15.odds / base.odds).toFixed(3) : 1 };
+      out[nm] = { base: { n: base.n, odds: +base.odds.toFixed(3) }, fac };
+    }
+    return out;
+  } catch (e) { console.error('LIFT error', e.message); return null; }
+})();
+console.log('LIFT:', JSON.stringify(LIFT));
+
 const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -415,6 +468,7 @@ const TIMES = DATA.times, DAYS = DATA.days, G = 48;
 const MKT5 = ${JSON.stringify(MKT5)};
 const CONC = ${JSON.stringify(CONC)};
 const AMT = ${JSON.stringify(AMT)};
+const LIFT = ${JSON.stringify(LIFT)};
 let N = DAYS.length;
 
 // ---------- MACD(12,26,9)：1 分钟收盘价、按日重置（同花顺分时 MACD 口径）；历史日缺 1 分钟数据时由 5 分钟插值近似 ----------
@@ -703,6 +757,43 @@ function concDay(di) {
   if (!n) return null;
   return { n: n, avg: s / n, best: best, worst: worst };
 }
+function oddsFactors(di, k) {
+  const dd = DAYS[di], y = dd.y, df = DIF[di], de = DEA[di], hh = HIST[di], vw = dd.vw || [], v = dd.v;
+  const dir = y[k] < 0 ? -1 : 1;
+  const F = (typeof LIFT !== 'undefined' && LIFT) ? LIFT[dir < 0 ? 'down' : 'up'] : null;
+  if (!F) return [];
+  let lo = y[0], hi = y[0];
+  for (let t = 0; t <= k; t++) { if (y[t] < lo) lo = y[t]; if (y[t] > hi) hi = y[t]; }
+  const newLow = Math.abs(y[k] - lo) < 1e-9, newHigh = Math.abs(y[k] - hi) < 1e-9;
+  const falling = k > 0 && y[k] < y[k - 1] - 1e-9, rising = k > 0 && y[k] > y[k - 1] + 1e-9;
+  const dfUp = k > 0 && df[k] > df[k - 1] + 1e-9, dfDn = k > 0 && df[k] < df[k - 1] - 1e-9;
+  const hUp = k > 0 && hh[k] > hh[k - 1] + 1e-9, hDn = k > 0 && hh[k] < hh[k - 1] - 1e-9;
+  let crossUp = false, crossDn = false;
+  for (let t = Math.max(1, k - 1); t <= k; t++) { const a0 = df[t - 1] - de[t - 1], a1 = df[t] - de[t]; if (a0 <= 0 && a1 > 0) crossUp = true; if (a0 >= 0 && a1 < 0) crossDn = true; }
+  let mn = 1e9, mx = -1e9; for (let t = 0; t <= k; t++) { if (df[t] < mn) mn = df[t]; if (df[t] > mx) mx = df[t]; }
+  const divBot = newLow && df[k] > mn + 0.01, divTop = newHigh && df[k] < mx - 0.01;
+  const macdBottom = ((newLow || falling) && (dfUp || hUp) && !(hh[k] > 0 && dfUp && rising));
+  const macdTop = ((newHigh || rising) && dfDn && hh[k] > 0);
+  let vs = 0, vn = 0; for (let t = Math.max(0, k - 2); t <= k; t++) { vs += v[t] || 0; vn++; }
+  let bs = 0, bn = 0;
+  for (let j = Math.max(0, di - 5); j < di; j++) for (let t = Math.max(0, k - 2); t <= k; t++) { bs += DAYS[j].v[t] || 0; bn++; }
+  const vr = bn && bs > 0 ? (vs / vn) / (bs / bn) : 1;
+  const out = [];
+  const vrName = '放量（量比 ' + vr.toFixed(2) + '）';
+  if (dir < 0) {
+    out.push({ key: 'macdBottom', name: 'MACD 底背离', hit: macdBottom, lift: F.fac.macdBottom.lift, n: F.fac.macdBottom.n });
+    out.push({ key: 'divBot', name: '股价底背离', hit: divBot, lift: F.fac.divBot.lift, n: F.fac.divBot.n });
+    out.push({ key: 'crossUp', name: '金叉', hit: crossUp, lift: F.fac.crossUp.lift, n: F.fac.crossUp.n });
+  } else {
+    out.push({ key: 'macdTop', name: 'MACD 顶背离', hit: macdTop, lift: F.fac.macdTop.lift, n: F.fac.macdTop.n });
+    out.push({ key: 'divTop', name: '股价顶背离', hit: divTop, lift: F.fac.divTop.lift, n: F.fac.divTop.n });
+    out.push({ key: 'crossDn', name: '死叉', hit: crossDn, lift: F.fac.crossDn.lift, n: F.fac.crossDn.n });
+  }
+  if (vr >= 1.5) out.push({ key: 'vr15', name: vrName, hit: true, lift: F.fac.vr15.lift, n: F.fac.vr15.n });
+  else if (vr >= 1.2) out.push({ key: 'vr12', name: vrName, hit: true, lift: F.fac.vr12.lift, n: F.fac.vr12.n });
+  else out.push({ key: 'vr', name: vrName, hit: false, lift: F.fac.vr12.lift, n: F.fac.vr12.n });
+  return out;
+}
 function reviewHtml(di, k) {
   const dd = DAYS[di], y = dd.y, v = dd.v, vw = dd.vw || [];
   const df = DIF[di], de = DEA[di], hh = HIST[di];
@@ -766,14 +857,28 @@ function reviewHtml(di, k) {
   h += '<div class="rv-line">日内 <b>' + pos.toFixed(0) + '%</b> 位置（0=最低，100=最高）· ' + (dvw >= 0 ? '高于' : '低于') + '均价线 ' + Math.abs(dvw).toFixed(2) + ' 个点（' + (prev * (1 + vwap / 100)).toFixed(2) + '）· 量 ' + vr.toFixed(2) + '×（前 5 日同时段）</div>';
   h += '<div class="rv-line">MACD：DIF ' + df[k].toFixed(2) + ' / DEA ' + de[k].toFixed(2) + ' / 柱 ' + (hh[k] >= 0 ? '+' : '') + hh[k].toFixed(2) + '（' + (hh[k] >= 0 ? '红' : '绿') + '柱' + (dH > 0 ? '放大' : '缩短') + '）· ' + (df[k] >= 0 ? '零轴上方' : '零轴下方') + (cross ? ' · 最近 ' + cross.kind + ' ' + fmtT(cross.t) : '') + (divBot ? ' · 底背离' : '') + (divTop ? ' · 顶背离' : '') + '</div>';
 
-  h += '<div class="rv-h">反转赔率（唯一判据）</div>';
+  h += '<div class="rv-h">反转赔率（基础）</div>';
   if (k >= G - 1) {
     h += '<div class="rv-line muted">已收盘：这一刻之后没有盘中走势，反转赔率不适用（看下面的「马后炮」）。</div>';
   } else if (n) {
     h += '<div class="rv-line">历史同类样本 <b>n=' + n + '</b> 天（' + note + '）；今日至今' + (dirname2(dir) ) + ' ' + snapPct(yk) + '</div>';
     h += '<div class="rv-line">之后到收盘：<b>' + revName + ' ' + revWinN + ' 天（' + (revWinN / n * 100).toFixed(0) + '%）平均幅度 ' + revWinAvg.toFixed(2) + '%</b>　｜　<b>' + (dir < 0 ? '继续跌' : '继续涨') + ' ' + revLoseN + ' 天（' + (revLoseN / n * 100).toFixed(0) + '%）平均幅度 ' + revLoseAvg.toFixed(2) + '%</b></div>';
-    h += '<div class="rv-score"><span>反转赔率 <b>' + oddsRev.toFixed(2) + ' : 1</b></span><span>期望 <b>' + (mean >= 0 ? '+' : '') + mean.toFixed(2) + ' 个点</b></span><span class="badge ' + revTone + '">' + revVerdict + '</span></div>';
+    h += '<div class="rv-score"><span>基础赔率 <b>' + oddsRev.toFixed(2) + ' : 1</b></span><span>期望 <b>' + (mean >= 0 ? '+' : '') + mean.toFixed(2) + ' 个点</b></span><span>基础分 <b>' + Math.min(100, Math.round(50 * oddsRev)) + '</b></span></div>';
     h += '<div class="rv-li muted">赔率 = 胜率 × 平均盈利幅度 ÷ 败率 × 平均亏损幅度；>1.5 才算划算，1 附近是白忙。只算「反转」这一件事，不猜方向。</div>';
+    if (typeof LIFT !== 'undefined' && LIFT) {
+      const fl = oddsFactors(di, k);
+      let odC = oddsRev, scC = Math.min(100, Math.round(50 * odC));
+      h += '<div class="rv-h">复合赔率分（递进）</div>';
+      h += '<div class="rv-line">基础 <b>' + scC + ' 分</b>（' + odC.toFixed(2) + ' : 1）· 下面命中一个因子就乘一次它在同方向历史里的提升倍数</div>';
+      for (let iF = 0; iF < fl.length; iF++) {
+        const f = fl[iF];
+        if (f.hit) { odC *= f.lift; scC = Math.min(100, Math.round(50 * odC)); h += '<div class="rv-line">✓ ' + f.name + ' <b>×' + f.lift.toFixed(2) + '</b> → <b>' + scC + ' 分</b> <span class="muted">（命中过 ' + f.n + ' 天）</span></div>'; }
+        else h += '<div class="rv-line muted">· ' + f.name + ' 未出现（若出现 ×' + f.lift.toFixed(2) + '）</div>';
+      }
+      const finTxt = odC >= 1.5 ? '赔率划算 · 可以博' + revName : (odC <= 0.7 ? '赔率不划算 · 别博' + revName : '赔率一般 · 两边都没便宜可占');
+      h += '<div class="rv-score"><span>复合赔率 <b>' + odC.toFixed(2) + ' : 1</b></span><span>复合分 <b>' + scC + ' 分</b></span><span class="badge ' + (odC >= 1.5 ? 'b-opp' : odC <= 0.7 ? 'b-risk' : 'b-neu') + '">' + finTxt + '</span></div>';
+      h += '<div class="rv-li muted">提升倍数取同方向全部历史时点（买点 ' + LIFT.down.base.n + ' / 卖点 ' + LIFT.up.base.n + ' 个）：MACD 底背离 ×' + LIFT.down.fac.macdBottom.lift.toFixed(2) + '、股价底背离 ×' + LIFT.down.fac.divBot.lift.toFixed(2) + '、金叉 ×' + LIFT.down.fac.crossUp.lift.toFixed(2) + '、放量 ×' + LIFT.down.fac.vr12.lift.toFixed(2) + '/' + LIFT.down.fac.vr15.lift.toFixed(2) + '。因子不独立，连乘只是近似。</div>';
+    }
   } else {
     h += '<div class="rv-line muted">这一天之前没有同时间点的历史样本。</div>';
   }
