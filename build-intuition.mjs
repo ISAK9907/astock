@@ -202,13 +202,24 @@ h1{font-size:20px;margin:2px 0 2px;letter-spacing:.3px}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 select,input[type=range]{accent-color:var(--blue)}
 select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:13px}
-.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.5}
+.badge{display:inline-block;white-space:nowrap;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.5}
 .b-opp{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.4)}
 .b-risk{background:rgba(255,90,90,.15);color:var(--red);border:1px solid rgba(255,90,90,.4)}
 .b-neu{background:rgba(159,176,200,.12);color:var(--fg2);border:1px solid var(--line)}
 .state-title{font-size:16px;font-weight:700;margin:8px 0 4px}
 .up{color:#ff5a5a}.dn{color:#22c55e}
 #stateCard{height:252px;overflow-y:auto;overflow-x:hidden}
+#stateTop{flex-wrap:nowrap;justify-content:space-between}
+#stateTop>div{flex-wrap:nowrap;min-width:0}
+#stateHead{flex:0 0 auto}
+#timeLabel{flex:1 1 auto;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
+.rv-h{font-size:13px;font-weight:700;margin:9px 0 2px}
+.rv-line{font-size:12.8px;line-height:1.68}
+.rv-score{display:flex;gap:14px;align-items:center;font-size:12.5px;margin:2px 0 3px}
+.rv-score b{font-size:17px}
+.rv-li{font-size:12px;line-height:1.62;color:var(--fg2)}
+.rv-foot{font-size:11px;color:var(--fg3);line-height:1.6;margin-top:8px;border-top:1px solid var(--line);padding-top:5px}
+.simtag{font-size:10.5px;font-weight:400;color:var(--fg3);margin-left:6px}
 .swbar{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
 .swb{background:var(--bg);border:1px solid var(--line);color:var(--fg2);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
 .swb.on{background:#2a3a55;color:var(--fg);border-color:#3b527a}
@@ -229,7 +240,7 @@ select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-
 .dfig svg{width:100%;height:auto;display:block}
 .dfig .cap{font-size:11px;color:var(--fg3);margin-top:2px}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 2px}
-#simhint{display:block;line-height:18px;font-size:12px;color:var(--fg3);margin:0 0 2px}
+#simhint{display:block;height:36px;overflow:hidden;line-height:18px;font-size:12px;color:var(--fg3);margin:0 0 2px}
 
 #nowMark{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .state-what{font-size:14px;line-height:1.7;color:var(--fg)}
@@ -284,7 +295,7 @@ td:first-child,th:first-child{text-align:left}
   </div>
 
   <div class="card" id="stateCard">
-    <div class="row" style="justify-content:space-between">
+    <div class="row" id="stateTop">
       <div class="row" id="stateHead"></div>
       <div class="muted" id="timeLabel"></div>
     </div>
@@ -296,8 +307,8 @@ td:first-child,th:first-child{text-align:left}
 
   <div class="card" id="swCard">
     <div class="swbar">
-      <button class="swb on" data-i="0">今日走势总结</button>
-      <button class="swb" data-i="1">相似分时 · 之后</button>
+      <button class="swb" data-i="0">复盘反思</button>
+      <button class="swb on" data-i="1">相似分时 · 之后</button>
       <button class="swb" data-i="2">次日与之后</button>
       <span class="swhint muted mhelp">左右滑动切换</span>
     </div>
@@ -333,11 +344,11 @@ td:first-child,th:first-child{text-align:left}
         </div>
       </div>
     </div>
-    <div class="swdots" id="swDots"><i class="on" data-i="0"></i><i data-i="1"></i><i data-i="2"></i></div>
+    <div class="swdots" id="swDots"><i data-i="0"></i><i class="on" data-i="1"></i><i data-i="2"></i></div>
   </div>
 
   <div class="card">
-    <div style="font-size:15px;font-weight:700">经典案例 <span class="muted mhelp" style="font-weight:400;font-size:12px">（历史回放 · 分时 + 1 分钟 MACD；点开看该案例的总结、分时、日K 与 MACD）</span></div>
+    <div style="font-size:15px;font-weight:700">经典案例 <span class="muted mhelp" style="font-weight:400;font-size:12px">（按与当前分时结构的相似度排序 · 越像越靠前 · 点开看案例总结与日K）</span></div>
     <div class="cases" id="caseGrid"></div>
   </div>
 
@@ -614,6 +625,117 @@ function todaySumHtml(di) {
   return L.map((x) => '<div>' + x + '</div>').join('');
 }
 
+// ---------- 反思：这个时点是不是好买点 / 卖点 ----------
+function lastRealK(di) {
+  if (di === N - 1 && lastLive && lastLive.d === DAYS[di].d && lastLive.slot < G - 1) return lastLive.slot;
+  return G - 1;
+}
+function reviewHtml(di, k) {
+  const dd = DAYS[di], y = dd.y, v = dd.v, vw = dd.vw || [];
+  const df = DIF[di], de = DEA[di], hh = HIST[di];
+  const yk = y[k], prev = dd.prev, price = prev * (1 + yk / 100);
+  let hi = yk, lo = yk, hiI = k, loI = k;
+  for (let t = 0; t <= k; t++) { if (y[t] > hi) { hi = y[t]; hiI = t; } if (y[t] < lo) { lo = y[t]; loI = t; } }
+  const pos = hi > lo ? (yk - lo) / (hi - lo) * 100 : 50;
+  const vwap = vw[k] || 0, dvw = yk - vwap;
+  let vs = 0, vn = 0;
+  for (let t = Math.max(0, k - 2); t <= k; t++) { vs += v[t] || 0; vn++; }
+  const vm = vs / (vn || 1);
+  let bs = 0, bn = 0;
+  for (let j = Math.max(0, di - 5); j < di; j++) for (let t = Math.max(0, k - 2); t <= k; t++) { bs += DAYS[j].v[t] || 0; bn++; }
+  const vr = bn && bs > 0 ? vm / (bs / bn) : 1;
+  let cross = null;
+  for (let t = k; t >= 1; t--) {
+    const a = df[t - 1] - de[t - 1], c = df[t] - de[t];
+    if (a <= 0 && c > 0) { cross = { t: t, kind: '金叉' }; break; }
+    if (a >= 0 && c < 0) { cross = { t: t, kind: '死叉' }; break; }
+  }
+  const newLow = yk <= lo + 1e-9, newHigh = yk >= hi - 1e-9;
+  let divBot = false, divTop = false;
+  if (k > 2) {
+    let mn = 1e9, mx = -1e9;
+    for (let t = 0; t <= k; t++) { if (df[t] < mn) mn = df[t]; if (df[t] > mx) mx = df[t]; }
+    if (newLow && df[k] > mn + 0.01) divBot = true;
+    if (newHigh && df[k] < mx - 0.01) divTop = true;
+  }
+  const dH = k > 0 ? hh[k] - hh[k - 1] : 0;
+  let b = 30, s = 30;
+  const buyR = [], sellR = [];
+  if (pos <= 20) { b += 15; buyR.push('价在今日区间低位 ' + pos.toFixed(0) + '%'); }
+  else if (pos <= 35) { b += 8; buyR.push('价在今日区间偏低 ' + pos.toFixed(0) + '%'); }
+  if (pos >= 80) { s += 15; sellR.push('价在今日区间高位 ' + pos.toFixed(0) + '%'); }
+  else if (pos >= 65) { s += 8; sellR.push('价在今日区间偏高 ' + pos.toFixed(0) + '%'); }
+  if (dvw <= -0.8) { b += 12; buyR.push('低于均价线 ' + (-dvw).toFixed(2) + 'pp'); }
+  else if (dvw < 0) { b += 5; buyR.push('略低于均价线'); }
+  if (dvw >= 0.8) { s += 12; sellR.push('高于均价线 ' + dvw.toFixed(2) + 'pp'); }
+  else if (dvw > 0) { s += 5; sellR.push('略高于均价线'); }
+  if (vr >= 1.5) {
+    if (yk < y[k - 1]) { s += 10; b -= 10; sellR.push('放量下跌 ' + vr.toFixed(1) + '×'); }
+    else if (yk > y[k - 1]) { b += 8; buyR.push('放量上涨 ' + vr.toFixed(1) + '×'); s -= 8; }
+    else { s += 12; sellR.push('放量滞涨 ' + vr.toFixed(1) + '×'); }
+  } else if (vr <= 0.75) {
+    if (yk < y[k - 1]) { b += 6; buyR.push('缩量下跌 ' + vr.toFixed(2) + '×（抛压减弱）'); }
+    else { s += 4; sellR.push('缩量上涨 ' + vr.toFixed(2) + '×（跟风弱）'); }
+  }
+  if (hh[k] >= 0) { if (dH > 0) { b += 8; buyR.push('红柱放大'); } else { s += 10; sellR.push('红柱缩短'); } }
+  else { if (dH > 0) { b += 10; buyR.push('绿柱缩短'); } else { s += 8; sellR.push('绿柱放大'); } }
+  if (cross && k - cross.t <= 3) { if (cross.kind === '金叉') { b += 15; buyR.push('刚金叉（' + fmtT(cross.t) + '）'); } else { s += 15; sellR.push('刚死叉（' + fmtT(cross.t) + '）'); } }
+  if (divBot) { b += 15; buyR.push('底背离：价新低、DIF 没新低'); }
+  if (divTop) { s += 15; sellR.push('顶背离：价新高、DIF 没新高'); }
+  b = Math.max(0, Math.min(100, Math.round(b))); s = Math.max(0, Math.min(100, Math.round(s)));
+  let verdict, vTone;
+  if (b >= 55 && b - s >= 15) { verdict = '偏买点'; vTone = 'b-opp'; }
+  else if (s >= 55 && s - b >= 15) { verdict = '偏卖点'; vTone = 'b-risk'; }
+  else { verdict = '不算好点位（观望）'; vTone = 'b-neu'; }
+  let h = '<div style="font-size:14px;font-weight:700">反思 · 这个时点值不值得动手</div>' +
+    '<div class="muted" style="font-size:12px;margin:2px 0 0">' + fmtDate(dd.d) + ' ' + fmtT(k) + ' · 现价 ' + price.toFixed(2) + '（' + snapPct(yk) + '）· 只看到这一刻为止</div>';
+  h += '<div class="rv-h">当时看到的</div>';
+  h += '<div class="rv-line">在今日区间的 <b>' + pos.toFixed(0) + '%</b> 位置（0=最低，100=最高）；' + (dvw >= 0 ? '高于' : '低于') + '均价线 ' + Math.abs(dvw).toFixed(2) + ' 个点（均价 ' + (prev * (1 + vwap / 100)).toFixed(2) + '）</div>';
+  h += '<div class="rv-line">最近 3 根的量 = 前 5 日同时段的 <b>' + vr.toFixed(2) + '×</b>（' + (vr >= 1.3 ? '放量' : vr <= 0.75 ? '缩量' : '平量') + '）</div>';
+  h += '<div class="rv-line">MACD：DIF ' + df[k].toFixed(2) + ' / DEA ' + de[k].toFixed(2) + ' / 柱 ' + (hh[k] >= 0 ? '+' : '') + hh[k].toFixed(2) + '（' + (hh[k] >= 0 ? '红' : '绿') + '柱' + (dH > 0 ? '放大' : '缩短') + '） · ' + (df[k] >= 0 ? '零轴上方' : '零轴下方') + (cross ? ' · 最近一次 ' + cross.kind + ' ' + fmtT(cross.t) : '') + '</div>';
+  h += '<div class="rv-h">中肯评判（当时）</div>';
+  h += '<div class="rv-score"><span>买点分 <b>' + b + '</b></span><span>卖点分 <b>' + s + '</b></span><span class="badge ' + vTone + '">' + verdict + '</span></div>';
+  if (buyR.length) h += '<div class="rv-li"><b>买方的理由：</b>' + buyR.join('；') + '</div>';
+  if (sellR.length) h += '<div class="rv-li"><b>卖方的理由：</b>' + sellR.join('；') + '</div>';
+  h += '<div class="rv-li muted">' + (verdict === '偏买点' ? '只能说「当时的样子像买点」，不是保证；买错也要认。' : verdict === '偏卖点' ? '只能说「当时的样子像卖点」，卖飞也常见。' : '两边都不够硬，不动也是一种决定。') + '</div>';
+  h += '<div class="rv-h">马后炮（之后才发生的）</div>';
+  const lim = lastRealK(di);
+  if (lim > k) {
+    const r = y[lim] - yk;
+    let fhi = yk, flo = yk;
+    for (let t = k; t <= lim; t++) { if (y[t] > fhi) fhi = y[t]; if (y[t] < flo) flo = y[t]; }
+    const afterTxt = lim === G - 1 ? '到收盘' : '到最新 ' + fmtT(lim);
+    h += '<div class="rv-line"><b>' + afterTxt + '：' + snapPct(r) + '</b>（期间最高 ' + snapPct(fhi - yk) + '、最低 ' + snapPct(flo - yk) + '）</div>';
+    let mv, mvTone;
+    if (r >= 0.8) { mv = '事后看：这里买对了（好买点）'; mvTone = 'b-opp'; }
+    else if (r <= -0.8) { mv = '事后看：这里卖对了（好卖点）'; mvTone = 'b-risk'; }
+    else { mv = '事后看：之后没怎么动，一般点位'; mvTone = 'b-neu'; }
+    h += '<div class="rv-line" style="margin:3px 0"><span class="badge ' + mvTone + '">' + mv + '</span></div>';
+    let chk;
+    if (verdict === '偏买点') chk = r >= 0.8 ? '✓ 当时说偏买 → 事后涨了' : r <= -0.8 ? '✗ 当时说偏买 → 事后跌了' : '— 当时说偏买 → 事后没怎么动';
+    else if (verdict === '偏卖点') chk = r <= -0.8 ? '✓ 当时说偏卖 → 事后跌了' : r >= 0.8 ? '✗ 当时说偏卖 → 事后涨了' : '— 当时说偏卖 → 事后没怎么动';
+    else chk = '— 当时没表态（观望）';
+    h += '<div class="rv-li">' + chk + '；从这个点到' + (lim === G - 1 ? '收盘' : '最新') + '，价格' + (r >= 0 ? '涨' : '跌') + '了 ' + Math.abs(r).toFixed(2) + ' 个点。</div>';
+    h += '<div class="rv-li muted">若此刻买入：到' + (lim === G - 1 ? '收盘' : '最新') + ' ' + snapPct(r) + '，期间最多浮盈 ' + snapPct(fhi - yk) + '、最多浮亏 ' + snapPct(flo - yk) + '。</div>';
+  } else if (k >= G - 1) {
+    h += '<div class="rv-line muted">这是收盘那一刻：之后没有盘中数据了。</div>';
+  } else {
+    h += '<div class="rv-line muted">还在盘中：之后的数据还没有，「马后炮」要等收盘（或后面的时间）才成立。</div>';
+  }
+  const lim2 = Math.max(0, lim);
+  let dhi = y[0], dlo = y[0], dhiI = 0, dloI = 0;
+  for (let t = 0; t <= lim2; t++) { if (y[t] > dhi) { dhi = y[t]; dhiI = t; } if (y[t] < dlo) { dlo = y[t]; dloI = t; } }
+  let dv = 0; for (let t = 0; t <= lim2; t++) dv += v[t] || 0;
+  let pvv = 0, pvn = 0;
+  for (let j = Math.max(0, di - 5); j < di; j++) for (let t = 0; t <= lim2; t++) { pvv += DAYS[j].v[t] || 0; pvn++; }
+  const pdays = Math.max(1, di - Math.max(0, di - 5));
+  const dayVr = pvv > 0 ? dv / (pvv / pdays) : 1;
+  const amp = dhi - dlo;
+  const posEnd = amp > 0 ? (y[lim2] - dlo) / amp * 100 : 50;
+  h += '<div class="rv-foot">' + (lim === G - 1 ? '全天' : '至今') + '：昨收 ' + prev.toFixed(2) + ' → ' + (prev * (1 + y[lim2] / 100)).toFixed(2) + '（' + snapPct(y[lim2]) + '）；最高 ' + (prev * (1 + dhi / 100)).toFixed(2) + '（' + fmtT(dhiI) + '）、最低 ' + (prev * (1 + dlo / 100)).toFixed(2) + '（' + fmtT(dloI) + '）；振幅 ' + amp.toFixed(2) + '%；量能 ' + (dv / 1e4).toFixed(1) + ' 万股（前 5 日 ' + dayVr.toFixed(2) + '×）；' + (lim === G - 1 ? '收盘' : '当前') + '位置 ' + posEnd.toFixed(0) + '%。</div>';
+  return h;
+}
+
 function render() {
   const di = curDi, k = curK;
   const sims = similar(di, k);
@@ -621,12 +743,13 @@ function render() {
   // 状态卡
   el('stateHead').innerHTML = '<span class="badge ' + (st.tone === 'risk' ? 'b-risk' : st.tone === 'opp' ? 'b-opp' : 'b-neu') + '">' + st.tag + '</span>' +
     (st.cross ? '<span class="badge b-neu">' + st.cross + '</span>' : '');
-  el('timeLabel').textContent = fmtDate(DAYS[di].d) + ' ' + fmtT(k) + ' · 现价 ' + (DAYS[di].prev * (1 + DAYS[di].y[k] / 100)).toFixed(2) + '（' + snapPct(DAYS[di].y[k]) + '）';
+  el('timeLabel').textContent = fmtT(k) + ' · ' + (DAYS[di].prev * (1 + DAYS[di].y[k] / 100)).toFixed(2) + '（' + snapPct(DAYS[di].y[k]) + '）';
   el('stateTitle').textContent = '【' + st.title + '】';
   el('stateWhat').textContent = st.what;
   el('stateWhy').innerHTML = '<b>为什么会这样：</b>' + st.why;
   el('stateMore').innerHTML = '<b>接下来看什么：</b>' + st.more;
-  if (el('todaySum')) el('todaySum').innerHTML = todaySumHtml(di);
+  if (el('todaySum')) el('todaySum').innerHTML = reviewHtml(di, k);
+  if (typeof renderCases === 'function') renderCases();
   // 图
   drawDay(el('mainChart'), el('macdChart'), el('volChart'), di, k, sims, { nowLabel: k < 47 ? fmtT(k) : '收盘' });
   el('kText').textContent = fmtT(k);
@@ -658,7 +781,7 @@ function snapPct(v) { return (v >= 0 ? '+' : '') + v.toFixed(2) + '%'; }
 function fmtDate(d) { return d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8); }
 
 // ---------- 三块滑卡（今日走势总结 / 相似分时 / 次日与之后） ----------
-let swIdx = 0;
+let swIdx = 1;
 function syncSwHeight() {
   const b = el('swBody'), p = el('pane' + swIdx);
   if (b && p) b.style.height = p.offsetHeight + 'px';
@@ -909,13 +1032,31 @@ function klineSvg(di) {
   seg.forEach((x, i) => { if (i % 6 === 0 || i === seg.length - 1) o += '<text x="' + (ML + step * i + step / 2).toFixed(1) + '" y="' + (H - 4) + '" fill="#8b9bb5" font-size="9" text-anchor="middle">' + x.d.slice(4, 6) + '/' + x.d.slice(6) + '</text>'; });
   return o + '</svg>';
 }
-el('caseGrid').innerHTML = CASES.map((c, idx) => {
-  const yd = DAYS[c.i].y;
-  const res = snapPct(yd[47]);
-  return '<div class="case" data-i="' + idx + '"><div class="nm">' + c.name + '</div><div class="dt">' + fmtDate(DAYS[c.i].d) + ' · 当天 ' + res + '</div>' +
-    caseChartSvg(c.i, c.k, false) + '<div class="clb">分时</div>' + caseMacdSvg(c.i, c.k, false) + '<div class="clb">MACD(1分钟)</div>' +
-    '<div class="res">' + fmtT(c.k) + ' 触发 → 收盘 ' + res + '</div></div>';
-}).join('');
+let _caseSig = '';
+function caseShapeDist(di, j, k) {
+  const a = DAYS[di].y.slice(0, k + 1), b = DAYS[j].y.slice(0, k + 1);
+  const za = zs(a), zb = zs(b);
+  let sz = 0, sy = 0;
+  for (let t = 0; t <= k; t++) { const dz = za[t] - zb[t], dy = a[t] - b[t]; sz += dz * dz; sy += dy * dy; }
+  return 0.6 * Math.sqrt(sz / (k + 1)) + 0.2 * Math.sqrt(sy / (k + 1));
+}
+function renderCases() {
+  const arr = CASES.map((c, idx) => ({ idx: idx, d: caseShapeDist(curDi, c.i, curK) })).sort((p, q) => p.d - q.d);
+  arr.forEach((x, i) => { x.rank = i; });
+  const sig = arr.map((x) => x.idx).join(',');
+  if (sig === _caseSig) return;
+  _caseSig = sig;
+  el('caseGrid').innerHTML = arr.map((o) => {
+    const c = CASES[o.idx], idx = o.idx;
+    const yd = DAYS[c.i].y;
+    const res = snapPct(yd[47]);
+    const tag = o.rank === 0 ? '<span class="simtag">最像当前分时</span>' : '';
+    return '<div class="case" data-i="' + idx + '"><div class="nm">' + c.name + tag + '</div><div class="dt">' + fmtDate(DAYS[c.i].d) + ' · 当天 ' + res + '</div>' +
+      caseChartSvg(c.i, c.k, false) + '<div class="clb">分时</div>' + caseMacdSvg(c.i, c.k, false) + '<div class="clb">MACD(1分钟)</div>' +
+      '<div class="res">' + fmtT(c.k) + ' 触发 → 收盘 ' + res + '</div></div>';
+  }).join('');
+}
+renderCases();
 function macdBrief(di, k) {
   const df = DIF[di], de = DEA[di], h = HIST[di];
   const kk = Math.max(0, k - 3), k2 = Math.min(47, k + 1);
@@ -949,7 +1090,7 @@ function closeModal() { el('modal').classList.remove('on'); }
 el('modal').addEventListener('click', (e) => { if (e.target === el('modal')) closeModal(); });
 
 render();
-setSw(0);
+setSw(1);
 </script>
 </body>
 </html>`;
