@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22T12:48:16.244Z",
+ "at": "2026-12-22T13:15:03.654Z",
  "expected": "2026-12-22",
  "ok": true,
  "checks": [
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-22T08:01:43.810Z（4.8h 前）"
+   "detail": "生成于 2026-12-22T08:01:43.810Z（5.2h 前）"
   },
   {
    "group": "看板",
@@ -103,7 +103,7 @@
    "group": "盘感",
    "name": "intuition.html 存在",
    "ok": true,
-   "detail": "442 KB"
+   "detail": "447 KB"
   },
   {
    "group": "线上",
@@ -133,7 +133,7 @@
    "group": "线上",
    "name": "盘感 线上=本地",
    "ok": true,
-   "detail": "intuition.html 444809 B 3ef43f8f637e0231"
+   "detail": "intuition.html 449593 B 897112c8bd79320d"
   }
  ]
 }
