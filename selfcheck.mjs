@@ -76,9 +76,11 @@ add('事件触发', 'event-triggers.html 存在', existsSync('event-triggers.htm
 let ss = null;
 try { ss = JSON.parse(readFileSync('sector-strength.json', 'utf8')); } catch {}
 if (ss) {
-  const dmax = [...new Set(ss.dates || [])].sort().pop() || '（无）';
+  // 末日要看「真正算出来的天」(days 的键)，不能看 dates（那是日历，多空几天它都有）
+  const dmax = Object.keys(ss.days || {}).sort().pop() || '（无）';
+  const ndays = Object.keys(ss.days || {}).length;
   add('板块强度', '今日已重算', freshSinceExpected(ss.generatedAt), `generatedAt=${ss.generatedAt}`);
-  add('板块强度', '板块数与日期', (ss.sectors || []).length >= 250 && dmax >= expected, `${(ss.sectors || []).length} 个板块 · 末日 ${dmax} 期望≥${expected}`);
+  add('板块强度', '板块数与日期', (ss.sectors || []).length >= 250 && ndays >= 400 && dmax >= expected, `${(ss.sectors || []).length} 个板块 · 算出 ${ndays} 天 · 末日 ${dmax} 期望≥${expected}`);
 } else add('板块强度', 'sector-strength.json 可读', false, '缺失，先跑 node refresh-sectors.mjs');
 add('板块强度', 'sector-strength.html 存在', existsSync('sector-strength.html'), existsSync('sector-strength.html') ? `${(statSync('sector-strength.html').size / 1024).toFixed(0)} KB` : '缺失');
 

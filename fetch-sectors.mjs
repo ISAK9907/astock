@@ -83,7 +83,7 @@ const todoK = process.argv.includes('--refresh') ? idxCodes.slice() : idxCodes.f
 console.log('待抓年线', todoK.length);
 if (todoK.length) {
   let done = 0;
-  await pool(todoK, 8, async (code) => {
+  await pool(todoK, 6, async (code) => {
     const rows = [];
     for (const y of ['2024', '2025', '2026']) {
       const f = `${CACHE}/k-${code}-${y}.js`;
@@ -91,12 +91,15 @@ if (todoK.length) {
       const refresh = process.argv.includes('--refresh') && y === String(new Date().getFullYear());
       if (existsSync(f) && !refresh) txt = readFileSync(f, 'utf8');
       else {
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const buf = curl(`https://d.10jqka.com.cn/v6/line/48_${code}/01/${y}.js`, 'https://q.10jqka.com.cn/');
+        let got = false;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const buf = curl(`https://d.10jqka.com.cn/v6/line/48_${code}/01/${y}.js`, 'https://q.10jqka.com.cn/', 20);
           txt = buf.toString('utf8');
-          if (txt.includes('(') && txt.length > 500) { writeFileSync(f, txt); break; }
-          await sleep(400);
+          if (txt.includes('(') && txt.length > 500) { writeFileSync(f, txt); got = true; break; }
+          await sleep(500 + attempt * 500);
         }
+        // 刷新失败（限流/超时）→ 回落旧缓存，别把这一年的数据丢掉
+        if (!got && existsSync(f)) txt = readFileSync(f, 'utf8');
       }
       const mm = txt.match(/\(([\s\S]*)\)\s*;?\s*$/);
       if (!mm) continue;
@@ -111,7 +114,8 @@ if (todoK.length) {
       } catch (e) {}
     }
     rows.sort((a, b) => (a[0] < b[0] ? -1 : 1));
-    klines[code] = rows;
+    const prevRows = klines[code];
+    if (!prevRows || rows.length >= prevRows.length) klines[code] = rows;   // 只许变多不许变少
     done++;
     if (done % 30 === 0) { writeFileSync(kFile, JSON.stringify(klines)); console.log('kline', done, '/', todoK.length, 'rows', rows.length); }
   }, 0);
