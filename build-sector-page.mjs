@@ -29,12 +29,14 @@ const note = `近 ${d30.length} 个交易日里榜首 ${swaps} 次易主；${sec
 // ---- 近 30 日登顶次数 ----
 const cnt30 = {};
 for (const d of d30) { const c = D.champ[d]; if (c) cnt30[c[0]] = (cnt30[c[0]] || 0) + 1; }
-const topChamp = Object.keys(cnt30).map(Number).sort((a, b) => cnt30[b] - cnt30[a]).slice(0, 10);
+const topChamp = Object.keys(cnt30).map(Number).sort((a, b) => cnt30[b] - cnt30[a] || a - b); // 全列（含并列），不再硬切 10 个
 
 // ---- 近 30 日热力图：按 30 日上榜天数排序（越活跃越靠前） ----
 const total30 = {};
 for (const d of d30) for (const t of (D.days[d]?.top || [])) total30[t[0]] = (total30[t[0]] || 0) + 1;
-const hotRows = Object.keys(total30).map(Number).sort((a, b) => total30[b] - total30[a] || a - b).slice(0, 20);
+const hotAll = Object.keys(total30).map(Number).sort((a, b) => total30[b] - total30[a] || a - b);
+const hotCut = hotAll.length > 20 ? total30[hotAll[19]] : 0;
+const hotRows = hotAll.filter((si) => total30[si] >= hotCut); // 第 20 名并列的一起列，不再任砍
 const rankOf = {}; // date → Map(si → rank 1..10)
 for (const d of d30) { const m = new Map(); (D.days[d]?.top || []).forEach((t, i) => m.set(t[0], i + 1)); rankOf[d] = m; }
 // 色块热力图：颜色深度 = 当日强度排名（1 最强 = 最深）；不显示数字
@@ -111,8 +113,8 @@ svg{width:100%;height:auto;display:block}
 <div class="card"><div class="ttl"><div>强度排名 TOP 10</div><small id="dtinfo"></small></div><div id="top10">${top10Html(last)}</div>
 <div class="note" id="note"></div></div>
 <div class="card"><div class="ttl"><div>榜首强度走势 <span class="muted" id="trInfo"></span></div><div class="seg" id="seg"></div></div><svg id="trend" viewBox="0 0 520 190"></svg></div>
-<div class="card"><div class="ttl"><div>近 30 日登顶次数 TOP 10</div><small>共 ${d30.length} 个交易日</small></div><div class="pills">${topChamp.map((si) => `<span class="pill">${esc(secName(si))}<b>${cnt30[si]}</b></span>`).join('')}</div></div>
-<div class="card"><div class="ttl"><div>近 30 日上榜热力图</div><small class="mhelp">色越深 = 当日排名越靠前 · 行按上榜天数排序</small></div>
+<div class="card"><div class="ttl"><div>近 30 日登顶次数</div><small>共 ${d30.length} 个交易日 · ${topChamp.length} 个板块登顶过 · 并列全列</small></div><div class="pills">${topChamp.map((si) => `<span class="pill">${esc(secName(si))}<b>${cnt30[si]}</b></span>`).join('')}</div></div>
+<div class="card"><div class="ttl"><div>近 30 日上榜热力图</div><small class="mhelp">色越深 = 当日排名越靠前 · 行按上榜天数排序 · 并列全列</small></div>
 <div class="hm" id="hm">${heatCells}</div>
 <div class="legend hmleg"><span>弱</span><span class="lg">${heatLegend}</span><span>强</span><span style="margin-left:8px">空白 = 未进前 10</span></div></div>
 <div class="foot">口径：同花顺概念指数（885xxx / 886xxx）；每日动态池 = 剔除 ST/次新/融资融券等交易属性类后，按当日成交额取前 ${D.rules.pool.replace(/[^0-9]/g, '')} 个概念。<br>
@@ -178,7 +180,7 @@ function drawTrend() {
     const x = k === 0 ? P.l : k === nLab - 1 ? W - P.r : xOf(i);
     s += '<text x="' + x.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '" font-size="8.5" fill="#8a94a6">' + arr[i].d.slice(2) + '</text>';
   }
-  const pk = arr.reduce((best, x, i) => (x.c[1] > arr[best].c[1] ? i : best), 0);
+  const pk = arr.reduce((best, x, i) => (x.c[1] >= arr[best].c[1] ? i : best), 0);
   s += '<circle cx="' + xOf(pk).toFixed(1) + '" cy="' + yOf(arr[pk].c[1]).toFixed(1) + '" r="3" fill="#e0453a"/><text x="' + Math.min(W - 120, Math.max(P.l, xOf(pk) - 40)).toFixed(1) + '" y="' + Math.max(11, yOf(arr[pk].c[1]) - 6).toFixed(1) + '" font-size="9" fill="#ff8e84">最高 ' + arr[pk].c[1].toLocaleString() + ' · ' + names[arr[pk].c[0]] + ' ' + arr[pk].d.slice(5) + '</text>';
   trendEl.innerHTML = s;
   trInfo.textContent = '对数坐标 · ' + arr[0].d + ' ~ ' + arr[arr.length - 1].d + '（' + arr.length + ' 天）';

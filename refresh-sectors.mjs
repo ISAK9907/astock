@@ -10,6 +10,7 @@ if (!_ex('sector-cache/klines.json')) {
 }
 const run = (args) => execFileSync(process.execPath, args, { stdio: 'inherit' });
 run(['fetch-sectors.mjs', '--refresh']);
+run(['sector-heal.mjs']);
 run(['compute-sectors.mjs']);
 run(['build-sector-page.mjs']);
 const dst = '../astock-app/assets/sector-strength.html';

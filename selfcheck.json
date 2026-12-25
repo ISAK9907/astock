@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T10:17:57.441Z",
+ "at": "2026-12-25T00:53:42.272Z",
  "expected": "2026-12-24",
  "ok": true,
  "checks": [
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-24T07:50:41.209Z（2.5h 前）"
+   "detail": "生成于 2026-12-24T07:50:41.209Z（17.1h 前）"
   },
   {
    "group": "看板",
@@ -85,7 +85,7 @@
    "group": "板块强度",
    "name": "sector-strength.html 存在",
    "ok": true,
-   "detail": "260 KB"
+   "detail": "263 KB"
   },
   {
    "group": "盘感",
@@ -127,7 +127,7 @@
    "group": "线上",
    "name": "板块强度 线上=本地",
    "ok": true,
-   "detail": "sector-strength.html 260628 B c8445af381755600"
+   "detail": "sector-strength.html 263452 B d8fefbbe64f4a664"
   },
   {
    "group": "线上",
