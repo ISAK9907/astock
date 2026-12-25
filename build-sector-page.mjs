@@ -100,6 +100,7 @@ h1{font-size:19px;margin:0}h1 span{font-size:12px;color:var(--fg2);font-weight:4
 .hm .hdate{background:none;height:auto;font-size:9px;color:var(--fg2);white-space:nowrap;overflow:visible;line-height:1}
 .hm .hd{background:none;font-size:9.5px;color:var(--fg2);font-weight:400}
 .hmleg{align-items:center}.hmleg .lg{display:inline-flex;gap:2px;margin-right:2px}
+.hmhint{font-size:11px;color:var(--fg2);line-height:1.5;margin:-2px 0 6px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:var(--card);color:var(--fg2);border:0;padding:2px 9px;font-size:11px;cursor:pointer}
 .seg button.on{background:#2a3a55;color:var(--fg)}
@@ -114,8 +115,9 @@ svg{width:100%;height:auto;display:block}
 <div class="note" id="note"></div></div>
 <div class="card"><div class="ttl"><div>榜首强度走势 <span class="muted" id="trInfo"></span></div><div class="seg" id="seg"></div></div><svg id="trend" viewBox="0 0 520 190"></svg></div>
 <div class="card"><div class="ttl"><div>近 30 日登顶次数</div><small>共 ${d30.length} 个交易日 · ${topChamp.length} 个板块登顶过 · 并列全列</small></div><div class="pills">${topChamp.map((si) => `<span class="pill">${esc(secName(si))}<b>${cnt30[si]}</b></span>`).join('')}</div></div>
-<div class="card"><div class="ttl"><div>近 30 日上榜热力图</div><small class="mhelp">色越深 = 当日排名越靠前 · 行按上榜天数排序 · 并列全列</small></div>
-<div class="hm" id="hm">${heatCells}</div>
+<div class="card"><div class="ttl"><div>近 30 日上榜热力图</div><div class="seg" id="hmSeg"><button data-m="top" class="on">按当日 TOP 10</button><button data-m="act">按 30 日活跃</button></div></div>
+<div class="hmhint mhelp" id="hmHint"></div>
+<div class="hm" id="hm"></div>
 <div class="legend hmleg"><span>弱</span><span class="lg">${heatLegend}</span><span>强</span><span style="margin-left:8px">空白 = 未进前 10</span></div></div>
 <div class="foot">口径：同花顺概念指数（885xxx / 886xxx）；每日动态池 = 剔除 ST/次新/融资融券等交易属性类后，按当日成交额取前 ${D.rules.pool.replace(/[^0-9]/g, '')} 个概念。<br>
 三因子：当日涨幅 ${D.rules.weights.r1 * 100}% + 量能（ln 当日成交额 / 过去20日均额）${D.rules.weights.amt * 100}% + 持续（近 5 日累计涨幅）${D.rules.weights.r5 * 100}%；每因子做稳健 z（中位数/MAD，截断 ±3）后加权，强度分 S = 1000·e<sup>Z</sup>。<br>
@@ -147,7 +149,42 @@ function draw(date) {
   const nt = document.getElementById('note');
   const p1 = top[0];
   nt.textContent = p1 ? (date + ' 榜首：' + names[p1[0]] + '（' + p1[1].toLocaleString() + ' 分，当日 ' + fmt(p1[2]) + '，近5日 ' + fmt(p1[3]) + '）') : '';
+  drawHeat(date);
 }
+// ---- 上榜热力图：默认与上方「强度排名 TOP 10」同批同序；可切「按 30 日活跃」 ----
+const hmEl = document.getElementById('hm'), hmSeg = document.getElementById('hmSeg'), hmHint = document.getElementById('hmHint');
+let hmMode = 'top';
+const heatA2 = (rk) => (rk <= 2 ? 1 : rk <= 4 ? 0.82 : rk <= 6 ? 0.64 : rk <= 8 ? 0.46 : 0.30);
+function drawHeat(date) {
+  const di = DATA.dates.indexOf(date);
+  const win = DATA.dates.slice(Math.max(0, di - 29), di + 1);
+  const cnt = {}, rank = {};
+  for (const d of win) {
+    const top = (DATA.days[d] || {}).top || [];
+    top.forEach((t, i) => { const si = t[0]; cnt[si] = (cnt[si] || 0) + 1; if (!rank[si]) rank[si] = {}; rank[si][d] = i + 1; });
+  }
+  let rows;
+  if (hmMode === 'top') {
+    rows = ((DATA.days[date] || {}).top || []).map((t) => t[0]);
+    hmHint.textContent = '行 = 上方「强度排名 TOP 10」的同一批、同一顺序（' + date + '）· 色越深 = 当日排名越靠前 · 空白 = 当日未进前 10';
+  } else {
+    const all = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a] || a - b);
+    const cut = all.length > 20 ? cnt[all[19]] : 0;
+    rows = all.filter((si) => cnt[si] >= cut);
+    hmHint.textContent = '行 = 近 30 个交易日上榜天数 ≥ 第 20 名的所有板块（并列全列）· 色越深 = 当日排名越靠前';
+  }
+  const out = ['<span class="hn hd">板块</span>'];
+  win.forEach((d, i) => out.push('<span class="hcell hdate">' + (i === 0 || i === win.length - 1 || i % 6 === 0 ? d.slice(5) : '') + '</span>'));
+  for (const si of rows) {
+    out.push('<span class="hn" title="' + names[si] + ' · 近30日上榜 ' + (cnt[si] || 0) + ' 天">' + names[si] + '<em>' + (cnt[si] || 0) + '</em></span>');
+    for (const d of win) {
+      const rk = rank[si] && rank[si][d];
+      out.push(rk ? '<span class="hcell" style="background:rgba(255,88,74,' + heatA2(rk) + ')" title="' + d.slice(5) + ' · 第 ' + rk + ' 名"></span>' : '<span class="hcell"></span>');
+    }
+  }
+  hmEl.innerHTML = out.join('');
+}
+hmSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; hmMode = b.dataset.m; [...hmSeg.children].forEach((x) => x.classList.toggle('on', x === b)); drawHeat(sel.value); });
 sel.addEventListener('change', () => draw(sel.value));
 draw(sel.value);
 

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25T00:53:42.272Z",
+ "at": "2026-12-25T01:55:44.812Z",
  "expected": "2026-12-24",
  "ok": true,
  "checks": [
@@ -7,7 +7,7 @@
    "group": "看板",
    "name": "version.json 可读",
    "ok": true,
-   "detail": "date=2026-12-24 kind=daily"
+   "detail": "date=2026-12-24 kind=premarket"
   },
   {
    "group": "看板",
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-24T07:50:41.209Z（17.1h 前）"
+   "detail": "生成于 2026-12-25T01:26:14.881Z（0.5h 前）"
   },
   {
    "group": "看板",
@@ -85,7 +85,7 @@
    "group": "板块强度",
    "name": "sector-strength.html 存在",
    "ok": true,
-   "detail": "263 KB"
+   "detail": "234 KB"
   },
   {
    "group": "盘感",
@@ -109,7 +109,7 @@
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 729906 B 2b53713a1bb0c04a"
+   "detail": "index.html 730181 B 43a541f37c790a85"
   },
   {
    "group": "线上",
@@ -127,7 +127,7 @@
    "group": "线上",
    "name": "板块强度 线上=本地",
    "ok": true,
-   "detail": "sector-strength.html 263452 B d8fefbbe64f4a664"
+   "detail": "sector-strength.html 235414 B 5a3fd2f7219d8700"
   },
   {
    "group": "线上",
