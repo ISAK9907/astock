@@ -7,7 +7,7 @@
 //
 // 它自己不开任何窗口（父进程 spawn 时带 windowsHide），也不写控制台。
 // 用法：node scheduler-guard.mjs      （由 scheduler-daemon 启动；也可手动起）
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -25,14 +25,29 @@ function readPid(file) {
   try { return Number(readFileSync(file, 'utf8').trim()) || 0; } catch { return 0; }
 }
 
+// 2026-12-27: pid 会被系统复用（那天 guard 的旧 pid 15804 变成了 svchost）→ 只看 alive(pid) 会让
+// guard 以为「已有看门狗」直接退出、或以为 daemon 活着永不拉起。所以 alive 之后再看命令行。
+function isScript(pid, needle) {
+  try {
+    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+      `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`],
+      { encoding: 'utf8', timeout: 8000, windowsHide: true });
+    return String(out || '').includes(needle);
+  } catch { return false; }
+}
+
 // 同一时刻只留一个看门狗
 const prevGuard = readPid(GUARD_PID);
-if (prevGuard && prevGuard !== process.pid && alive(prevGuard)) process.exit(0);
+if (prevGuard && prevGuard !== process.pid && alive(prevGuard) && isScript(prevGuard, 'scheduler-guard')) process.exit(0);
 writeFileSync(GUARD_PID, String(process.pid));
 
+let verifiedDaemon = 0; // 已用命令行确认过的 daemon pid（同一 pid 不重复查，省掉每分钟的 powershell）
 function check() {
   const pid = readPid(PID_FILE);
-  if (pid && alive(pid)) return;
+  if (pid && alive(pid)) {
+    if (pid === verifiedDaemon) return;
+    if (isScript(pid, 'scheduler-daemon')) { verifiedDaemon = pid; return; }
+  }
   const child = spawn(process.execPath, [DAEMON], {
     cwd: HERE, detached: true, windowsHide: true, stdio: 'ignore',
   });
