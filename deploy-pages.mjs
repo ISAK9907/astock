@@ -109,6 +109,8 @@ const FILES = [
   ['intuition.html', 'intuition.html'],
   // 温度（情绪温度计：温度 T / 分化 D / 温度≠价格 背离）
   ['temperature.html', 'temperature.html'],
+  // 直觉训练（盘前写判断 → 收盘对答案；localStorage）
+  ['guess.html', 'guess.html'],
   ['plan.html', 'plan.html'],
   // ---- 公开的持仓快照（用户 2026-10-13 明确同意公开）----
   // 文件名故意不显眼；但它**确实在公开仓库里**，不是保护措施。

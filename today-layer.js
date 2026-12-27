@@ -35,6 +35,8 @@
     + '.tldcard .tld-h .tld-tip{margin-left:auto;color:var(--dim,#7b8698);font-size:10.5px}'
     + '.tldcard .tld-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}'
     + '@media(max-width:380px){.tldcard .tld-grid{grid-template-columns:repeat(2,1fr)}}'
+    + '.tldcard .tld-grid.tld-env3{grid-template-columns:repeat(3,1fr)}'
+    + '@media(max-width:380px){.tldcard .tld-grid.tld-env3{grid-template-columns:repeat(3,1fr)}}'
     + '.tldcard .tld-c{background:rgba(127,127,127,.06);border:1px solid var(--line,#2a3140);border-radius:8px;padding:6px 8px;min-width:0}'
     + '.tldcard .tld-c .k{color:var(--dim,#7b8698);font-size:10.5px;white-space:nowrap}'
     + '.tldcard .tld-c .v{font-size:16px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
@@ -78,19 +80,26 @@
       return '<div class="tld-c"><div class="k">' + esc(k) + '</div><div class="v"' + (hl ? ' style="color:' + hl + '"' : '') + '>' + esc(v) + '</div><div class="s">' + esc(s) + '</div></div>';
     }
     var dcol = sh.d && sh.d.indexOf('-') === 0 ? '#3fa66b' : '#ef4d5a';
-    var html = '<div class="tld-h"><b>今日速览</b><span class="tld-d">' + esc(dk) + '</span><span class="tld-tip">数字出处点面板上的 ⓘ</span></div>'
-      + '<div class="tld-grid">'
-      + cell('恐慌分位', sent == null ? '—' : sent, zone + (D.type ? ' · ' + D.type : ''))
-      + cell('涨停 / 跌停', zt + ' / ' + dt, '较前日 ' + ((kpi['涨停家数'] || {}).d || '—') + ' / ' + ((kpi['跌停家数'] || {}).d || '—'))
-      + cell('两市成交额', amt.v, '较前日 ' + (amt.d || '—'))
-      + cell('上证指数', sh.v, '较前日 ' + (sh.d || '—'), dcol)
-      + '</div>'
-      + '<div class="tld-v"><b>一句话：</b>' + esc(verdict) + '</div>';
     var ti = window.TEMPERATURE;
-    if (ti) {
+    var html = '<div class="tld-h"><b>今日速览</b><span class="tld-d">' + esc(dk) + '</span><span class="tld-tip">数字出处点面板上的 ⓘ</span></div>';
+    if (ti && ti.T != null) {
       var dstr = ti.D == null ? '—' : (ti.D > 0 ? '+' : '') + ti.D.toFixed(2) + 'pp';
-      var sstr = ti.shChg == null ? '—' : (ti.shChg > 0 ? '+' : '') + ti.shChg.toFixed(2) + '%';
-      html += '<div class="tld-v"><b>环境：</b>温度 ' + ti.T + '（' + esc(ti.zone) + '）· 分化 ' + dstr + ' · 上证 ' + sstr + ' <span style="color:var(--dim);font-size:10.5px">（温度=100−恐慌分位；分化=中证2000−沪深300）</span></div>';
+      var ztxt = ti.T < 20 ? '极弱区 · 负螺旋' : ti.T >= 80 ? '沸腾区 · 正螺旋' : '常温区';
+      html += '<div class="tld-grid tld-env3">'
+        + cell('温度 T', String(Math.round(ti.T * 10) / 10), ti.zone + ' · 广度分位 0–100')
+        + cell('分化 D', dstr, '中证2000 − 沪深300')
+        + cell('上证指数', sh.v, '较前日 ' + (sh.d || '—'), dcol)
+        + '</div>'
+        + '<div class="tld-v"><b>今日环境：</b>温度 ' + ti.T + '（' + esc(ti.zone) + '）· 红盘率 ' + ti.rate + '% · 涨停 ' + ti.zt + ' / 跌停 ' + ti.dt + ' · 成交 ' + esc(amt.v) + ' → ' + ztxt + '</div>'
+        + '<div class="tld-v" style="color:var(--dim);font-size:11px">恐慌分位 ' + sent + ' → 老温度 T1 ' + ti.T1 + '（v1 口径，对照）· 家数为通达信日线自算（含 ST），与东财行情家数略有出入</div>';
+    } else {
+      html += '<div class="tld-grid">'
+        + cell('恐慌分位', sent == null ? '—' : sent, zone + (D.type ? ' · ' + D.type : ''))
+        + cell('涨停 / 跌停', zt + ' / ' + dt, '较前日 ' + ((kpi['涨停家数'] || {}).d || '—') + ' / ' + ((kpi['跌停家数'] || {}).d || '—'))
+        + cell('两市成交额', amt.v, '较前日 ' + (amt.d || '—'))
+        + cell('上证指数', sh.v, '较前日 ' + (sh.d || '—'), dcol)
+        + '</div>'
+        + '<div class="tld-v"><b>一句话：</b>' + esc(verdict) + '</div>';
     }
     var pills = $$('[data-panel]').map(function (p) {
       var id = p.getAttribute('data-panel');

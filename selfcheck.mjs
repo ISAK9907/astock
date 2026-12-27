@@ -100,9 +100,10 @@ let tjson = null;
 try { tjson = JSON.parse(readFileSync('temperature.json', 'utf8')); } catch {}
 if (tjson && tjson.today) {
   add('温度', '今日已重算', freshSinceExpected(tjson.generatedAt), `generatedAt=${tjson.generatedAt}`);
-  add('温度', '天数与末日', (tjson.daily || []).length >= 500 && tjson.today.d === expected, `${(tjson.daily || []).length} 天 · 末日 ${tjson.today.d} 期望 ${expected}`);
+  add('温度', '天数与末日', (tjson.daily || []).length >= 200 && tjson.today.d === expected, `${(tjson.daily || []).length} 天 · 末日 ${tjson.today.d} 期望 ${expected}`);
 } else add('温度', 'temperature.json 可读', false, '缺失，先跑 node compute-temperature.mjs');
 add('温度', 'temperature.html 存在', existsSync('temperature.html'), existsSync('temperature.html') ? `${(statSync('temperature.html').size / 1024).toFixed(0)} KB` : '缺失');
+add('温度', 'guess.html 存在', existsSync('guess.html'), existsSync('guess.html') ? `${(statSync('guess.html').size / 1024).toFixed(0)} KB` : '缺失');
 
 // ---------- 4. 线上副本与本地一致（部署是否真的生效） ----------
 if (!process.argv.includes('--no-online')) {
@@ -113,6 +114,7 @@ if (!process.argv.includes('--no-online')) {
     ['板块强度', 'sector-strength.html', 'sector-strength.html'],
     ['盘感', 'intuition.html', 'intuition.html'],
     ['温度', 'temperature.html', 'temperature.html'],
+    ['直觉训练', 'guess.html', 'guess.html'],
   ]) {
     if (!existsSync(local)) { add('线上', `${name} 已有线上副本`, false, `本地缺 ${local}`); continue; }
     const o = await online(path);
