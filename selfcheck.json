@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25T08:20:10.615Z",
+ "at": "2026-12-27T15:38:49.497Z",
  "expected": "2026-12-25",
  "ok": true,
  "checks": [
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-25T08:04:33.550Z（0.3h 前）"
+   "detail": "生成于 2026-12-27T15:36:52.572Z（0.0h 前）"
   },
   {
    "group": "看板",
@@ -55,19 +55,19 @@
    "group": "事件触发",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-25T07:41:10.517Z"
+   "detail": "generatedAt=2026-12-27T09:32:15.613Z"
   },
   {
    "group": "事件触发",
    "name": "事件与台账",
    "ok": true,
-   "detail": "123 起 · 最新事件 2026-12-25"
+   "detail": "124 起 · 最新事件 2026-12-25"
   },
   {
    "group": "事件触发",
    "name": "event-triggers.html 存在",
    "ok": true,
-   "detail": "425 KB"
+   "detail": "426 KB"
   },
   {
    "group": "板块强度",
@@ -106,10 +106,28 @@
    "detail": "455 KB"
   },
   {
+   "group": "温度",
+   "name": "今日已重算",
+   "ok": true,
+   "detail": "generatedAt=2026-12-27T15:33:19.589Z"
+  },
+  {
+   "group": "温度",
+   "name": "天数与末日",
+   "ok": true,
+   "detail": "743 天 · 末日 2026-12-25 期望 2026-12-25"
+  },
+  {
+   "group": "温度",
+   "name": "temperature.html 存在",
+   "ok": true,
+   "detail": "29 KB"
+  },
+  {
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 730856 B 526eacacba434397"
+   "detail": "index.html 731536 B 61468ddc00651473"
   },
   {
    "group": "线上",
@@ -121,7 +139,7 @@
    "group": "线上",
    "name": "事件触发 线上=本地",
    "ok": true,
-   "detail": "event-triggers.html 249750 B 26fef6a0572a713b"
+   "detail": "event-triggers.html 250239 B a5012207ac3287e4"
   },
   {
    "group": "线上",
@@ -134,6 +152,12 @@
    "name": "盘感 线上=本地",
    "ok": true,
    "detail": "intuition.html 457213 B 8dbe1e6f0205938f"
+  },
+  {
+   "group": "线上",
+   "name": "温度 线上=本地",
+   "ok": true,
+   "detail": "temperature.html 27749 B b4a47d46c3eea87a"
   }
  ]
 }

@@ -962,6 +962,8 @@ const PDESC = {
 
 const panelsJs = readFileSync('panels.js', 'utf8');
 const todayLayerJs = readFileSync('today-layer.js', 'utf8');
+let tempToday = null;
+try { tempToday = JSON.parse(readFileSync('temperature.json', 'utf8')).today; } catch (e) {}
 
 const themeJs = readFileSync('theme.js', 'utf8');
 const pwaJs = readFileSync('pwa.js', 'utf8');
@@ -1433,6 +1435,7 @@ ${autoHtml}
 <script>window.DTDATA = ${JSON.stringify(
     Object.fromEntries(Object.entries(dtDaily).map(([d, v]) => [d, { ...v, sent: senti?.daily?.[d]?.sent ?? null }])),
   )};</script>
+<script>window.TEMPERATURE = ${JSON.stringify(tempToday)};</script>
 <script>window.SENTIDX = ${JSON.stringify(SENTIDX)};</script>
 <script>window.DTTOUCH = ${JSON.stringify(
     (() => {

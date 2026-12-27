@@ -1,4 +1,4 @@
-// 五块体检：看板 / 速查卡 / 事件触发 / 板块强度 / 盘感（本地文件 + 线上副本）
+// 六块体检：看板 / 速查卡 / 事件触发 / 板块强度 / 盘感 / 温度（本地文件 + 线上副本）
 // 用法: node selfcheck.mjs [--json] [--no-online]
 import { readFileSync, writeFileSync, existsSync, statSync, appendFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -95,6 +95,15 @@ if (ins5) {
 } else add('盘感', 'intuition-m5.json 可读', false, '缺失，先跑 node fetch-intuition-m5.mjs');
 add('盘感', 'intuition.html 存在', existsSync('intuition.html'), existsSync('intuition.html') ? `${(statSync('intuition.html').size / 1024).toFixed(0)} KB` : '缺失');
 
+// ---------- 3d. 温度 ----------
+let tjson = null;
+try { tjson = JSON.parse(readFileSync('temperature.json', 'utf8')); } catch {}
+if (tjson && tjson.today) {
+  add('温度', '今日已重算', freshSinceExpected(tjson.generatedAt), `generatedAt=${tjson.generatedAt}`);
+  add('温度', '天数与末日', (tjson.daily || []).length >= 500 && tjson.today.d === expected, `${(tjson.daily || []).length} 天 · 末日 ${tjson.today.d} 期望 ${expected}`);
+} else add('温度', 'temperature.json 可读', false, '缺失，先跑 node compute-temperature.mjs');
+add('温度', 'temperature.html 存在', existsSync('temperature.html'), existsSync('temperature.html') ? `${(statSync('temperature.html').size / 1024).toFixed(0)} KB` : '缺失');
+
 // ---------- 4. 线上副本与本地一致（部署是否真的生效） ----------
 if (!process.argv.includes('--no-online')) {
   for (const [name, local, path] of [
@@ -103,6 +112,7 @@ if (!process.argv.includes('--no-online')) {
     ['事件触发', 'event-triggers.html', 'event-triggers.html'],
     ['板块强度', 'sector-strength.html', 'sector-strength.html'],
     ['盘感', 'intuition.html', 'intuition.html'],
+    ['温度', 'temperature.html', 'temperature.html'],
   ]) {
     if (!existsSync(local)) { add('线上', `${name} 已有线上副本`, false, `本地缺 ${local}`); continue; }
     const o = await online(path);
@@ -115,10 +125,10 @@ const bad = checks.filter((c) => !c.ok);
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify({ at: now.toISOString(), expected, ok: !bad.length, checks }, null, 1));
 } else {
-  const icon = { 看板: '🟦', 速查卡: '🟩', 事件触发: '🟨', 板块强度: '🟪', 盘感: '⬜', 线上: '🌐' };
-  console.log(`===== astock 五块自查 ${now.toLocaleString('zh-CN')}（应有时点 ${expected}）=====`);
+  const icon = { 看板: '🟦', 速查卡: '🟩', 事件触发: '🟨', 板块强度: '🟪', 盘感: '⬜', 温度: '🌡️', 线上: '🌐' };
+  console.log(`===== astock 六块自查 ${now.toLocaleString('zh-CN')}（应有时点 ${expected}）=====`);
   for (const c of checks) console.log(`${c.ok ? '✓' : '✗'} ${icon[c.group] || '·'} ${c.group}｜${c.name}：${c.detail}`);
-  console.log(bad.length ? `\n⚠️ ${bad.length} 项不通过` : '\n✅ 五块都正常（看板 / 速查卡 / 事件触发 / 板块强度 / 盘感，本地与线上一致）');
+  console.log(bad.length ? `\n⚠️ ${bad.length} 项不通过` : '\n✅ 六块都正常（看板 / 速查卡 / 事件触发 / 板块强度 / 盘感 / 温度，本地与线上一致）');
 }
 try {
   appendFileSync('selfcheck.log', `${now.toISOString()} ${bad.length ? 'FAIL:' + bad.map((b) => b.group + '/' + b.name).join(';') : 'OK'}\n`);

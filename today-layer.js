@@ -86,6 +86,12 @@
       + cell('上证指数', sh.v, '较前日 ' + (sh.d || '—'), dcol)
       + '</div>'
       + '<div class="tld-v"><b>一句话：</b>' + esc(verdict) + '</div>';
+    var ti = window.TEMPERATURE;
+    if (ti) {
+      var dstr = ti.D == null ? '—' : (ti.D > 0 ? '+' : '') + ti.D.toFixed(2) + 'pp';
+      var sstr = ti.shChg == null ? '—' : (ti.shChg > 0 ? '+' : '') + ti.shChg.toFixed(2) + '%';
+      html += '<div class="tld-v"><b>环境：</b>温度 ' + ti.T + '（' + esc(ti.zone) + '）· 分化 ' + dstr + ' · 上证 ' + sstr + ' <span style="color:var(--dim);font-size:10.5px">（温度=100−恐慌分位；分化=中证2000−沪深300）</span></div>';
+    }
     var pills = $$('[data-panel]').map(function (p) {
       var id = p.getAttribute('data-panel');
       return '<i>' + esc(SHORT[id] || id) + '</i>';

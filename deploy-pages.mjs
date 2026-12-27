@@ -107,6 +107,8 @@ const FILES = [
   ['sector-strength.html', 'sector-strength.html'],
   // 盘感（寒武纪 5 分钟相似分时 + 经典案例 + MACD 状态；App 第 5 个 tab 也读它）
   ['intuition.html', 'intuition.html'],
+  // 温度（情绪温度计：温度 T / 分化 D / 温度≠价格 背离）
+  ['temperature.html', 'temperature.html'],
   ['plan.html', 'plan.html'],
   // ---- 公开的持仓快照（用户 2026-10-13 明确同意公开）----
   // 文件名故意不显眼；但它**确实在公开仓库里**，不是保护措施。
@@ -233,6 +235,15 @@ if (!cfg.skipWait) {
           const ins = await (await fetch(`${URL}intuition.html?cb=${Date.now()}`, { headers: { 'User-Agent': 'dsh' } })).text();
           missingIn = ['盘感 · 寒武纪', 'sinaJsonp', 'kSlider'].filter((k) => !ins.includes(k));
         } catch { missingIn = ['(intuition.html 抓取失败)']; }
+        let missingTp = [];
+        try {
+          const tp = await (await fetch(`${URL}temperature.html?cb=${Date.now()}`, { headers: { 'User-Agent': 'dsh' } })).text();
+          missingTp = ['温度 · 情绪温度计', '温度分档'].filter((k) => !tp.includes(k));
+        } catch { missingTp = ['(temperature.html 抓取失败)']; }
+        if (missingTp.length) {
+          console.error(`✗ 已上线但 temperature.html 内容自检未通过：缺 [${missingTp.join(', ')}]`);
+          process.exit(6);
+        }
         if (missing.length || missingEv.length || missingIn.length) {
           console.error(`✗ 已上线但内容自检未通过：index 缺 [${missing.join(', ') || '无'}]；event-triggers 缺 [${missingEv.join(', ') || '无'}]；intuition 缺 [${missingIn.join(', ') || '无'}]`);
           console.error('  多半是构建产物过期（先跑 node build-dashboard.mjs / build-events.mjs / build-intuition.mjs 再部署）或被旧文件覆盖。');
