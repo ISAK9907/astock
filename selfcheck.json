@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T16:18:30.301Z",
+ "at": "2026-12-27T16:54:38.587Z",
  "expected": "2026-12-25",
  "ok": true,
  "checks": [
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-27T16:13:35.063Z（0.1h 前）"
+   "detail": "生成于 2026-12-27T16:52:07.707Z（0.0h 前）"
   },
   {
    "group": "看板",
@@ -109,19 +109,19 @@
    "group": "温度",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-27T16:10:40.806Z"
+   "detail": "generatedAt=2026-12-27T16:52:07.525Z"
   },
   {
    "group": "温度",
    "name": "天数与末日",
    "ok": true,
-   "detail": "250 天 · 末日 2026-12-25 期望 2026-12-25"
+   "detail": "965 天 · 末日 2026-12-25 期望 2026-12-25"
   },
   {
    "group": "温度",
    "name": "temperature.html 存在",
    "ok": true,
-   "detail": "31 KB"
+   "detail": "36 KB"
   },
   {
    "group": "温度",
@@ -133,7 +133,7 @@
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 732476 B f77f429db0df52f1"
+   "detail": "index.html 732484 B e685191d7993ae13"
   },
   {
    "group": "线上",
@@ -163,13 +163,13 @@
    "group": "线上",
    "name": "温度 线上=本地",
    "ok": true,
-   "detail": "temperature.html 30260 B a7f1a91b79336dd7"
+   "detail": "temperature.html 34490 B 179706f77c050788"
   },
   {
    "group": "线上",
    "name": "直觉训练 线上=本地",
    "ok": true,
-   "detail": "guess.html 22832 B 2a552f717dfc5fb4"
+   "detail": "guess.html 22832 B fb644c57af0a92aa"
   }
  ]
 }
