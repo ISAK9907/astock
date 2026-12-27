@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T16:54:38.587Z",
+ "at": "2026-12-27T17:04:55.658Z",
  "expected": "2026-12-25",
  "ok": true,
  "checks": [
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-27T16:52:07.707Z（0.0h 前）"
+   "detail": "生成于 2026-12-27T17:00:20.959Z（0.1h 前）"
   },
   {
    "group": "看板",
@@ -109,7 +109,7 @@
    "group": "温度",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-27T16:52:07.525Z"
+   "detail": "generatedAt=2026-12-27T16:59:58.087Z"
   },
   {
    "group": "温度",
@@ -133,7 +133,7 @@
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 732484 B e685191d7993ae13"
+   "detail": "index.html 735659 B f9b4a16f288a6cde"
   },
   {
    "group": "线上",
@@ -163,7 +163,7 @@
    "group": "线上",
    "name": "温度 线上=本地",
    "ok": true,
-   "detail": "temperature.html 34490 B 179706f77c050788"
+   "detail": "temperature.html 34257 B f31dc99130d42da8"
   },
   {
    "group": "线上",

@@ -962,8 +962,8 @@ const PDESC = {
 
 const panelsJs = readFileSync('panels.js', 'utf8');
 const todayLayerJs = readFileSync('today-layer.js', 'utf8');
-let tempToday = null;
-try { tempToday = JSON.parse(readFileSync('temperature.json', 'utf8')).today; } catch (e) {}
+let tempToday = null, tempHist = null;
+try { const _t = JSON.parse(readFileSync('temperature.json', 'utf8')); tempToday = _t.today; tempHist = _t.daily.filter((r) => r.T != null).slice(-30).map((r) => [r.d, r.T, r.D, r.rate, r.zt, r.dt, r.up, r.dn]); } catch (e) {}
 
 const themeJs = readFileSync('theme.js', 'utf8');
 const pwaJs = readFileSync('pwa.js', 'utf8');
@@ -1436,6 +1436,7 @@ ${autoHtml}
     Object.fromEntries(Object.entries(dtDaily).map(([d, v]) => [d, { ...v, sent: senti?.daily?.[d]?.sent ?? null }])),
   )};</script>
 <script>window.TEMPERATURE = ${JSON.stringify(tempToday)};</script>
+<script>window.TEMP_HIST = ${JSON.stringify(tempHist)};</script>
 <script>window.SENTIDX = ${JSON.stringify(SENTIDX)};</script>
 <script>window.DTTOUCH = ${JSON.stringify(
     (() => {

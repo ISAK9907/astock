@@ -36,6 +36,8 @@
     + '.tldcard .tld-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}'
     + '@media(max-width:380px){.tldcard .tld-grid{grid-template-columns:repeat(2,1fr)}}'
     + '.tldcard .tld-grid.tld-env3{grid-template-columns:repeat(3,1fr)}'
+    + '.tldcard .tld-click{cursor:pointer}'
+    + '.tldcard .tld-click .k:after{content:" ›";color:var(--dim)}'
     + '@media(max-width:380px){.tldcard .tld-grid.tld-env3{grid-template-columns:repeat(3,1fr)}}'
     + '.tldcard .tld-c{background:rgba(127,127,127,.06);border:1px solid var(--line,#2a3140);border-radius:8px;padding:6px 8px;min-width:0}'
     + '.tldcard .tld-c .k{color:var(--dim,#7b8698);font-size:10.5px;white-space:nowrap}'
@@ -76,8 +78,8 @@
     var tone = (zn > dn) ? '涨多跌少' : (dn > zn ? '跌多涨少' : '涨跌相当');
     var verdict = '情绪' + zone + '（' + sent + '）· ' + (D.type || '无明显结构') + ' · 涨停 ' + zt + ' / 跌停 ' + dt + ' → ' + tone;
 
-    function cell(k, v, s, hl) {
-      return '<div class="tld-c"><div class="k">' + esc(k) + '</div><div class="v"' + (hl ? ' style="color:' + hl + '"' : '') + '>' + esc(v) + '</div><div class="s">' + esc(s) + '</div></div>';
+    function cell(k, v, s, hl, hist) {
+      return '<div class="tld-c' + (hist ? ' tld-click" data-hist="' + hist : '') + '"><div class="k">' + esc(k) + '</div><div class="v"' + (hl ? ' style="color:' + hl + '"' : '') + '>' + esc(v) + '</div><div class="s">' + esc(s) + '</div></div>';
     }
     var dcol = sh.d && sh.d.indexOf('-') === 0 ? '#3fa66b' : '#ef4d5a';
     var ti = window.TEMPERATURE;
@@ -86,8 +88,8 @@
       var dstr = ti.D == null ? '—' : (ti.D > 0 ? '+' : '') + ti.D.toFixed(2) + 'pp';
       var ztxt = ti.T < 20 ? '极弱区 · 负螺旋' : ti.T >= 80 ? '沸腾区 · 正螺旋' : '常温区';
       html += '<div class="tld-grid tld-env3">'
-        + cell('温度 T', String(Math.round(ti.T * 10) / 10), ti.zone + ' · 广度分位 0–100')
-        + cell('分化 D', dstr, '中证2000 − 沪深300')
+        + cell('温度 T', String(Math.round(ti.T * 10) / 10), ti.zone + ' · 广度分位 0–100', null, 'T')
+        + cell('分化 D', dstr, '中证2000 − 沪深300', null, 'D')
         + cell('上证指数', sh.v, '较前日 ' + (sh.d || '—'), dcol)
         + '</div>'
         + '<div class="tld-v"><b>今日环境：</b>温度 ' + ti.T + '（' + esc(ti.zone) + '）· 红盘率 ' + ti.rate + '% · 涨停 ' + ti.zt + ' / 跌停 ' + ti.dt + ' · 成交 ' + esc(amt.v) + ' → ' + ztxt + '</div>'
@@ -111,7 +113,33 @@
     el.className = 'tldcard';
     el.id = 'tldCard';
     el.innerHTML = html;
+    el.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('[data-hist]') : null;
+      if (t) showHist(t.getAttribute('data-hist'));
+    });
     rb.parentNode.insertBefore(el, rb.nextSibling);
+  }
+
+  // ---------- 1b. 温度 / 分化 近 30 个交易日历史 ----------
+  function showHist(which) {
+    var H = window.TEMP_HIST || [];
+    var m = ensureProv();
+    $('#pvT', m).textContent = (which === 'D' ? '分化 D' : '温度 T') + ' · 近 ' + H.length + ' 个交易日';
+    function zOf(T) { return T < 20 ? '冰点' : T < 40 ? '冷' : T < 60 ? '常温' : T < 80 ? '热' : '沸点'; }
+    var h = '<div style="max-height:56vh;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px">';
+    h += '<tr style="color:var(--dim)"><td style="padding:3px 4px">日期</td><td>温度 T</td><td>档位</td><td>分化 D</td><td>红盘率</td><td>涨停/跌停</td></tr>';
+    for (var i = H.length - 1; i >= 0; i--) {
+      var r = H[i], dd = String(r[0]).slice(5), T = r[1], D = r[2];
+      var dcol = D > 0 ? '#ef4d5a' : (D < 0 ? '#3fa66b' : 'var(--dim)');
+      h += '<tr style="border-top:1px solid var(--line)"><td style="padding:4px 4px">' + esc(dd) + '</td>'
+        + '<td><b>' + (T == null ? '—' : T) + '</b></td><td>' + (T == null ? '—' : zOf(T)) + '</td>'
+        + '<td style="color:' + dcol + '">' + (D == null ? '—' : (D > 0 ? '+' : '') + D.toFixed(2) + 'pp') + '</td>'
+        + '<td>' + (r[3] == null ? '—' : r[3] + '%') + '</td>'
+        + '<td>' + r[4] + ' / ' + r[5] + '</td></tr>';
+    }
+    h += '</table></div>';
+    $('#pvB', m).innerHTML = h;
+    m.classList.add('on');
   }
 
   // ---------- 2. 数据出处 ⓘ ----------
