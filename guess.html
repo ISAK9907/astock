@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>直觉训练 · 盘前判断 → 收盘对答案</title>
+<style>
+:root{--bg:#0b1018;--card:#151d2c;--line:#26324a;--fg:#e6ecf6;--fg2:#9fb0c8;--fg3:#6b7c96;--red:#ff5a5a;--green:#22c55e;--blue:#5aaaff;--amber:#ffb020}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:10px 12px 40px}
+h1{font-size:20px;margin:2px 0}
+.sub{color:var(--fg3);font-size:12px;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+h2{font-size:14px;margin:0 0 8px}
+.muted{color:var(--fg3);font-size:11.5px;line-height:1.6}
+.q{margin:9px 0 2px;font-size:12px;color:var(--fg2)}
+.choices{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 2px}
+.choices button{border:1px solid var(--line);background:rgba(127,127,127,.06);color:var(--fg);border-radius:8px;padding:5px 10px;font-size:12.5px}
+.choices button.on{border-color:#5aaaff;background:rgba(90,170,255,.18);color:#bfe0ff;font-weight:700}
+textarea{width:100%;min-height:52px;background:rgba(127,127,127,.06);border:1px solid var(--line);border-radius:8px;color:var(--fg);font-size:13px;padding:6px;margin-top:4px}
+.save{margin-top:10px;width:100%;padding:10px;border-radius:10px;border:1px solid #5aaaff;background:rgba(90,170,255,.18);color:#cfe6ff;font-size:14px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:5px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--fg3);font-weight:500}
+.ok{color:#22c55e}.bad{color:#ff5a5a}.wait{color:var(--fg3)}
+.stat{display:flex;flex-wrap:wrap;gap:8px}
+.sbox{flex:1 1 120px;background:rgba(127,127,127,.06);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.sbox .k{font-size:11px;color:var(--fg3)}.sbox .v{font-size:20px;font-weight:700}
+</style></head><body><div class="wrap">
+<h1>直觉训练</h1>
+<div class="sub">盘前写下判断 → 收盘自动对答案　·　只存在这台手机（localStorage），不上传</div>
+
+<div class="card" id="formCard">
+  <h2 id="formTitle">写下判断</h2>
+  <div class="muted" id="formTip"></div>
+  <div class="q">① 下一个交易日，温度档位会是？</div>
+  <div class="choices" id="qZone"></div>
+  <div class="q">② 上证指数会？</div>
+  <div class="choices" id="qDir"></div>
+  <div class="q">③ 分化（中证2000 − 沪深300）会？</div>
+  <div class="choices" id="qDiv"></div>
+  <div class="q">④ 一句话理由（可不填）</div>
+  <textarea id="qNote" placeholder="例：冰点 + 缩量 + 跌停 66 → 明天看反抽"></textarea>
+  <button class="save" id="saveBtn">保存判断</button>
+  <div class="muted" id="saveMsg" style="margin-top:6px"></div>
+</div>
+
+<div class="card">
+  <h2>对答案（最近 20 条）</h2>
+  <div id="answers"></div>
+</div>
+
+<div class="card">
+  <h2>校准</h2>
+  <div class="stat" id="stats"></div>
+  <div class="muted" style="margin-top:6px">命中率会随样本增加而变得可信；命中率低不要紧，重要的是<b>写下来 → 对答案 → 改口径</b>。</div>
+</div>
+
+<div class="card">
+  <h2>口径</h2>
+  <div class="muted">
+    温度档位：冰点 &lt;20 · 冷 20–40 · 常温 40–60 · 热 60–80 · 沸点 ≥80（广度为 v2 温度，见 temperature.html）。<br>
+    上证方向：涨 = 涨跌幅 &gt; 0；跌 = &lt; 0；平 = |涨跌| ≤ 0.2%。<br>
+    分化：小盘强 = D &gt; 0；小盘弱 = D &lt; 0；差不多 = |D| ≤ 0.5pp。<br>
+    实际值来自 temperature.json（收盘后更新）；预测存在 localStorage 的 astock.guess.v1。
+  </div>
+</div>
+
+</div>
+<script>
+const D = {"g":"2026-12-27T16:10:40.806Z","rows":[{"d":"2026-07-03","T":73.9,"z":"热","s":0.37,"D":-0.45},{"d":"2026-07-06","T":27.8,"z":"冷","s":-0.06,"D":-2.12},{"d":"2026-07-07","T":10.5,"z":"冰点","s":-1.26,"D":-1.92},{"d":"2026-07-08","T":34.9,"z":"冷","s":-0.49,"D":-1.64},{"d":"2026-07-09","T":57.4,"z":"常温","s":1.65,"D":-1.19},{"d":"2026-07-10","T":47,"z":"常温","s":-1,"D":1.83},{"d":"2026-07-13","T":7,"z":"冰点","s":-2.06,"D":-3.87},{"d":"2026-07-14","T":64.7,"z":"热","s":1.36,"D":-0.35},{"d":"2026-07-15","T":51.2,"z":"常温","s":-0.29,"D":-0.59},{"d":"2026-07-16","T":35.2,"z":"冷","s":-1.85,"D":-0.02},{"d":"2026-07-17","T":15.8,"z":"冰点","s":-3.05,"D":-2.58},{"d":"2026-07-20","T":20.8,"z":"冷","s":0.85,"D":-5.59},{"d":"2026-07-21","T":72.1,"z":"热","s":1.79,"D":-0.63},{"d":"2026-07-22","T":23.2,"z":"冷","s":0.07,"D":-0.8},{"d":"2026-07-23","T":85.2,"z":"沸点","s":0.25,"D":1.44},{"d":"2026-07-24","T":20.2,"z":"冷","s":-1.61,"D":-1.09},{"d":"2026-07-27","T":88.3,"z":"沸点","s":1.15,"D":2.38},{"d":"2026-07-28","T":52.5,"z":"常温","s":-1.16,"D":1.13},{"d":"2026-07-29","T":82.2,"z":"沸点","s":0.4,"D":-0.25},{"d":"2026-07-30","T":39.2,"z":"冷","s":-0.62,"D":-2.2},{"d":"2026-07-31","T":71.7,"z":"热","s":0.72,"D":2.35},{"d":"2026-08-03","T":75.1,"z":"热","s":-0.59,"D":2.05},{"d":"2026-08-04","T":85.2,"z":"沸点","s":0.33,"D":1.6},{"d":"2026-08-05","T":70.3,"z":"热","s":1.47,"D":1.48},{"d":"2026-08-06","T":57.5,"z":"常温","s":0.57,"D":1.35},{"d":"2026-08-07","T":51.9,"z":"常温","s":1.02,"D":0.68},{"d":"2026-08-10","T":79.2,"z":"热","s":0.67,"D":0.99},{"d":"2026-08-11","T":35.7,"z":"冷","s":-0.82,"D":0.33},{"d":"2026-08-12","T":83.2,"z":"沸点","s":0.32,"D":1.16},{"d":"2026-08-13","T":22,"z":"冷","s":-0.5,"D":-0.54},{"d":"2026-08-14","T":45.1,"z":"常温","s":0.01,"D":0.74},{"d":"2026-08-17","T":81.1,"z":"沸点","s":1.41,"D":0.82},{"d":"2026-08-18","T":45.4,"z":"常温","s":0.19,"D":0.06},{"d":"2026-08-19","T":13.1,"z":"冰点","s":-2.4,"D":-2.69},{"d":"2026-08-20","T":55.3,"z":"常温","s":0.24,"D":1.48},{"d":"2026-08-21","T":39.4,"z":"冷","s":0.04,"D":-0.35},{"d":"2026-08-24","T":24.5,"z":"冷","s":-0.59,"D":-0.29},{"d":"2026-08-25","T":61.4,"z":"热","s":0.19,"D":1.86},{"d":"2026-08-26","T":42.8,"z":"常温","s":0.59,"D":-0.95},{"d":"2026-08-27","T":66.5,"z":"热","s":1.13,"D":1.12},{"d":"2026-08-28","T":66.7,"z":"热","s":-0.11,"D":0.35},{"d":"2026-08-31","T":60.2,"z":"热","s":0.86,"D":0.64},{"d":"2026-09-01","T":73.1,"z":"热","s":-0.16,"D":0.12},{"d":"2026-09-02","T":28.4,"z":"冷","s":-0.97,"D":0.74},{"d":"2026-09-03","T":27.7,"z":"冷","s":0.02,"D":-0.12},{"d":"2026-09-04","T":29.9,"z":"冷","s":-0.3,"D":-0.95},{"d":"2026-09-07","T":65.5,"z":"热","s":0.07,"D":1.07},{"d":"2026-09-08","T":46.5,"z":"常温","s":0.2,"D":0.9},{"d":"2026-09-09","T":29,"z":"冷","s":0.28,"D":-0.55},{"d":"2026-09-10","T":11.7,"z":"冰点","s":-0.43,"D":-1.07},{"d":"2026-09-11","T":11.9,"z":"冰点","s":-1.18,"D":-0.99},{"d":"2026-09-14","T":38.3,"z":"冷","s":-0.07,"D":1.67},{"d":"2026-09-15","T":17.1,"z":"冰点","s":-0.54,"D":-0.49},{"d":"2026-09-16","T":81.3,"z":"沸点","s":0.71,"D":1.42},{"d":"2026-09-17","T":36.1,"z":"冷","s":-0.41,"D":0.56},{"d":"2026-09-18","T":66.7,"z":"热","s":0.94,"D":0.71},{"d":"2026-09-21","T":82.9,"z":"沸点","s":0.97,"D":1.3},{"d":"2026-09-22","T":46.7,"z":"常温","s":0.06,"D":-0.04},{"d":"2026-09-23","T":26.9,"z":"冷","s":-0.39,"D":0.64},{"d":"2026-09-24","T":32.6,"z":"冷","s":-1.22,"D":0.19},{"d":"2026-09-28","T":18.5,"z":"冰点","s":-1.67,"D":-1.05},{"d":"2026-09-29","T":62.1,"z":"热","s":0.18,"D":0.67},{"d":"2026-09-30","T":53.3,"z":"常温","s":0.31,"D":-0.98},{"d":"2026-10-08","T":28.7,"z":"冷","s":-0.79,"D":-0.31},{"d":"2026-10-09","T":67.9,"z":"热","s":0.05,"D":-0.12},{"d":"2026-10-12","T":26.1,"z":"冷","s":-0.43,"D":-1.42},{"d":"2026-10-13","T":48.1,"z":"常温","s":0.1,"D":1.09},{"d":"2026-10-14","T":12.2,"z":"冰点","s":-0.88,"D":-0.78},{"d":"2026-10-15","T":20.3,"z":"冷","s":-1.59,"D":-2.07},{"d":"2026-10-16","T":42.3,"z":"常温","s":0.24,"D":0.11},{"d":"2026-10-19","T":30.2,"z":"冷","s":0.39,"D":-0.56},{"d":"2026-10-20","T":48.7,"z":"常温","s":0.12,"D":2.18},{"d":"2026-10-21","T":31.9,"z":"冷","s":-0.6,"D":0.95},{"d":"2026-10-22","T":12.7,"z":"冰点","s":-1.48,"D":-1.53},{"d":"2026-10-23","T":83.4,"z":"沸点","s":0.89,"D":0.14},{"d":"2026-10-26","T":36.9,"z":"冷","s":0.19,"D":-1.26},{"d":"2026-10-27","T":17.2,"z":"冰点","s":-1.33,"D":-1.86},{"d":"2026-10-28","T":57.3,"z":"常温","s":0.91,"D":1.76},{"d":"2026-10-29","T":15.2,"z":"冰点","s":-0.82,"D":-2.24},{"d":"2026-10-30","T":22.9,"z":"冷","s":-1.44,"D":-2.02},{"d":"2026-11-02","T":90,"z":"沸点","s":1.08,"D":1.68},{"d":"2026-11-03","T":30.2,"z":"冷","s":-0.82,"D":-1.94},{"d":"2026-11-04","T":77.8,"z":"热","s":2.16,"D":1.11},{"d":"2026-11-05","T":67.7,"z":"热","s":0.1,"D":2.37},{"d":"2026-11-06","T":18.4,"z":"冰点","s":-1.1,"D":-0.96},{"d":"2026-11-09","T":40.2,"z":"常温","s":0.32,"D":0.64},{"d":"2026-11-10","T":84.3,"z":"沸点","s":0.08,"D":2.38},{"d":"2026-11-11","T":67,"z":"热","s":0.46,"D":1.33},{"d":"2026-11-12","T":17.1,"z":"冰点","s":-0.67,"D":-1.05},{"d":"2026-11-13","T":17.5,"z":"冰点","s":-0.59,"D":-2.04},{"d":"2026-11-16","T":18.7,"z":"冰点","s":-0.87,"D":-2.32},{"d":"2026-11-17","T":17.9,"z":"冰点","s":-0.5,"D":-1.7},{"d":"2026-11-18","T":23.5,"z":"冷","s":0.09,"D":-1.23},{"d":"2026-11-19","T":5.9,"z":"冰点","s":-0.28,"D":-3.06},{"d":"2026-11-20","T":14.8,"z":"冰点","s":-1.23,"D":-4.6},{"d":"2026-11-23","T":91.8,"z":"沸点","s":0.15,"D":3.82},{"d":"2026-11-24","T":33,"z":"冷","s":0.27,"D":0.09},{"d":"2026-11-25","T":25,"z":"冷","s":-2.03,"D":-2.61},{"d":"2026-11-26","T":44.9,"z":"常温","s":0.01,"D":-0.11},{"d":"2026-11-27","T":97.5,"z":"沸点","s":3.73,"D":3.85},{"d":"2026-11-30","T":93.3,"z":"沸点","s":1.89,"D":3.21},{"d":"2026-12-01","T":35.7,"z":"冷","s":-0.58,"D":-0.69},{"d":"2026-12-02","T":71,"z":"热","s":0.4,"D":1.91},{"d":"2026-12-03","T":70,"z":"热","s":-0.1,"D":0.65},{"d":"2026-12-04","T":8.4,"z":"冰点","s":-1.24,"D":-3.36},{"d":"2026-12-07","T":35.3,"z":"冷","s":-0.5,"D":-1.74},{"d":"2026-12-08","T":83.7,"z":"沸点","s":1.08,"D":3.54},{"d":"2026-12-09","T":38.1,"z":"冷","s":-0.12,"D":-0.64},{"d":"2026-12-10","T":63.1,"z":"热","s":0.49,"D":1.11},{"d":"2026-12-11","T":58,"z":"常温","s":-0.65,"D":0.73},{"d":"2026-12-14","T":52.4,"z":"常温","s":0.1,"D":0.74},{"d":"2026-12-15","T":35,"z":"冷","s":-0.14,"D":-0.19},{"d":"2026-12-16","T":19.8,"z":"冰点","s":-0.15,"D":-0.71},{"d":"2026-12-17","T":43.3,"z":"常温","s":-0.17,"D":0.69},{"d":"2026-12-18","T":34.9,"z":"冷","s":0.1,"D":-0.76},{"d":"2026-12-21","T":75.6,"z":"热","s":0.12,"D":2.5},{"d":"2026-12-22","T":15.6,"z":"冰点","s":-0.58,"D":-1},{"d":"2026-12-23","T":19.4,"z":"冰点","s":-0.68,"D":-1.75},{"d":"2026-12-24","T":51.5,"z":"常温","s":0.14,"D":1.05},{"d":"2026-12-25","T":12.7,"z":"冰点","s":-0.73,"D":-2.87}],"next":"2026-12-28","last":{"d":"2026-12-25","T":12.7,"z":"冰点","s":-0.73,"D":-2.87}};
+const KEY = 'astock.guess.v1';
+const $ = (s) => document.querySelector(s);
+const rows = D.rows;
+const byDate = {}; rows.forEach((r) => byDate[r.d] = r);
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { store = {}; }
+const dateShown = D.next || D.last.d; // 写判断的对象：下一个交易日
+const draft = { zone: '', dir: '', div: '' };
+function buildChoices(id, opts, key) {
+  const el = $(id);
+  el.innerHTML = opts.map((o) => '<button type="button" data-v="' + o + '">' + o + '</button>').join('');
+  el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    draft[key] = b.getAttribute('data-v');
+    el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+  }));
+  const saved = store[dateShown] && store[dateShown][key];
+  if (saved) { draft[key] = saved; el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.getAttribute('data-v') === saved)); }
+}
+buildChoices('#qZone', ['冰点', '冷', '常温', '热', '沸点'], 'zone');
+buildChoices('#qDir', ['涨', '跌', '平'], 'dir');
+buildChoices('#qDiv', ['小盘强', '小盘弱', '差不多'], 'div');
+if (store[dateShown] && store[dateShown].note) $('#qNote').value = store[dateShown].note;
+$('#formTitle').textContent = '写下对 ' + dateShown + ' 的判断';
+$('#formTip').textContent = D.next ? ('下一个交易日 · 上一个交易日是 ' + D.last.d + '（温度 ' + D.last.T + ' ' + D.last.z + '，上证 ' + (D.last.s > 0 ? '+' : '') + D.last.s + '%）') : '已没有下一交易日（数据走到最后一天）';
+$('#saveBtn').addEventListener('click', () => {
+  if (!draft.zone || !draft.dir || !draft.div) { $('#saveMsg').textContent = '三项都要选。'; return; }
+  store[dateShown] = { zone: draft.zone, dir: draft.dir, div: draft.div, note: $('#qNote').value.trim(), at: new Date().toISOString() };
+  try { localStorage.setItem(KEY, JSON.stringify(store)); $('#saveMsg').textContent = '已保存 ' + dateShown + ' 的判断（' + new Date().toLocaleString() + '）'; } catch (e) { $('#saveMsg').textContent = '保存失败：' + e.message; }
+  renderAnswers();
+});
+
+function actualDir(r) { return r.s > 0.2 ? '涨' : r.s < -0.2 ? '跌' : '平'; }
+function actualDiv(r) { return r.D > 0.5 ? '小盘强' : r.D < -0.5 ? '小盘弱' : '差不多'; }
+
+function renderAnswers() {
+  const ds = Object.keys(store).sort().reverse().slice(0, 20);
+  if (!ds.length) { $('#answers').innerHTML = '<div class="muted">还没有记录。上面写完一条，收盘后会出现在这里。</div>'; return; }
+  let h = '<table><thead><tr><th>日期</th><th>你的判断</th><th>实际</th><th>结果</th></tr></thead><tbody>';
+  for (const d of ds) {
+    const g = store[d]; const r = byDate[d];
+    if (!r) { h += '<tr><td>' + d + '</td><td>' + g.zone + ' / ' + g.dir + ' / ' + g.div + '</td><td class="wait">待开盘</td><td class="wait">—</td></tr>'; continue; }
+    const az = r.z, ad = actualDir(r), av = actualDiv(r);
+    const zOk = g.zone === az, dOk = g.dir === ad, vOk = g.div === av;
+    h += '<tr><td>' + d + '</td><td>' + g.zone + ' / ' + g.dir + ' / ' + g.div + (g.note ? '<div class="muted">' + g.note.replace(/</g, '&lt;') + '</div>' : '') + '</td>'
+      + '<td>' + r.T + ' ' + az + ' / ' + (r.s > 0 ? '+' : '') + r.s.toFixed(2) + '% ' + ad + ' / ' + (r.D > 0 ? '+' : '') + (r.D == null ? '—' : r.D.toFixed(2)) + 'pp ' + av + '</td>'
+      + '<td>' + (zOk ? '<span class="ok">档位✓</span>' : '<span class="bad">档位✗</span>') + ' ' + (dOk ? '<span class="ok">方向✓</span>' : '<span class="bad">方向✗</span>') + ' ' + (vOk ? '<span class="ok">分化✓</span>' : '<span class="bad">分化✗</span>') + '</td></tr>';
+  }
+  h += '</tbody></table>';
+  $('#answers').innerHTML = h;
+
+  const done = ds.map((d) => ({ d, g: store[d], r: byDate[d] })).filter((x) => x.r);
+  let hz = done.filter((x) => x.g.zone === x.r.z).length;
+  let hd = done.filter((x) => x.g.dir === actualDir(x.r)).length;
+  let hv = done.filter((x) => x.g.div === actualDiv(x.r)).length;
+  const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
+  $('#stats').innerHTML = [['已对答案', done.length + ' 次'], ['档位命中', pct(hz, done.length)], ['方向命中', pct(hd, done.length)], ['分化命中', pct(hv, done.length)]]
+    .map(([k, v]) => '<div class="sbox"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>').join('');
+}
+renderAnswers();
+</script>
+
+<script>/*HIDEBLOCKS 9683da43*/
+/*HIDEBLOCKS v1  长按任意小块（卡片 .card / 面板 [data-panel] / 案例 .case）→ 隐藏并记住；底部浮条可恢复 */
+(function () {
+  if (window.__hbInit) return;
+  window.__hbInit = true;
+  // 「隐藏功能解释小字」：App 设置开启时给 <html> 加 .help-off，用下面的 CSS 隐藏说明性小字
+  (function () {
+    if (document.getElementById('hbHelpStyle')) return;
+    var st = document.createElement('style');
+    st.id = 'hbHelpStyle';
+    st.textContent = 'html.help-off .hint:not(#pushDate),html.help-off .foot,html.help-off .note,html.help-off .holnote,'
+      + 'html.help-off .toolfoot,html.help-off .tblx-hint,html.help-off .mhelp,html.help-off #simhint,'
+      + 'html.help-off #nowMark{display:none!important}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
+
+  var PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/i, '') || 'index';
+  var KEY = 'astock.hiddenBlocks.v1';
+  var SEL = '.card, [data-panel], .case';
+  function readAll() {
+    try { var o = JSON.parse(localStorage.getItem(KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
+  }
+  function writeAll(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  var all = readAll();
+  if (!Array.isArray(all[PAGE])) all[PAGE] = [];
+  var list = all[PAGE];
+
+  function els() {
+    return Array.prototype.slice.call(document.querySelectorAll(SEL)).filter(function (e) {
+      return !(e.closest && e.closest('#modal'));
+    });
+  }
+  function titleOf(el) {
+    var t = el.querySelector('h2,h3,.ttl > div,.ttl,.nm,.state-title,.case .nm,summary');
+    var s = '';
+    if (t) {
+      var c = t.cloneNode(true);
+      var hs = c.querySelectorAll('.hint,.chg,.tag,.habit,.kind');
+      for (var hi = 0; hi < hs.length; hi++) hs[hi].parentNode.removeChild(hs[hi]);
+      s = c.textContent;
+    } else s = el.getAttribute('data-panel') || '小块';
+    return (s || '小块').replace(/\s+/g, ' ').trim().slice(0, 20);
+  }
+
+  var bar = document.createElement('div');
+  bar.id = 'hblockbar';
+  bar.style.cssText = 'display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99990;background:#1b2333;border:1px solid #33415c;border-radius:999px;padding:6px 10px 6px 12px;font-size:12px;color:#c3ccdb;box-shadow:0 4px 14px rgba(0,0,0,.35);align-items:center;gap:8px';
+  bar.innerHTML = '<span id="hblocktxt"></span><button id="hblockbtn" type="button" style="background:#2a3850;border:0;color:#8ab4ff;border-radius:999px;padding:3px 10px;font-size:12px">恢复</button>';
+  function mountBar() { if (!document.getElementById('hblockbar')) document.body.appendChild(bar); }
+  function renderBar() {
+    var n = list.length;
+    bar.style.display = n ? 'flex' : 'none';
+    var t = document.getElementById('hblocktxt');
+    if (t) t.textContent = '已隐藏 ' + n + ' 个小块';
+  }
+  function apply() {
+    var es = els();
+    for (var i = 0; i < es.length; i++) {
+      if (list.indexOf(i) >= 0) es[i].style.display = 'none';
+    }
+    renderBar();
+  }
+  function hide(el) {
+    // 看板面板：走面板自带的 × 机制（设置页「已隐藏的面板」可恢复）
+    if (el.hasAttribute('data-panel')) {
+      var btns = el.querySelectorAll('.pbtn');
+      for (var j = 0; j < btns.length; j++) {
+        var tx = (btns[j].textContent || '').trim();
+        if (tx === '×' || tx === '✕' || tx === 'x') { suppress = false; btns[j].click(); return; }
+      }
+    }
+    var es = els(), i = es.indexOf(el);
+    if (i < 0) return;
+    if (list.indexOf(i) < 0) list.push(i);
+    el.style.display = 'none';
+    writeAll(all);
+    renderBar();
+    try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  }
+  function restoreAll() {
+    list.length = 0; all[PAGE] = list; writeAll(all);
+    var es = els();
+    for (var i = 0; i < es.length; i++) {
+      if (!es[i].hasAttribute('data-panel') || es[i].style.display === 'none') es[i].style.display = '';
+    }
+    renderBar();
+  }
+  // ---- 长按菜单：先问你「看说明 / 隐藏这块 / 取消」 ----
+  var menuEl = null;
+  function ensureMenu() {
+    if (menuEl) return menuEl;
+    var st = document.createElement('style');
+    st.id = 'hbmenuStyle';
+    st.textContent = '.hbmenu{position:fixed;inset:0;z-index:99995;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center}'
+      + '.hbmenu[hidden]{display:none}'
+      + '.hbmenu-box{background:var(--card,#1b2130);color:var(--fg,#e6ebf5);width:100%;max-width:540px;border-radius:18px 18px 0 0;padding:14px 16px 18px;box-sizing:border-box}'
+      + '.hbmenu-t{font-weight:700;font-size:15px;margin-bottom:6px}'
+      + '.hbmenu-x{font-size:13px;line-height:1.6;white-space:pre-wrap;max-height:38vh;overflow:auto;color:var(--fg2,#b9c3d3)}'
+      + '.hbmenu-x:empty{display:none}'
+      + '.hbmenu button{display:block;width:100%;margin-top:9px;padding:11px 12px;border-radius:11px;border:1px solid var(--line,#2a3140);background:rgba(127,127,127,.06);color:inherit;font-size:15px;text-align:left}'
+      + '.hbmenu button.hide{color:#ff9a90}'
+      + '.hbmenu button.cancel{color:var(--fg2,#9aa6b8)}';
+    (document.head || document.documentElement).appendChild(st);
+    var d = document.createElement('div');
+    d.className = 'hbmenu'; d.id = 'hbmenu'; d.hidden = true;
+    d.innerHTML = '<div class="hbmenu-box"><div class="hbmenu-t" id="hbmenu-t"></div><div class="hbmenu-x" id="hbmenu-x"></div>'
+      + '<button type="button" class="hide" id="hbmenu-hide">隐藏这块</button>'
+      + '<button type="button" class="cancel" id="hbmenu-cancel">取消</button></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (e) { if (e.target === d) closeMenu(); });
+    document.getElementById('hbmenu-cancel').addEventListener('click', closeMenu);
+    document.getElementById('hbmenu-hide').addEventListener('click', function () {
+      var el = d._el; closeMenu(); if (el) hide(el);
+    });
+    menuEl = d;
+    return d;
+  }
+  function closeMenu() { if (menuEl) menuEl.hidden = true; }
+  function explainOf(el) {
+    var out = [], pd = el.querySelector('.pdesc');
+    if (pd) out.push(pd.textContent);
+    var ns = el.querySelectorAll('.hint,.foot,.note,.holnote,.toolfoot,.tblx-hint,.mhelp,#simhint,#nowMark,.sub,.desc');
+    for (var i = 0; i < ns.length; i++) out.push(ns[i].textContent);
+    var seen = {}, res = [];
+    for (var j = 0; j < out.length; j++) {
+      var tx = (out[j] || '').replace(/\s+/g, ' ').trim();
+      if (tx.length > 4 && !seen[tx]) { seen[tx] = 1; res.push(tx); }
+    }
+    var s = res.join('\n');
+    return s.length > 900 ? s.slice(0, 900) + ' …' : s;
+  }
+  function openMenu(el) {
+    var m = ensureMenu();
+    m._el = el;
+    document.getElementById('hbmenu-t').textContent = '「' + titleOf(el) + '」';
+    document.getElementById('hbmenu-x').textContent = explainOf(el);
+    m.hidden = false;
+  }
+
+  function init() {
+    mountBar();
+    document.getElementById('hblockbtn').addEventListener('click', restoreAll);
+    apply();
+  }
+
+  var timer = null, sx = 0, sy = 0, suppress = false;
+  function clearT() { if (timer) { clearTimeout(timer); timer = null; } }
+  document.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var t = e.target && e.target.closest ? e.target.closest(SEL) : null;
+    if (!t) return;
+    if (e.target.closest('input,select,textarea,button,a,.modal,#modal')) return;
+    if (e.target.closest('.no-hide')) return;
+    sx = e.clientX; sy = e.clientY;
+    clearT();
+    timer = setTimeout(function () {
+      timer = null;
+      suppress = true;
+      setTimeout(function () { suppress = false; }, 450);
+      openMenu(t);
+    }, 550);
+  }, { passive: true });
+  document.addEventListener('pointermove', function (e) {
+    if (timer && (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8)) clearT();
+  }, { passive: true });
+  document.addEventListener('pointerup', clearT, { passive: true });
+  document.addEventListener('pointercancel', clearT, { passive: true });
+  document.addEventListener('click', function (e) {
+    if (suppress && e.isTrusted) { e.stopPropagation(); e.preventDefault(); suppress = false; }
+  }, true);
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  window.__hiddenBlocks = {
+    page: PAGE,
+    list: function () {
+      var es = els(), out = [];
+      for (var i = 0; i < list.length; i++) {
+        var e = es[list[i]];
+        out.push({ i: list[i], title: e ? titleOf(e) : '小块' });
+      }
+      return out;
+    },
+    restoreAll: function () { restoreAll(); },
+    addPage: function () { all[PAGE] = list; writeAll(all); }
+  };
+})();
+
+</script>
+</body></html>
