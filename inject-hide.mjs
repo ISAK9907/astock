@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 export function injectHide(file) {
   let s = readFileSync(file, 'utf8');
   const hide = readFileSync(new URL('./hide-blocks.js', import.meta.url), 'utf8').replace(/<\/script>/gi, '<\\/script>');
+  if (/<html\s/.test(s) && !/<html[^>]*\bclass="[^"]*help-off/.test(s)) s = s.replace(/<html\s/, '<html class="help-off" ');
   const h = createHash('sha1').update(hide).digest('hex').slice(0, 8);
   const mark = '/*HIDEBLOCKS ' + h + '*/';
   if (s.includes(mark)) return;

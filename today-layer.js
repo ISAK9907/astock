@@ -96,7 +96,7 @@
         + cell('上证指数', sh.v, '较前日 ' + (sh.d || '—'), dcol)
         + '</div>'
         + '<div class="tld-v"><b>' + (preClose ? '环境：' : '今日环境：') + '</b>温度 ' + ti.T + '（' + esc(ti.zone) + '）· 红盘率 ' + ti.rate + '% · 涨停 ' + ti.zt + ' / 跌停 ' + ti.dt + ' · 成交 ' + esc(amt.v) + ' → ' + ztxt + '</div>'
-        + '<div class="tld-v" style="color:var(--dim);font-size:11px">恐慌分位 ' + sent + ' → 老温度 T1 ' + ti.T1 + '（v1 口径，对照）· 家数为通达信日线自算（含 ST），与东财行情家数略有出入</div>';
+        + '<div class="tld-v tld-sub" style="color:var(--dim);font-size:11px">恐慌分位 ' + sent + ' → 老温度 T1 ' + ti.T1 + '（v1 口径，对照）· 家数为通达信日线自算（含 ST），与东财行情家数略有出入</div>';
     } else {
       html += '<div class="tld-grid">'
         + cell('恐慌分位', sent == null ? '—' : sent, zone + (D.type ? ' · ' + D.type : ''))

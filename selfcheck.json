@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T03:23:44.147Z",
+ "at": "2026-12-28T04:28:07.895Z",
  "expected": "2026-12-25",
  "ok": true,
  "checks": [
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-28T03:22:19.123Z（0.0h 前）"
+   "detail": "生成于 2026-12-28T04:24:25.851Z（0.1h 前）"
   },
   {
    "group": "看板",
@@ -49,7 +49,7 @@
    "group": "速查卡",
    "name": "今日已重出",
    "ok": true,
-   "detail": "mtime 2026/12/25 15:41:11"
+   "detail": "mtime 2026/12/28 12:24:26"
   },
   {
    "group": "事件触发",
@@ -67,7 +67,7 @@
    "group": "事件触发",
    "name": "event-triggers.html 存在",
    "ok": true,
-   "detail": "426 KB"
+   "detail": "427 KB"
   },
   {
    "group": "板块强度",
@@ -85,7 +85,7 @@
    "group": "板块强度",
    "name": "sector-strength.html 存在",
    "ok": true,
-   "detail": "197 KB"
+   "detail": "198 KB"
   },
   {
    "group": "盘感",
@@ -133,43 +133,43 @@
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 745883 B e93564588f998c62"
+   "detail": "index.html 746555 B e072121c2e83a4fe"
   },
   {
    "group": "线上",
    "name": "速查卡 线上=本地",
    "ok": true,
-   "detail": "shock-card.html 177099 B 0d91a1fc28ba5522"
+   "detail": "shock-card.html 177763 B 6482f3316754f5cc"
   },
   {
    "group": "线上",
    "name": "事件触发 线上=本地",
    "ok": true,
-   "detail": "event-triggers.html 250239 B a5012207ac3287e4"
+   "detail": "event-triggers.html 250903 B b7776255f5afd8ce"
   },
   {
    "group": "线上",
    "name": "板块强度 线上=本地",
    "ok": true,
-   "detail": "sector-strength.html 198217 B 44560176dda4c85a"
+   "detail": "sector-strength.html 198881 B a9a22487c4140ef2"
   },
   {
    "group": "线上",
    "name": "盘感 线上=本地",
    "ok": true,
-   "detail": "intuition.html 457213 B af8ab2e896d1c72f"
+   "detail": "intuition.html 457877 B 009c5e50d4459401"
   },
   {
    "group": "线上",
    "name": "温度 线上=本地",
    "ok": true,
-   "detail": "temperature.html 34257 B f31dc99130d42da8"
+   "detail": "temperature.html 34942 B d2e097d07f834d85"
   },
   {
    "group": "线上",
    "name": "直觉训练 线上=本地",
    "ok": true,
-   "detail": "guess.html 22832 B fb644c57af0a92aa"
+   "detail": "guess.html 23496 B 8b98813dcb40b429"
   }
  ]
 }
