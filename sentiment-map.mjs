@@ -88,7 +88,7 @@ export function buildSeries(counts, window = 0) {
 // ---------------------------------------------------------------------------
 export const TIER_PCT = [
   { name: '粉', label: '最严重的 5%', pct: 0.05, sentLo: 95, color: '#ec4899' },
-  { name: '紫', label: '最严重的 3%', pct: 0.03, sentLo: 97, color: '#a855f7' },
+  { name: '紫', label: '最严重的 3%', pct: 0.03, sentLo: 97, color: '#ef4444' },
   { name: '橙', label: '最严重的 1%', pct: 0.01, sentLo: 99, color: '#f59e0b' },
 ];
 

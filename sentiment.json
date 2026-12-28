@@ -19,7 +19,7 @@
    "label": "最严重的 3%",
    "pct": 0.03,
    "sentLo": 97,
-   "color": "#a855f7",
+   "color": "#ef4444",
    "sentHi": 99
   },
   {

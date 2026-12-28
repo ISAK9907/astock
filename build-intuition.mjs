@@ -130,9 +130,9 @@ const DFIG = (() => {
     macd += `<rect x="${(X(i) - 2.2).toFixed(1)}" y="${Math.min(y, Y0).toFixed(1)}" width="4.4" height="${Math.abs(y - Y0).toFixed(1)}" fill="${hh >= 0 ? '#ff5a5a' : '#22c55e'}" opacity=".7"/>`;
   }
   macd += dLine(dif.map((v, i) => [X(i), Y(v)]), '#ffb020', 1.8);
-  macd += dLine(dea.map((v, i) => [X(i), Y(v)]), '#c084fc', 1.8);
+  macd += dLine(dea.map((v, i) => [X(i), Y(v)]), '#5aaaff', 1.8);
   macd += dText(20, 16, 'DIF = EMA(12) − EMA(26)', '#ffb020', 10);
-  macd += dText(196, 16, 'DEA = EMA(DIF, 9)', '#c084fc', 10);
+  macd += dText(196, 16, 'DEA = EMA(DIF, 9)', '#5aaaff', 10);
   macd += dText(20, 32, '柱 = 2 × (DIF − DEA)   红 = DIF 在 DEA 上方', '#8b9bb5', 9.5);
   macd += '</svg>';
 
@@ -156,7 +156,7 @@ const DFIG = (() => {
   const ce = [[14, 62], [40, 60], [62, 56], [86, 46], [112, 36], [140, 30], [165, 32], [190, 38], [215, 38], [245, 30], [275, 26], [300, 28], [326, 32]];
   let cross = `<svg viewBox="0 0 340 100">`;
   cross += `<line x1="10" y1="44" x2="326" y2="44" stroke="#3a4a66" stroke-dasharray="4 3"/>` + dText(330, 47, '零轴', '#8b9bb5', 8.5, 'end');
-  cross += dLine(cd, '#ffb020', 1.8) + dLine(ce, '#c084fc', 1.8);
+  cross += dLine(cd, '#ffb020', 1.8) + dLine(ce, '#5aaaff', 1.8);
   cross += `<circle cx="50" cy="58" r="3.2" fill="#ff5a5a"/><circle cx="178" cy="40" r="3.2" fill="#22c55e"/><circle cx="228" cy="28" r="3.2" fill="#ff5a5a"/>`;
   cross += dText(14, 92, '①零轴下金叉=弱反弹', '#ff8e84', 9) + dText(134, 92, '②零轴上死叉=走弱', '#8fdc9a', 9) + dText(238, 92, '③零轴上金叉=强', '#ff8e84', 9);
   cross += '</svg>';
@@ -286,7 +286,7 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>盘感 · 寒武纪</title>
 <style>
-:root{--bg:#0b1018;--card:#151d2c;--line:#26324a;--fg:#e6ecf6;--fg2:#9fb0c8;--fg3:#6b7c96;--red:#ff5a5a;--green:#22c55e;--blue:#5aaaff;--amber:#ffb020;--purple:#c084fc}
+:root{--bg:#0b1018;--card:#151d2c;--line:#26324a;--fg:#e6ecf6;--fg2:#9fb0c8;--fg3:#6b7c96;--red:#ff5a5a;--green:#22c55e;--blue:#5aaaff;--amber:#ffb020;--purple:#5aaaff}
 html[data-theme=light]{--bg:#f4f6fb;--card:#ffffff;--line:#dfe6f2;--fg:#0f1a2b;--fg2:#5a6b82;--fg3:#8a9ab0;--red:#d64545;--green:#1f9d55;--blue:#2463c9;--amber:#b97000;--purple:#7c3aed}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-text-size-adjust:100%}
@@ -622,7 +622,7 @@ function drawDay(mainEl, macdEl, volEl, di, k, sims, opts) {
   M = Math.max(0.3, M) * 1.12;
   const lo = -M, hi = M;
   const Y = (val) => MT + ((hi - val) / (hi - lo)) * (HM - MT - MB);
-  const pal = ['#ff7ab8', '#c084fc', '#5ad1a8', '#ff8a8a', '#8ab4ff'];
+  const pal = ['#ff7ab8', '#5aaaff', '#5ad1a8', '#ff8a8a', '#8ab4ff'];
   let s = '<svg viewBox="0 0 ' + W + ' ' + HM + '" preserveAspectRatio="xMidYMid meet">';
   // 网格
   for (const tv of niceTicks(lo, hi, 4)) {
@@ -670,7 +670,7 @@ function drawDay(mainEl, macdEl, volEl, di, k, sims, opts) {
     const yy = Y2(h[t]);
     s2 += '<rect x="' + (X(t) - cw / 2).toFixed(1) + '" y="' + Math.min(yy, zero).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + Math.abs(yy - zero).toFixed(1) + '" fill="' + (h[t] >= 0 ? '#ff5a5a' : '#22c55e') + '" opacity=".75"/>';
   }
-  for (const [arr, col] of [[df, '#ffb020'], [de, '#c084fc']]) {
+  for (const [arr, col] of [[df, '#ffb020'], [de, '#5aaaff']]) {
     const p = []; for (let t = 0; t <= k; t++) p.push(X(t).toFixed(1) + ',' + Y2(arr[t]).toFixed(1));
     s2 += '<polyline fill="none" stroke="' + col + '" stroke-width="1.5" points="' + p.join(' ') + '"/>';
   }
@@ -1226,7 +1226,7 @@ function caseMacdSvg(di, k, big) {
   o += '<line x1="6" y1="' + zero.toFixed(1) + '" x2="' + (W - 6) + '" y2="' + zero.toFixed(1) + '" stroke="#3a4a66" stroke-width="1"/>';
   const cw = Math.max(1.2, (W - 12) / 47 * 0.52);
   for (let t = 0; t < 48; t++) { const yy = Y(h[t]); o += '<rect x="' + (X(t) - cw / 2).toFixed(1) + '" y="' + Math.min(yy, zero).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + Math.abs(yy - zero).toFixed(1) + '" fill="' + (h[t] >= 0 ? '#ff5a5a' : '#22c55e') + '" opacity=".75"/>'; }
-  for (const [arr, col] of [[df, '#ffb020'], [de, '#c084fc']]) { const p = []; for (let t = 0; t < 48; t++) p.push(X(t).toFixed(1) + ',' + Y(arr[t]).toFixed(1)); o += '<polyline fill="none" stroke="' + col + '" stroke-width="' + (big ? 1.6 : 1.4) + '" points="' + p.join(' ') + '"/>'; }
+  for (const [arr, col] of [[df, '#ffb020'], [de, '#5aaaff']]) { const p = []; for (let t = 0; t < 48; t++) p.push(X(t).toFixed(1) + ',' + Y(arr[t]).toFixed(1)); o += '<polyline fill="none" stroke="' + col + '" stroke-width="' + (big ? 1.6 : 1.4) + '" points="' + p.join(' ') + '"/>'; }
   o += '<line x1="' + X(k).toFixed(1) + '" y1="2" x2="' + X(k).toFixed(1) + '" y2="' + (H - 2) + '" stroke="#ffb020" stroke-width="1" stroke-dasharray="4 3"/>';
   o += '<text x="' + (W - 4) + '" y="' + (MT + 8) + '" fill="#8b9bb5" font-size="9" text-anchor="end">±' + m.toFixed(1) + '</text>';
   return o + '</svg>';

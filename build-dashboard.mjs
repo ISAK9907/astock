@@ -780,7 +780,7 @@ const statePanel = senti
       <div class="sect" style="margin-top:14px">恐慌分位 · 每日散点</div>
       <div id="sentChart"></div>
       <div class="tiny" style="margin-top:4px">左轴 = <b>情绪分</b>（0~100，与上方刻度同一量纲，越高越恐慌），右轴 = <b>乐观指数</b>（= 100 − 情绪分，镜像，越高越乐观），横轴 = 交易日；两侧是同一个分布（都是 N(50, 15²)）的两种读法，共用网格线。滚轮缩放 · 拖拽平移（与 K 线图联动）；悬停/点按看该日跌停家数。<br>
-        彩点：<i class="mk" style="background:#ec4899"></i><i class="mk" style="background:#a855f7"></i><i class="mk" style="background:#f59e0b"></i>恐慌侧（粉/紫/橙，情绪分前 5%/3%/1%）；
+        彩点：<i class="mk" style="background:#ec4899"></i><i class="mk" style="background:#ef4444"></i><i class="mk" style="background:#f59e0b"></i>恐慌侧（粉/紫/橙，情绪分前 5%/3%/1%）；
         <i class="mk" style="background:#22d3ee"></i><i class="mk" style="background:#2dd4bf"></i><i class="mk" style="background:#22c55e"></i>乐观侧（青/碧/绿，乐观指数前 5%/3%/1%，即情绪分最<b>低</b>的那部分）。两侧同一分位、不同色相，一个点只会命中一侧。<br>
         叠加两条指数线（<b>以显示区间第一个点为 0%，且 0% 就落在 50 中位线上</b>；百分比刻度在最右侧，围绕 0 对称）：<span style="color:#f0a24b">━</span> 上证指数
         <span style="color:#7c8cf8">━</span> 中证2000 · <b>线在中位线以上就是相对区间首点涨、以下就是跌</b> · 真实点位见折线图例与悬停卡片。</div>
@@ -1421,7 +1421,7 @@ ${autoHtml}
   <div class="panel" data-panel="candles"><div class="phead"><h2>上证指数 <span class="chg" data-chg="cdSh"></span></h2>
       <span class="hint">日线 · 滚轮缩放 / 拖拽平移（四图联动）·
         <i class="mk" style="background:#ec4899"></i>最严重 5%
-        <i class="mk" style="background:#a855f7"></i>最严重 3%        <i class="mk" style="background:#f59e0b"></i>最严重 1%<span class="tiny">（档位按恐慌分位切：最严重的 5% / 3% / 1%）</span><span class="tiny" style="margin-left:9px"><i class="mk" style="background:transparent;box-shadow:inset 0 0 0 1.4px #ec4899;opacity:.8"></i>半透明圈＝盘中口径</span></span></div>
+        <i class="mk" style="background:#ef4444"></i>最严重 3%        <i class="mk" style="background:#f59e0b"></i>最严重 1%<span class="tiny">（档位按恐慌分位切：最严重的 5% / 3% / 1%）</span><span class="tiny" style="margin-left:9px"><i class="mk" style="background:transparent;box-shadow:inset 0 0 0 1.4px #ec4899;opacity:.8"></i>半透明圈＝盘中口径</span></span></div>
     <svg id="cdSh" viewBox="0 0 500 280"></svg>
   </div>
   <div class="panel" data-panel="cyb"><div class="phead"><h2>双创 <span class="hint">创业板 + 科创板 · 日线</span></h2></div>
