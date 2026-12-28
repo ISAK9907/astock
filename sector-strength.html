@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A股 板块涨幅榜</title><style>
+<!doctype html><html class="help-off" lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A股 板块涨幅榜</title><style>
 :root{--bg:#0f1420;--card:#151d2c;--line:#26324a;--fg:#e6edf7;--fg2:#9aa7bd;--red:#e0453a;--grn:#2f9e6e;--acc:#5aaaff}
 body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:10px 10px 30px}
 .wrap{max-width:980px;margin:0 auto}
@@ -161,7 +161,7 @@ segEl.addEventListener('click', (e) => { const b = e.target.closest('button'); i
 drawTrend();
 
 </script>
-<script>/*HIDEBLOCKS 9683da43*/
+<script>/*HIDEBLOCKS 735ad0f6*/
 /*HIDEBLOCKS v1  长按任意小块（卡片 .card / 面板 [data-panel] / 案例 .case）→ 隐藏并记住；底部浮条可恢复 */
 (function () {
   if (window.__hbInit) return;
@@ -173,7 +173,11 @@ drawTrend();
     st.id = 'hbHelpStyle';
     st.textContent = 'html.help-off .hint:not(#pushDate),html.help-off .foot,html.help-off .note,html.help-off .holnote,'
       + 'html.help-off .toolfoot,html.help-off .tblx-hint,html.help-off .mhelp,html.help-off #simhint,'
-      + 'html.help-off #nowMark{display:none!important}';
+      + 'html.help-off #nowMark,'
+      + 'html.help-off .muted,html.help-off .legend,html.help-off .mark,html.help-off .gmark,html.help-off .gscale,'
+      + 'html.help-off .sub,html.help-off .sub2,html.help-off .hmhint,html.help-off .hmleg,html.help-off .swhint,'
+      + 'html.help-off .kv .s,html.help-off .tld-c .s,html.help-off .tld-tip,html.help-off .tld-g,html.help-off .tld-sub,'
+      + 'html.help-off .ev-meta,html.help-off .ev-days,html.help-off .rv-foot,html.help-off .hmleg{display:none!important}';
     (document.head || document.documentElement).appendChild(st);
   })();
 
