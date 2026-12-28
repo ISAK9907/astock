@@ -30,9 +30,9 @@
   st.textContent =
     '.tldcard{background:var(--card,#1b2130);border:1px solid var(--line,#2a3140);border-radius:10px;padding:11px 13px;margin:0 0 12px}'
     + '.tldcard .tld-h{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}'
-    + '.tldcard .tld-h b{font-size:15px}'
-    + '.tldcard .tld-h .tld-d{color:var(--dim,#7b8698);font-size:11px}'
-    + '.tldcard .tld-h .tld-tip{margin-left:auto;color:var(--dim,#7b8698);font-size:10.5px}'
+    + '.tldcard .tld-h b{font-size:15px;white-space:nowrap;flex:0 0 auto}'
+    + '.tldcard .tld-h .tld-d{color:var(--dim,#7b8698);font-size:11px;white-space:nowrap}'
+    + '.tldcard .tld-h .tld-tip{margin-left:auto;color:var(--dim,#7b8698);font-size:10.5px;white-space:nowrap}'
     + '.tldcard .tld-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}'
     + '@media(max-width:380px){.tldcard .tld-grid{grid-template-columns:repeat(2,1fr)}}'
     + '.tldcard .tld-grid.tld-env3{grid-template-columns:repeat(3,1fr)}'
@@ -86,7 +86,7 @@
     var nowD = new Date();
     var todayIso = nowD.getFullYear() + '-' + ('0' + (nowD.getMonth() + 1)).slice(-2) + '-' + ('0' + nowD.getDate()).slice(-2);
     var preClose = dk !== todayIso;
-    var html = '<div class="tld-h"><b>' + (preClose ? '速览' : '今日速览') + '</b><span class="tld-d">' + esc(dk) + (preClose ? ' 收盘（上一交易日）' : '') + '</span><span class="tld-tip">数字出处点面板上的 ⓘ</span></div>';
+    var html = '<div class="tld-h"><b>' + (preClose ? '速览' : '今日速览') + '</b><span class="tld-d">' + esc(dk) + (preClose ? ' 收盘（上一交易日）' : '') + '</span><span class="tld-tip">点 ⓘ 看出处</span></div>';
     if (ti && ti.T != null) {
       var dstr = ti.D == null ? '—' : (ti.D > 0 ? '+' : '') + ti.D.toFixed(2) + 'pp';
       var ztxt = ti.T < 20 ? '极弱区 · 负螺旋' : ti.T >= 80 ? '沸腾区 · 正螺旋' : '常温区';
