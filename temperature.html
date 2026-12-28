@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>温度 · 情绪温度计</title>
 <style>
-:root{--bg:#0b1018;--card:#151d2c;--line:#26324a;--fg:#e6ecf6;--fg2:#9fb0c8;--fg3:#6b7c96;--red:#ff5a5a;--green:#22c55e;--blue:#5aaaff;--amber:#ffb020}
+:root{--bg:#0b1018;--card:#151d2c;--line:#26324a;--fg:#e6ecf6;--fg2:#9fb0c8;--fg3:#6b7c96;--red:#f23645;--green:#00b578;--blue:#5aaaff;--amber:#ffb020}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:980px;margin:0 auto;padding:10px 12px 40px}
@@ -34,7 +34,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 th{color:var(--fg3);font-weight:500}
-.up{color:#ff5a5a}.dn{color:#22c55e}
+.up{color:#f23645}.dn{color:#00b578}
 svg{display:block;width:100%;height:auto}
 .legend{font-size:11px;color:var(--fg2);margin-top:2px}
 h2{font-size:14px;margin:0 0 4px}
@@ -205,13 +205,13 @@ $('#sigList').innerHTML = D.signals.length ? D.signals.slice().reverse().map((s)
   }
   let dT = '', dP = '';
   for (let i = 0; i < n; i++) { const xx = x(i).toFixed(1); dT += (i ? 'L' : 'M') + xx + ' ' + yT(rows[i][1]).toFixed(1); dP += (i ? 'L' : 'M') + xx + ' ' + yP(px[i]).toFixed(1); }
-  s += '<path d="' + dP + '" fill="none" stroke="#ff8c5a" stroke-width="1.4" opacity=".85"/>';
-  s += '<path d="' + dT + '" fill="none" stroke="#5aaaff" stroke-width="2"/>';
+  s += '<path d="' + dP + '" fill="none" stroke="#f5c542" stroke-width="1.4" opacity=".85"/>';
+  s += '<path d="' + dT + '" fill="none" stroke="var(--fg)" stroke-width="2"/>';
   for (const d of [0, Math.floor(n / 3), Math.floor(2 * n / 3), n - 1]) {
     s += '<text x="' + x(d) + '" y="' + (H - 4) + '" font-size="9" fill="#6b7c96" text-anchor="middle">' + rows[d][0].slice(5) + '</text>';
   }
-  s += '<text x="' + (W - R + 4) + '" y="' + (Tp + 8) + '" font-size="9" fill="#ff8c5a">' + pmax.toFixed(0) + '</text>';
-  s += '<text x="' + (W - R + 4) + '" y="' + (H - B) + '" font-size="9" fill="#ff8c5a">' + pmin.toFixed(0) + '</text>';
+  s += '<text x="' + (W - R + 4) + '" y="' + (Tp + 8) + '" font-size="9" fill="#f5c542">' + pmax.toFixed(0) + '</text>';
+  s += '<text x="' + (W - R + 4) + '" y="' + (H - B) + '" font-size="9" fill="#f5c542">' + pmin.toFixed(0) + '</text>';
   s += '</svg>';
   document.getElementById('chart').innerHTML = s;
 })();
