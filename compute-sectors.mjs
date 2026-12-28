@@ -1,10 +1,9 @@
-// 板块涨幅榜 · 计算：当日成交额前 100 的概念 → 按当日跌幅涨幅排序（v2，不再用三因子打分）
+// 板块涨幅榜 · 计算：全部有效概念 → 按当日涨跌幅排序（v3，不设池）
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const U = JSON.parse(readFileSync('sector-cache/universe.json', 'utf8'));
 const K = JSON.parse(readFileSync('sector-cache/klines.json', 'utf8'));
 const FROM = '2024-07-01';
-const POOL_N = 100;          // 动态池：当日成交额前 100
 const BLACK = /ST|摘帽|退市|次新|新股|昨日|涨停|连板|预增|预减|季报|中报|年报|同花顺|融资融券|沪股通|深股通|MSCI|标普|富时|机构|基金|社保|QFII|北向|转债|送转|高送转|分拆|回购|增持|减持|定增|配股|质押|商誉|破净|低价|高价|AH|B股|红筹|独角兽|专精特新|百元|龙头|妖股|热门|低价股/;
 
 const codes = Object.keys(U).filter((c) => Array.isArray(K[c]) && K[c].length >= 60 && !BLACK.test(U[c].name || ''));
@@ -34,9 +33,8 @@ for (let di = 20; di < dates.length; di++) {
     rows.push({ si, r1: (c / pc - 1) * 100, r5: (c / p5[4] - 1) * 100, amt });
   }
   if (rows.length < 20) continue;
-  // 动态池：当日成交额前 POOL_N
-  rows.sort((a, b) => b.amt - a.amt);
-  const pool = rows.slice(0, POOL_N);
+  // v3：不设池，全部有效概念都参与排名
+  const pool = rows;
   // 排序：当日涨幅（%）降序，同涨幅按成交额
   pool.sort((a, b) => b.r1 - a.r1 || b.amt - a.amt);
   const top = pool.slice(0, 10).map((x) => [x.si, +x.r1.toFixed(2), +(x.amt / 1e8).toFixed(1), +x.r5.toFixed(2)]);
@@ -61,7 +59,7 @@ for (const d of Object.keys(days)) {
 }
 const out = {
   v: 2, generatedAt: new Date().toISOString(), from: dates[0], to: dates[dates.length - 1],
-  rules: { source: '同花顺概念指数(885xxx/886xxx)', pool: `当日成交额前 ${POOL_N}`, sort: '当日涨跌幅（%）降序，同涨幅按成交额', fields: ['si', 'r1当日涨幅%', 'amt成交额亿', 'r5近5日涨幅%'], black: String(BLACK) },
+  rules: { source: '同花顺概念指数(885xxx/886xxx)', pool: '全部有效概念（不设池）', sort: '当日涨跌幅（%）降序，同涨幅按成交额', fields: ['si', 'r1当日涨幅%', 'amt成交额亿', 'r5近5日涨幅%'], black: String(BLACK) },
   sectors: codes.map((c) => ({ c, n: U[c].name })),
   dates,
   days,

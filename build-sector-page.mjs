@@ -58,7 +58,7 @@ svg{width:100%;height:auto;display:block}
 <div class="hmhint mhelp" id="hmHint"></div>
 <div class="hm" id="hm"></div>
 <div class="legend hmleg"><span>弱</span><span class="lg">${heatLegend}</span><span>强</span><span style="margin-left:8px">空白 = 未进前 10</span></div></div>
-<div class="foot">口径：同花顺概念指数（885xxx / 886xxx）日 K；概念池 = 同花顺概念中剔除 ST/次新/融资融券等交易属性、事件类后 ${D.sectors.length} 个；每天先取<b>当日成交额前 100</b> 个概念作为池，再按<b>当日涨跌幅（%）从高到低</b>排序（同涨幅按成交额）。<br>
+<div class="foot">口径：同花顺概念指数（885xxx / 886xxx）日 K；概念池 = 同花顺概念中剔除 ST/次新/融资融券等交易属性、事件类后 ${D.sectors.length} 个；全部有效概念都参与，按<b>当日涨跌幅（%）从高到低</b>排序（同涨幅按成交额），不设成交额池。<br>
 红涨绿跌。「上榜」= 当日涨幅前 10；「登顶」= 当日涨幅第 1 名；走势图 = 每日涨幅第 1 名的当日涨幅。数据：同花顺（主源），生成于 ${D.generatedAt.slice(0, 16).replace('T', ' ')} UTC。仅作统计参考，不构成投资建议。</div>
 </div>
 <script>
@@ -84,7 +84,7 @@ function top10(list, date) {
 function draw(date) {
   const top = (DATA.days[date] || {}).top || [];
   topEl.innerHTML = top10(top, date);
-  info.textContent = date + ' · 池内 ' + ((DATA.days[date] || {}).n || 0) + ' 个概念';
+  info.textContent = date + ' · 全部 ' + ((DATA.days[date] || {}).n || 0) + ' 个概念';
   const nt = document.getElementById('note');
   const p1 = top[0];
   nt.textContent = p1 ? (date + ' 榜首：' + names[p1[0]] + '（' + fmt(p1[1]) + '，成交 ' + p1[2].toFixed(1) + ' 亿，近5日 ' + fmt(p1[3]) + '）') : '';
