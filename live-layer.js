@@ -111,35 +111,8 @@
   function zoneOf(t) { return t < 20 ? '冰点' : t < 40 ? '冷' : t < 60 ? '常温' : t < 80 ? '热' : '沸点'; }
 
   function apply() {
-    var card = document.querySelector('.tldcard');
-    if (!card || !st.ok) return;
-    var tT = card.querySelector('.tld-c[data-hist="T"]');
-    var tD = card.querySelector('.tld-c[data-hist="D"]');
-    if (tT) {
-      tT.querySelector('.v').textContent = st.T.toFixed(1);
-      tT.querySelector('.s').textContent = zoneOf(st.T) + ' · 盘中实时';
-      tT.querySelector('.s').title = '按 120 日分位实时计算';
-    }
-    if (tD) {
-      tD.querySelector('.v').textContent = (st.D > 0 ? '+' : '') + st.D.toFixed(2) + 'pp';
-      tD.querySelector('.s').textContent = '中证2000 − 沪深300';
-    }
-    var cells = card.querySelectorAll('.tld-c');
-    for (var i = 0; i < cells.length; i++) {
-      if (!cells[i].getAttribute('data-hist') && cells[i].querySelector('.k') && cells[i].querySelector('.k').textContent === '上证指数') {
-        cells[i].querySelector('.v').textContent = st.sh.toFixed(2);
-        cells[i].querySelector('.s').textContent = '较昨收 ' + (st.shPct > 0 ? '+' : '') + st.shPct.toFixed(2) + '%';
-        cells[i].querySelector('.v').style.color = st.shPct < 0 ? '#3fa66b' : '#ef4d5a';
-      }
-    }
-    var lines = card.querySelectorAll('.tld-v');
-    if (lines.length) {
-      var zbRate = st.zt + st.zb > 0 ? Math.round(1000 * st.zb / (st.zt + st.zb)) / 10 : 0;
-      var zx = st.T < 20 ? '极弱区 · 负螺旋' : st.T >= 80 ? '沸腾区 · 正螺旋' : '常温区';
-      lines[0].innerHTML = '<b>实时 ' + st.at + '：</b>温度 ' + st.T.toFixed(1) + '（' + zoneOf(st.T) + '）· 红盘率 ' + st.rate + '% · 涨停 ' + st.zt + ' / 跌停 ' + st.dt + ' · 连板 ' + st.maxLb + ' 板 · 炸板率 ' + zbRate + '% → ' + zx;
-    }
-    var tip = card.querySelector('.tld-tip');
-    if (tip) tip.textContent = '实时 ' + st.at + ' 更新';
+    if (!st.ok) return;
+    // 顶部新卡片（阶段卡 + 温度/分化/涨跌停模块 + 分时 sparkline）由 today-layer.js 统一渲染/更新
     if (window.__tld && typeof window.__tld._livemark === 'function') { try { window.__tld._livemark(st); } catch (e) {} }
   }
 

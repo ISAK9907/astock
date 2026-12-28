@@ -962,8 +962,23 @@ const PDESC = {
 
 const panelsJs = readFileSync('panels.js', 'utf8');
 const todayLayerJs = readFileSync('today-layer.js', 'utf8'); const liveLayerJs = readFileSync('live-layer.js', 'utf8');
-let tempToday = null, tempHist = null;
-try { const _t = JSON.parse(readFileSync('temperature.json', 'utf8')); tempToday = _t.today; tempHist = _t.daily.filter((r) => r.T != null).slice(-30).map((r) => [r.d, r.T, r.D, r.rate, r.zt, r.dt, r.up, r.dn]); } catch (e) {} let liveTemp = null; try { const _lt = JSON.parse(readFileSync('temperature.json', 'utf8')); const _ds = _lt.daily.filter((r) => r.T != null); const _p = _ds.slice(-121, -1); liveTemp = { base: _ds[_ds.length - 1].d, rate: _p.map((r) => r.rate), zt: _p.map((r) => r.zt), maxLb: _p.map((r) => r.maxLb), zbRate: _p.map((r) => r.zbRate) }; } catch (e) {}
+let tempToday = null, tempHist = null, tempMeta = null, intradayToday = null;
+try {
+  const _t = JSON.parse(readFileSync('temperature.json', 'utf8'));
+  tempToday = _t.today;
+  tempHist = _t.daily.filter((r) => r.T != null).slice(-30).map((r) => [r.d, r.T, r.D, r.rate, r.zt, r.dt, r.up, r.dn]);
+  // 看板顶部「当前市场阶段」卡用的回测口径（全部来自 temperature.json，页面不自己瞎算）
+  tempMeta = { zones: _t.zones, stats: _t.stats, streak: _t.streak, backtestDays: _t.backtestDays, def: _t.def };
+  // 盘中分时指标（collect-intraday.mjs 每 5 分钟写 intraday-metrics.json）；没有当天数据就是空数组 → 页面显示空态
+  intradayToday = { date: tempToday ? tempToday.d : '', points: [] };
+  try {
+    const _im = JSON.parse(readFileSync('intraday-metrics.json', 'utf8'));
+    const _dk = tempToday ? tempToday.d : Object.keys(_im || {}).sort().pop();
+    const _pts = _im && _dk && _im[_dk] && Array.isArray(_im[_dk].points) ? _im[_dk].points : [];
+    if (_dk) intradayToday = { date: _dk, points: _pts };
+  } catch (e) {}
+} catch (e) {}
+let liveTemp = null; try { const _lt = JSON.parse(readFileSync('temperature.json', 'utf8')); const _ds = _lt.daily.filter((r) => r.T != null); const _p = _ds.slice(-121, -1); liveTemp = { base: _ds[_ds.length - 1].d, rate: _p.map((r) => r.rate), zt: _p.map((r) => r.zt), maxLb: _p.map((r) => r.maxLb), zbRate: _p.map((r) => r.zbRate) }; } catch (e) {}
 
 const themeJs = readFileSync('theme.js', 'utf8');
 const pwaJs = readFileSync('pwa.js', 'utf8');
@@ -1370,7 +1385,6 @@ html[data-theme="light"] [stroke="#141821"]{stroke:#ffffff}
     <span class="hint">点上方日期切换 · 再点一次收起 · 键盘 ← → 也可翻</span></div>
   <div id="pushBody"></div>
 </div>
-<h1>A股情绪与事件看板</h1>
 <div class="toolnav"><a href="plan.html">持仓计划台 →</a><span class="hint">估值区间 · 阶段标签 · 日历过滤器（只回答「现在该不该动」）</span></div>
 <button class="themebtn" id="themeBtn" type="button" title="切换昼夜模式" aria-label="切换昼夜模式">
   <svg class="i-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -1438,6 +1452,8 @@ ${autoHtml}
 <script>window.TEMPERATURE = ${JSON.stringify(tempToday)};</script>
 <script>window.TEMP_HIST = ${JSON.stringify(tempHist)};</script>
 <script>window.LIVE_TEMP = ${JSON.stringify(liveTemp)};</script>
+<script>window.TEMP_META = ${JSON.stringify(tempMeta)};</script>
+<script>window.INTRADAY = ${JSON.stringify(intradayToday)};</script>
 <script>window.SENTIDX = ${JSON.stringify(SENTIDX)};</script>
 <script>window.DTTOUCH = ${JSON.stringify(
     (() => {
@@ -1592,4 +1608,3 @@ console.log(
 for (const s of plotted) {
   console.log(`  ${s.name.padEnd(18)} 点数 ${String(s.points.length).padStart(4)}  当日 ${s.day == null ? '—（末日缺数据）' : (s.day >= 0 ? '+' : '') + s.day.toFixed(2) + '%'}  末日档位 ${s.dayN}/${GP}  ← ${s.source}`);
 }
-

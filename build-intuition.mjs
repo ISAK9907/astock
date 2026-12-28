@@ -2,6 +2,7 @@
 // 输入 intuition-m5.json → 输出 intuition.html（自包含）
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { injectHide } from './inject-hide.mjs';
+import { isTradingDay } from './holidays.mjs';
 
 const D = JSON.parse(readFileSync('intuition-m5.json', 'utf8'));
 const days = D.days.map((x) => ({ d: x.d, prev: x.prev, y: x.y, v: x.v, hi: x.hi, lo: x.lo }));
@@ -184,100 +185,16 @@ const DFIG = (() => {
   return { macd, div, cross, vwap, surge, shrink, pulse };
 })();
 
-// ---------- 归因数据：大盘 5 分钟（trends-m5）/ 寒武纪所属概念日涨跌（sector-cache）/ 两市成交额 ----------
-let MKT5 = null;
+// ---------- 直觉训练数据（与 build-guess.mjs 同口径：temperature.json → 最近 120 条 + 下一交易日） ----------
+let GUESS = { rows: [], next: null, last: null };
 try {
-  const tr = JSON.parse(readFileSync('trends-m5.json', 'utf8'));
-  const keymap = { sh: 'sh', csi2000: 'csi2000', leader: 'all' };
-  const mk = { d: tr.days.slice(), sh: [], all: [], csi2000: [] };
-  for (const sr of tr.series) {
-    const kk = keymap[sr.key]; if (!kk) continue;
-    const arr = tr.days.map(() => new Array(48).fill(null));
-    for (const pt of sr.points) { const t = pt[0], val = pt[1]; const d0 = Math.floor(t / 48), sl = t % 48; if (arr[d0]) arr[d0][sl] = Math.round(val * 1000) / 1000; }
-    mk[kk] = arr;
-  }
-  MKT5 = mk;
-} catch (e) { MKT5 = null; }
-
-const HWJ_CONCEPTS = [['886009','先进封装'],['885945','汽车芯片'],['885756','芯片概念'],['885844','国产操作系统'],['885728','人工智能'],['885611','阿里巴巴概念'],['885957','东数西算(算力)'],['885887','数据中心(AIDC)'],['886096','同花顺新质50'],['886102','中国AI 50']];
-let CONC = [];
-try {
-  for (const [code, nm] of HWJ_CONCEPTS) {
-    const rows = {};
-    for (const y of [2025, 2026]) {
-      const fn = 'sector-cache/k-' + code + '-' + y + '.js';
-      if (!existsSync(fn)) continue;
-      const txt = readFileSync(fn, 'utf8');
-      const a = txt.indexOf('('), b = txt.lastIndexOf(')');
-      if (a < 0 || b < 0) continue;
-      let obj; try { obj = JSON.parse(txt.slice(a + 1, b)); } catch (e) { continue; }
-      const dat = obj.data || '';
-      for (const line of dat.split(';')) { const pp = line.split(','); if (pp.length < 5) continue; rows[pp[0]] = +pp[4]; }
-    }
-    const ks = Object.keys(rows).sort();
-    const idx = {}; ks.forEach((k0, i0) => { idx[k0] = i0; });
-    const parr = days.map((x) => { const i0 = idx[x.d]; if (i0 == null || i0 <= 0) return null; const r = (rows[x.d] / rows[ks[i0 - 1]] - 1) * 100; return isFinite(r) ? Math.round(r * 100) / 100 : null; });
-    CONC.push({ c: code, n: nm, p: parr });
-  }
-} catch (e) { CONC = []; }
-
-let AMT = {};
-try {
-  for (const m of JSON.parse(readFileSync('market-data.json', 'utf8'))) AMT[m.date.replace(/-/g, '')] = m.amountYi;
-} catch (e) { AMT = {}; }
-
-
-// ---------- 复合赔率分：同方向全样本里，各因子对「反转赔率」的提升倍数 ----------
-function _oddsSimple(arr) {
-  let w = 0, l = 0, ws = 0, ls = 0, sum = 0;
-  for (const r of arr) { sum += r; if (r > 0) { w++; ws += r; } else if (r < 0) { l++; ls -= r; } }
-  const n = arr.length;
-  return { n, w, l, pW: n ? w / n : 0, avgW: w ? ws / w : 0, avgL: l ? ls / l : 0, odds: (l && ls > 0) ? ((w / n) * (ws / w)) / ((l / n) * (ls / l)) : 0, mean: n ? sum / n : 0 };
-}
-const LIFT = (() => {
-  try {
-    const pool = { down: [], up: [] };
-    for (let di0 = 1; di0 < days.length - 1; di0++) {
-      const dd = days[di0], y = dd.y, df = dd.df, de = dd.de, hh = dd.h, vw = dd.vw || [], v = dd.v;
-      for (let k0 = 1; k0 <= 46; k0++) {
-        let lo = y[0], hi = y[0];
-        for (let t = 0; t <= k0; t++) { if (y[t] < lo) lo = y[t]; if (y[t] > hi) hi = y[t]; }
-        const newLow = Math.abs(y[k0] - lo) < 1e-9, newHigh = Math.abs(y[k0] - hi) < 1e-9;
-        const falling = y[k0] < y[k0 - 1] - 1e-9, rising = y[k0] > y[k0 - 1] + 1e-9;
-        const dfUp = df[k0] > df[k0 - 1] + 1e-9, dfDn = df[k0] < df[k0 - 1] - 1e-9;
-        const hUp = hh[k0] > hh[k0 - 1] + 1e-9, hDn = hh[k0] < hh[k0 - 1] - 1e-9;
-        let crossUp = false, crossDn = false;
-        for (let t = Math.max(1, k0 - 1); t <= k0; t++) { const a0 = df[t - 1] - de[t - 1], a1 = df[t] - de[t]; if (a0 <= 0 && a1 > 0) crossUp = true; if (a0 >= 0 && a1 < 0) crossDn = true; }
-        let mn = 1e9, mx = -1e9; for (let t = 0; t <= k0; t++) { if (df[t] < mn) mn = df[t]; if (df[t] > mx) mx = df[t]; }
-        const divBot = newLow && df[k0] > mn + 0.01, divTop = newHigh && df[k0] < mx - 0.01;
-        const macdBottom = ((newLow || falling) && (dfUp || hUp) && !(hh[k0] > 0 && dfUp && rising));
-        const macdTop = ((newHigh || rising) && dfDn && hh[k0] > 0);
-        let vs = 0, vn = 0; for (let t = Math.max(0, k0 - 2); t <= k0; t++) { vs += v[t] || 0; vn++; }
-        let bs = 0, bn = 0;
-        for (let j = Math.max(0, di0 - 5); j < di0; j++) for (let t = Math.max(0, k0 - 2); t <= k0; t++) { bs += days[j].v[t] || 0; bn++; }
-        const vr = bn && bs > 0 ? (vs / vn) / (bs / bn) : 1;
-        const dir = y[k0] < 0 ? -1 : 1;
-        const r = y[47] - y[k0];
-        pool[dir < 0 ? 'down' : 'up'].push({ rev: dir < 0 ? r : -r, macdBottom, divBot, crossUp, macdTop, divTop, crossDn, vr, aboveVw: (vw[k0] != null && y[k0] > vw[k0]), belowVw: (vw[k0] != null && y[k0] < vw[k0]) });
-      }
-    }
-    const out = {};
-    for (const nm of ['down', 'up']) {
-      const arr = pool[nm];
-      const base = _oddsSimple(arr.map((x) => x.rev));
-      const keys = nm === 'down' ? ['macdBottom', 'divBot', 'crossUp'] : ['macdTop', 'divTop', 'crossDn'];
-      const fac = {};
-      for (const kk of keys) { const o = _oddsSimple(arr.filter((x) => x[kk]).map((x) => x.rev)); fac[kk] = { n: o.n, odds: +o.odds.toFixed(3), lift: base.odds > 0 ? +(o.odds / base.odds).toFixed(3) : 1 }; }
-      const v12 = _oddsSimple(arr.filter((x) => x.vr >= 1.2 && x.vr < 1.5).map((x) => x.rev));
-      const v15 = _oddsSimple(arr.filter((x) => x.vr >= 1.5).map((x) => x.rev));
-      fac.vr12 = { n: v12.n, odds: +v12.odds.toFixed(3), lift: base.odds > 0 ? +(v12.odds / base.odds).toFixed(3) : 1 };
-      fac.vr15 = { n: v15.n, odds: +v15.odds.toFixed(3), lift: base.odds > 0 ? +(v15.odds / base.odds).toFixed(3) : 1 };
-      out[nm] = { base: { n: base.n, odds: +base.odds.toFixed(3) }, fac };
-    }
-    return out;
-  } catch (e) { console.error('LIFT error', e.message); return null; }
-})();
-console.log('LIFT:', JSON.stringify(LIFT));
+  const T = JSON.parse(readFileSync('temperature.json', 'utf8'));
+  const zoneOf = (v) => (v < 20 ? '冰点' : v < 40 ? '冷' : v < 60 ? '常温' : v < 80 ? '热' : '沸点');
+  const tRows = T.daily.filter((r) => r.T != null).map((r) => ({ d: r.d, T: r.T, z: zoneOf(r.T), s: r.shChg == null ? null : Math.round(r.shChg * 100) / 100, D: r.D }));
+  const tLast = tRows[tRows.length - 1];
+  const nextTD = (d) => { const x = new Date(d + 'T00:00:00Z'); for (let i = 0; i < 15; i++) { x.setUTCDate(x.getUTCDate() + 1); const iso = x.toISOString().slice(0, 10); if (isTradingDay(iso)) return iso; } return null; };
+  if (tLast) GUESS = { g: T.generatedAt, rows: tRows.slice(-120), next: nextTD(tLast.d), last: tLast };
+} catch (e) { console.warn('temperature.json 读取失败，直觉训练块显示暂无数据:', e.message); }
 
 const html = `<!doctype html>
 <html lang="zh-CN">
@@ -308,13 +225,6 @@ select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-
 #stateTop>div{flex-wrap:nowrap;min-width:0}
 #stateHead{flex:0 0 auto}
 #timeLabel{flex:1 1 auto;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
-.rv-h{font-size:13px;font-weight:700;margin:9px 0 2px}
-.rv-line{font-size:12.8px;line-height:1.68}
-.rv-score{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:12.5px;margin:2px 0 3px}
-.rv-score>*{white-space:nowrap}
-.rv-score b{font-size:16px}
-.rv-li{font-size:12px;line-height:1.62;color:var(--fg2)}
-.rv-foot{font-size:11px;color:var(--fg3);line-height:1.6;margin-top:8px;border-top:1px solid var(--line);padding-top:5px}
 .simtag{font-size:10.5px;font-weight:400;color:var(--fg3);margin-left:6px}
 .swbar{display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
 .swb{background:var(--bg);border:1px solid var(--line);color:var(--fg2);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
@@ -376,6 +286,28 @@ td:first-child,th:first-child{text-align:left}
 .term{border-bottom:1px dotted var(--fg3);cursor:pointer;color:var(--fg)}
 .hr{height:1px;background:var(--line);margin:8px 0}
 .note{font-size:12px;color:var(--fg3);line-height:1.6}
+.gtr-head{font-size:15px;font-weight:700;margin:18px 0 8px}
+.gtr-head .muted{font-weight:400;font-size:12px}
+.gtr .card{padding:12px 12px 10px}
+.gtr h2{font-size:14px;margin:0 0 8px}
+.gtr .q{margin:9px 0 2px;font-size:12px;color:var(--fg2)}
+.gtr .choices{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0 2px}
+.gtr .choices button{border:1px solid var(--line);background:rgba(127,127,127,.06);color:var(--fg);border-radius:8px;padding:5px 10px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.gtr .choices button.on{border-color:var(--blue);background:rgba(90,170,255,.18);color:#bfe0ff;font-weight:700}
+html[data-theme=light] .gtr .choices button.on{color:#1a4f9c}
+.gtr textarea{width:100%;min-height:52px;background:rgba(127,127,127,.06);border:1px solid var(--line);border-radius:8px;color:var(--fg);font-size:13px;padding:6px;margin-top:4px;font-family:inherit}
+.gtr .save{margin-top:10px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--blue);background:rgba(90,170,255,.18);color:#cfe6ff;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+html[data-theme=light] .gtr .save{color:#1a4f9c}
+.gtr table{font-size:12px}
+.gtr th,.gtr td{padding:5px 3px;text-align:left;vertical-align:top;white-space:normal}
+.gtr th{font-size:12px}
+.gtr td:first-child,.gtr th:first-child{text-align:left;white-space:nowrap}
+.gtr .empty{font-size:12.5px;color:var(--fg2);line-height:1.6}
+.gtr .ok{color:var(--green);white-space:nowrap}.gtr .bad{color:var(--red);white-space:nowrap}.gtr .wait{color:var(--fg3)}
+.gtr .stat{display:flex;flex-wrap:wrap;gap:8px}
+.gtr .sbox{flex:1 1 120px;background:rgba(127,127,127,.06);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.gtr .sbox .k{font-size:11px;color:var(--fg3)}
+.gtr .sbox .v{font-size:20px;font-weight:700}
 </style>
 </head>
 <body>
@@ -403,17 +335,13 @@ td:first-child,th:first-child{text-align:left}
 
   <div class="card" id="swCard">
     <div class="swbar">
-      <button class="swb" data-i="0">复盘反思</button>
-      <button class="swb on" data-i="1">相似分时 · 之后</button>
-      <button class="swb" data-i="2">次日与之后</button>
+      <button class="swb on" data-i="0">相似分时 · 之后</button>
+      <button class="swb" data-i="1">次日与之后</button>
       <span class="swhint muted mhelp">左右滑动切换</span>
     </div>
     <div class="swbody" id="swBody">
       <div class="swtrack" id="swTrack">
         <div class="swpane" id="pane0">
-          <div id="todaySum" style="font-size:13px;line-height:1.75"></div>
-        </div>
-        <div class="swpane" id="pane1">
           <div style="font-size:14px;font-weight:700">相似分时 · 相似历史日的「之后」</div>
           <div class="row krow">
             <span class="muted">时点</span><input id="kSlider" class="kslider" type="range" min="1" max="47" value="47" step="1"><span id="kText" class="muted" style="min-width:42px;text-align:right"></span><button id="kRef" class="kref" title="刷新行情，开盘时定位到最新一根">&#8635;</button>
@@ -429,7 +357,7 @@ td:first-child,th:first-child{text-align:left}
           <div style="font-size:13px;font-weight:600;margin-bottom:2px">成交量</div>
           <div class="chart-box" id="volChart"></div>
         </div>
-        <div class="swpane" id="pane2">
+        <div class="swpane" id="pane1">
           <div style="font-size:14px;font-weight:700">相似日的次日与之后 <span class="muted mhelp" style="font-weight:400;font-size:12px">（取时点之前最像的 5 天）</span></div>
           <div class="summary" id="simSummary"></div>
           <table>
@@ -440,7 +368,7 @@ td:first-child,th:first-child{text-align:left}
         </div>
       </div>
     </div>
-    <div class="swdots" id="swDots"><i data-i="0"></i><i class="on" data-i="1"></i><i data-i="2"></i></div>
+    <div class="swdots" id="swDots"><i class="on" data-i="0"></i><i data-i="1"></i></div>
   </div>
 
   <div class="card">
@@ -456,6 +384,35 @@ td:first-child,th:first-child{text-align:left}
     <details><summary>均价线 / 放量滞涨 / 缩量止跌 / 脉冲量</summary><b>均价线</b>（VWAP）：当天累计成交额 ÷ 累计成交量，分时上的「多空成本线」。<br><b>放量滞涨</b>：量大但价格不涨，有人在卖。<br><b>缩量止跌</b>：量缩、价不再创新低，抛压衰竭。<br><b>脉冲量</b>：单根巨量拉一下、后面量跟不上，多为诱多。<div class="dgrid"><div>${DFIG.vwap}</div><div>${DFIG.surge}</div><div>${DFIG.shrink}</div><div>${DFIG.pulse}</div></div></details>
   </div>
   <div class="note">口径：5 分钟 K 线（09:35–11:30、13:05–15:00 共 48 根），涨跌幅相对昨收；MACD 按 1 分钟收盘价、每日重置（同花顺分时 MACD 口径），最近几天用真实 1 分钟数据、更早的日子由 5 分钟收盘插值近似；相似日是「时点之前走势最接近的 5 个历史交易日」，用它们的「之后」做参考。历史相似不代表未来会重演；样本 113 天，仅供参考，不构成投资建议。</div>
+  <div class="gtr" id="trainBlock">
+    <div class="gtr-head">直觉训练 <span class="muted mhelp">盘前写下判断 → 收盘自动对答案 · 只存在这台手机（localStorage），不上传</span></div>
+
+    <div class="card" id="formCard">
+      <h2 id="formTitle">写下判断</h2>
+      <div class="muted" id="formTip"></div>
+      <div class="q">① 下一个交易日，温度档位会是？</div>
+      <div class="choices" id="qZone"></div>
+      <div class="q">② 上证指数会？</div>
+      <div class="choices" id="qDir"></div>
+      <div class="q">③ 分化（中证2000 − 沪深300）会？</div>
+      <div class="choices" id="qDiv"></div>
+      <div class="q">④ 一句话理由（可不填）</div>
+      <textarea id="qNote" placeholder="例：冰点 + 缩量 + 跌停 66 → 明天看反抽"></textarea>
+      <button class="save" id="saveBtn">保存判断</button>
+      <div class="muted" id="saveMsg" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card">
+      <h2>对答案（最近 20 条）</h2>
+      <div id="answers"></div>
+    </div>
+
+    <div class="card">
+      <h2>校准</h2>
+      <div class="stat" id="stats"></div>
+      <div class="muted" style="margin-top:6px">命中率会随样本增加而变得可信；命中率低不要紧，重要的是<b>写下来 → 对答案 → 改口径</b>。</div>
+    </div>
+  </div>
 </div>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
@@ -465,10 +422,6 @@ const DATA = ${JSON.stringify(DATA)};
 const CASES = ${JSON.stringify(casesIdx)};
 const KL = ${JSON.stringify(KLINE)};
 const TIMES = DATA.times, DAYS = DATA.days, G = 48;
-const MKT5 = ${JSON.stringify(MKT5)};
-const CONC = ${JSON.stringify(CONC)};
-const AMT = ${JSON.stringify(AMT)};
-const LIFT = ${JSON.stringify(LIFT)};
 let N = DAYS.length;
 
 // ---------- MACD(12,26,9)：1 分钟收盘价、按日重置（同花顺分时 MACD 口径）；历史日缺 1 分钟数据时由 5 分钟插值近似 ----------
@@ -698,269 +651,6 @@ const el = (id) => document.getElementById(id);
 let curDi = N - 1, curK = 47;
 let mini = false; // 缩略图模式（案例卡）
 
-function todaySumHtml(di) {
-  const dd = DAYS[di], y = dd.y, v = dd.v, n = y.length;
-  const prev = dd.prev;
-  const hi = Math.max(...y), lo = Math.min(...y);
-  const hiI = y.indexOf(hi), loI = y.indexOf(lo);
-  const chg = y[n - 1];
-  const amp = hi - lo;
-  const pos = amp > 0 ? (chg - lo) / amp * 100 : 50;
-  const segs = [[0, 11, '09:35–10:30'], [12, 23, '10:35–11:30'], [24, 35, '13:05–14:00'], [36, 47, '14:05–15:00']];
-  const segTxt = segs.map(([a, b, nm]) => { const p0 = a === 0 ? 0 : y[a - 1]; return nm + ' ' + snapPct(y[b] - p0); }).join('；');
-  const vol = v.reduce((a, b) => a + b, 0);
-  const pv = []; for (let j = Math.max(0, di - 5); j < di; j++) pv.push(DAYS[j].v.reduce((a, b) => a + b, 0));
-  const avgPv = pv.length ? pv.reduce((a, b) => a + b, 0) / pv.length : vol;
-  const vr = avgPv ? (vol / avgPv) : 1;
-  let mv = 0, mi = 0; for (let i = 0; i < n; i++) if (v[i] > mv) { mv = v[i]; mi = i; }
-  const w5 = []; for (let j = Math.max(0, di - 4); j <= di; j++) w5.push(fmtDate(DAYS[j].d).slice(5) + ' ' + snapPct(DAYS[j].y[47]));
-  const dif = dd.df ? dd.df[n - 1] : 0, de = dd.de ? dd.de[n - 1] : 0, hh = dd.h ? dd.h[n - 1] : 0;
-  const up = chg >= 0;
-  const L = [];
-  L.push('<b>一句话</b>：昨收 ' + prev.toFixed(2) + ' → 收 ' + (prev * (1 + chg / 100)).toFixed(2) + '（<b class="' + (up ? 'up' : 'dn') + '">' + snapPct(chg) + '</b>）；最高 ' + (prev * (1 + hi / 100)).toFixed(2) + '（' + snapPct(hi) + '，' + fmtT(hiI) + '）、最低 ' + (prev * (1 + lo / 100)).toFixed(2) + '（' + snapPct(lo) + '，' + fmtT(loI) + '）；振幅 ' + amp.toFixed(2) + '%。');
-  L.push('<b>节奏</b>：' + segTxt + '。');
-  L.push('<b>量能</b>：共 ' + (vol / 1e4).toFixed(1) + ' 万股，为前 ' + pv.length + ' 日均量的 <b>' + vr.toFixed(2) + ' 倍</b>；最大量在 ' + fmtT(mi) + '（' + (mv / 1e4).toFixed(0) + ' 万股）。');
-  L.push('<b>收盘位置</b>：处于全天振幅的 <b>' + pos.toFixed(0) + '%</b>（0%=最低，100%=最高）；1 分钟 DIF ' + dif.toFixed(2) + ' / DEA ' + de.toFixed(2) + '，柱 ' + (hh >= 0 ? '+' : '') + hh.toFixed(2) + '（' + (hh >= 0 ? '红' : '绿') + '）' + (dif >= 0 ? '，在零轴上方' : '，在零轴下方') + '。');
-  L.push('<b>近 5 日</b>：' + w5.join(' / ') + '。');
-  return L.map((x) => '<div>' + x + '</div>').join('');
-}
-
-// ---------- 反思：这个时点是不是好买点 / 卖点 ----------
-function lastRealK(di) {
-  if (di === N - 1 && lastLive && lastLive.d === DAYS[di].d && lastLive.slot < G - 1) return lastLive.slot;
-  return G - 1;
-}
-function mktChange(dstr, k) {
-  if (typeof MKT5 === 'undefined' || !MKT5) return null;
-  const i = MKT5.d.indexOf(dstr);
-  if (i < 0) return null;
-  const out = {};
-  const keys = ['sh', 'all', 'csi2000'];
-  for (let q = 0; q < keys.length; q++) {
-    const kk = keys[q], a = MKT5[kk] && MKT5[kk][i];
-    if (!a) continue;
-    const v0 = a[k], v1 = a[47];
-    if (v0 && v1) out[kk] = (v1 / v0 - 1) * 100;
-  }
-  return out;
-}
-function concDay(di) {
-  if (typeof CONC === 'undefined' || !CONC || !CONC.length) return null;
-  let s = 0, n = 0, best = null, worst = null;
-  for (let q = 0; q < CONC.length; q++) {
-    const p = CONC[q].p[di];
-    if (p == null || !isFinite(p)) continue;
-    s += p; n++;
-    if (!best || p > best.p) best = { n: CONC[q].n, p: p };
-    if (!worst || p < worst.p) worst = { n: CONC[q].n, p: p };
-  }
-  if (!n) return null;
-  return { n: n, avg: s / n, best: best, worst: worst };
-}
-function oddsFactors(di, k) {
-  const dd = DAYS[di], y = dd.y, df = DIF[di], de = DEA[di], hh = HIST[di], vw = dd.vw || [], v = dd.v;
-  const dir = y[k] < 0 ? -1 : 1;
-  const F = (typeof LIFT !== 'undefined' && LIFT) ? LIFT[dir < 0 ? 'down' : 'up'] : null;
-  if (!F) return [];
-  let lo = y[0], hi = y[0];
-  for (let t = 0; t <= k; t++) { if (y[t] < lo) lo = y[t]; if (y[t] > hi) hi = y[t]; }
-  const newLow = Math.abs(y[k] - lo) < 1e-9, newHigh = Math.abs(y[k] - hi) < 1e-9;
-  const falling = k > 0 && y[k] < y[k - 1] - 1e-9, rising = k > 0 && y[k] > y[k - 1] + 1e-9;
-  const dfUp = k > 0 && df[k] > df[k - 1] + 1e-9, dfDn = k > 0 && df[k] < df[k - 1] - 1e-9;
-  const hUp = k > 0 && hh[k] > hh[k - 1] + 1e-9, hDn = k > 0 && hh[k] < hh[k - 1] - 1e-9;
-  let crossUp = false, crossDn = false;
-  for (let t = Math.max(1, k - 1); t <= k; t++) { const a0 = df[t - 1] - de[t - 1], a1 = df[t] - de[t]; if (a0 <= 0 && a1 > 0) crossUp = true; if (a0 >= 0 && a1 < 0) crossDn = true; }
-  let mn = 1e9, mx = -1e9; for (let t = 0; t <= k; t++) { if (df[t] < mn) mn = df[t]; if (df[t] > mx) mx = df[t]; }
-  const divBot = newLow && df[k] > mn + 0.01, divTop = newHigh && df[k] < mx - 0.01;
-  const macdBottom = ((newLow || falling) && (dfUp || hUp) && !(hh[k] > 0 && dfUp && rising));
-  const macdTop = ((newHigh || rising) && dfDn && hh[k] > 0);
-  let vs = 0, vn = 0; for (let t = Math.max(0, k - 2); t <= k; t++) { vs += v[t] || 0; vn++; }
-  let bs = 0, bn = 0;
-  for (let j = Math.max(0, di - 5); j < di; j++) for (let t = Math.max(0, k - 2); t <= k; t++) { bs += DAYS[j].v[t] || 0; bn++; }
-  const vr = bn && bs > 0 ? (vs / vn) / (bs / bn) : 1;
-  const out = [];
-  const vrName = '放量（量比 ' + vr.toFixed(2) + '）';
-  if (dir < 0) {
-    out.push({ key: 'macdBottom', name: 'MACD 底背离', hit: macdBottom, lift: F.fac.macdBottom.lift, n: F.fac.macdBottom.n });
-    out.push({ key: 'divBot', name: '股价底背离', hit: divBot, lift: F.fac.divBot.lift, n: F.fac.divBot.n });
-    out.push({ key: 'crossUp', name: '金叉', hit: crossUp, lift: F.fac.crossUp.lift, n: F.fac.crossUp.n });
-  } else {
-    out.push({ key: 'macdTop', name: 'MACD 顶背离', hit: macdTop, lift: F.fac.macdTop.lift, n: F.fac.macdTop.n });
-    out.push({ key: 'divTop', name: '股价顶背离', hit: divTop, lift: F.fac.divTop.lift, n: F.fac.divTop.n });
-    out.push({ key: 'crossDn', name: '死叉', hit: crossDn, lift: F.fac.crossDn.lift, n: F.fac.crossDn.n });
-  }
-  if (vr >= 1.5) out.push({ key: 'vr15', name: vrName, hit: true, lift: F.fac.vr15.lift, n: F.fac.vr15.n });
-  else if (vr >= 1.2) out.push({ key: 'vr12', name: vrName, hit: true, lift: F.fac.vr12.lift, n: F.fac.vr12.n });
-  else out.push({ key: 'vr', name: vrName, hit: false, lift: F.fac.vr12.lift, n: F.fac.vr12.n });
-  return out;
-}
-function reviewHtml(di, k) {
-  const dd = DAYS[di], y = dd.y, v = dd.v, vw = dd.vw || [];
-  const df = DIF[di], de = DEA[di], hh = HIST[di];
-  const yk = y[k], prev = dd.prev, price = prev * (1 + yk / 100);
-  let hi = yk, lo = yk, hiI = k, loI = k;
-  for (let t = 0; t <= k; t++) { if (y[t] > hi) { hi = y[t]; hiI = t; } if (y[t] < lo) { lo = y[t]; loI = t; } }
-  const pos = hi > lo ? (yk - lo) / (hi - lo) * 100 : 50;
-  const vwap = vw[k] || 0, dvw = yk - vwap;
-  let vs = 0, vn = 0; for (let t = Math.max(0, k - 2); t <= k; t++) { vs += v[t] || 0; vn++; }
-  const vm = vs / (vn || 1);
-  let bs = 0, bn = 0;
-  for (let j = Math.max(0, di - 5); j < di; j++) for (let t = Math.max(0, k - 2); t <= k; t++) { bs += DAYS[j].v[t] || 0; bn++; }
-  const vr = bn && bs > 0 ? vm / (bs / bn) : 1;
-  let cross = null;
-  for (let t = k; t >= 1; t--) { const a = df[t - 1] - de[t - 1], c = df[t] - de[t]; if (a <= 0 && c > 0) { cross = { t: t, kind: '金叉' }; break; } if (a >= 0 && c < 0) { cross = { t: t, kind: '死叉' }; break; } }
-  const newLow = yk <= lo + 1e-9, newHigh = yk >= hi - 1e-9;
-  let divBot = false, divTop = false;
-  if (k > 2) { let mn = 1e9, mx = -1e9; for (let t = 0; t <= k; t++) { if (df[t] < mn) mn = df[t]; if (df[t] > mx) mx = df[t]; } if (newLow && df[k] > mn + 0.01) divBot = true; if (newHigh && df[k] < mx - 0.01) divTop = true; }
-  const dH = k > 0 ? hh[k] - hh[k - 1] : 0;
-  const dir = yk < 0 ? -1 : 1;
-
-  // ---- 反转赔率：历史上「同时间点 + 同方向 + 位置相近」的日子，之后到收盘的分布 ----
-  let samp = [], note = '同时间点 · 同方向 · 位置±25pp';
-  for (let j = 0; j < di; j++) {
-    const yj = DAYS[j].y;
-    if ((yj[k] < 0 ? -1 : 1) !== dir) continue;
-    let hj = -1e9, lj = 1e9;
-    for (let t = 0; t <= k; t++) { if (yj[t] > hj) hj = yj[t]; if (yj[t] < lj) lj = yj[t]; }
-    const pj = hj > lj ? (yj[k] - lj) / (hj - lj) * 100 : 50;
-    if (Math.abs(pj - pos) > 25) continue;
-    samp.push(yj[47] - yj[k]);
-  }
-  if (samp.length < 8) {
-    samp = []; note = '同时间点 · 同方向（样本少，放宽位置）';
-    for (let j = 0; j < di; j++) { const yj = DAYS[j].y; if ((yj[k] < 0 ? -1 : 1) !== dir) continue; samp.push(yj[47] - yj[k]); }
-  }
-  if (samp.length < 8) {
-    samp = []; note = '同时间点（样本少，不分方向）';
-    for (let j = 0; j < di; j++) samp.push(DAYS[j].y[47] - DAYS[j].y[k]);
-  }
-  const n = samp.length;
-  let upN = 0, dnN = 0, upS = 0, dnS = 0, sum = 0;
-  for (let i = 0; i < n; i++) { const r = samp[i]; sum += r; if (r > 0) { upN++; upS += r; } else if (r < 0) { dnN++; dnS += -r; } }
-  const pUp = n ? upN / n : 0, pDn = n ? dnN / n : 0;
-  const avgUp = upN ? upS / upN : 0, avgDn = dnN ? dnS / dnN : 0;
-  const mean = n ? sum / n : 0;
-  let sd = 0; for (let i = 0; i < n; i++) sd += (samp[i] - mean) * (samp[i] - mean); sd = n ? Math.sqrt(sd / n) : 0;
-  const oddsUp = (pDn * avgDn) > 0 ? (pUp * avgUp) / (pDn * avgDn) : 0;
-  const oddsRev = dir < 0 ? oddsUp : (pUp * avgUp > 0 ? (pDn * avgDn) / (pUp * avgUp) : 0);
-  const revName = dir < 0 ? '向上反转' : '向下反转';
-  const revWinN = dir < 0 ? upN : dnN, revLoseN = dir < 0 ? dnN : upN;
-  const revWinAvg = dir < 0 ? avgUp : avgDn, revLoseAvg = dir < 0 ? avgDn : avgUp;
-  let revVerdict, revTone;
-  if (oddsRev >= 1.5) { revVerdict = '赔率划算 · 可以博' + revName; revTone = 'b-opp'; }
-  else if (oddsRev <= 0.7) { revVerdict = '赔率不划算 · 不建议博' + revName; revTone = 'b-risk'; }
-  else { revVerdict = '赔率一般 · 两边都没便宜可占'; revTone = 'b-neu'; }
-
-  let h = '<div style="font-size:14px;font-weight:700">复盘反思 · 只看「反转赔率」</div>' +
-    '<div class="muted" style="font-size:12px;margin:2px 0 0">' + fmtDate(dd.d) + ' ' + fmtT(k) + ' · 现价 ' + price.toFixed(2) + '（' + snapPct(yk) + '）· 只看到这一刻为止</div>';
-  h += '<div class="rv-h">当时处境</div>';
-  h += '<div class="rv-line">日内 <b>' + pos.toFixed(0) + '%</b> 位置（0=最低，100=最高）· ' + (dvw >= 0 ? '高于' : '低于') + '均价线 ' + Math.abs(dvw).toFixed(2) + ' 个点（' + (prev * (1 + vwap / 100)).toFixed(2) + '）· 量 ' + vr.toFixed(2) + '×（前 5 日同时段）</div>';
-  h += '<div class="rv-line">MACD：DIF ' + df[k].toFixed(2) + ' / DEA ' + de[k].toFixed(2) + ' / 柱 ' + (hh[k] >= 0 ? '+' : '') + hh[k].toFixed(2) + '（' + (hh[k] >= 0 ? '红' : '绿') + '柱' + (dH > 0 ? '放大' : '缩短') + '）· ' + (df[k] >= 0 ? '零轴上方' : '零轴下方') + (cross ? ' · 最近 ' + cross.kind + ' ' + fmtT(cross.t) : '') + (divBot ? ' · 底背离' : '') + (divTop ? ' · 顶背离' : '') + '</div>';
-
-  h += '<div class="rv-h">反转赔率（基础）</div>';
-  if (k >= G - 1) {
-    h += '<div class="rv-line muted">已收盘：这一刻之后没有盘中走势，反转赔率不适用（看下面的「马后炮」）。</div>';
-  } else if (n) {
-    h += '<div class="rv-line">历史同类样本 <b>n=' + n + '</b> 天（' + note + '）；今日至今' + (dirname2(dir) ) + ' ' + snapPct(yk) + '</div>';
-    h += '<div class="rv-line">之后到收盘：<b>' + revName + ' ' + revWinN + ' 天（' + (revWinN / n * 100).toFixed(0) + '%）平均幅度 ' + revWinAvg.toFixed(2) + '%</b>　｜　<b>' + (dir < 0 ? '继续跌' : '继续涨') + ' ' + revLoseN + ' 天（' + (revLoseN / n * 100).toFixed(0) + '%）平均幅度 ' + revLoseAvg.toFixed(2) + '%</b></div>';
-    h += '<div class="rv-score"><span>基础赔率 <b>' + oddsRev.toFixed(2) + ' : 1</b></span><span>期望 <b>' + (mean >= 0 ? '+' : '') + mean.toFixed(2) + ' 个点</b></span><span>基础分 <b>' + Math.min(100, Math.round(50 * oddsRev)) + '</b></span></div>';
-    h += '<div class="rv-li muted">赔率 = 胜率 × 平均盈利幅度 ÷ 败率 × 平均亏损幅度；>1.5 才算划算，1 附近是白忙。只算「反转」这一件事，不猜方向。</div>';
-    if (typeof LIFT !== 'undefined' && LIFT) {
-      const fl = oddsFactors(di, k);
-      let odC = oddsRev, scC = Math.min(100, Math.round(50 * odC));
-      h += '<div class="rv-h">复合赔率分（递进）</div>';
-      h += '<div class="rv-line">基础 <b>' + scC + ' 分</b>（' + odC.toFixed(2) + ' : 1）· 下面命中一个因子就乘一次它在同方向历史里的提升倍数</div>';
-      for (let iF = 0; iF < fl.length; iF++) {
-        const f = fl[iF];
-        if (f.hit) { odC *= f.lift; scC = Math.min(100, Math.round(50 * odC)); h += '<div class="rv-line">✓ ' + f.name + ' <b>×' + f.lift.toFixed(2) + '</b> → <b>' + scC + ' 分</b> <span class="muted">（命中过 ' + f.n + ' 天）</span></div>'; }
-        else h += '<div class="rv-line muted">· ' + f.name + ' 未出现（若出现 ×' + f.lift.toFixed(2) + '）</div>';
-      }
-      const finTxt = odC >= 1.5 ? '赔率划算 · 可以博' + revName : (odC <= 0.7 ? '赔率不划算 · 别博' + revName : '赔率一般 · 两边都没便宜可占');
-      h += '<div class="rv-score"><span>复合赔率 <b>' + odC.toFixed(2) + ' : 1</b></span><span>复合分 <b>' + scC + ' 分</b></span><span class="badge ' + (odC >= 1.5 ? 'b-opp' : odC <= 0.7 ? 'b-risk' : 'b-neu') + '">' + finTxt + '</span></div>';
-      h += '<div class="rv-li muted">提升倍数取同方向全部历史时点（买点 ' + LIFT.down.base.n + ' / 卖点 ' + LIFT.up.base.n + ' 个）：MACD 底背离 ×' + LIFT.down.fac.macdBottom.lift.toFixed(2) + '、股价底背离 ×' + LIFT.down.fac.divBot.lift.toFixed(2) + '、金叉 ×' + LIFT.down.fac.crossUp.lift.toFixed(2) + '、放量 ×' + LIFT.down.fac.vr12.lift.toFixed(2) + '/' + LIFT.down.fac.vr15.lift.toFixed(2) + '。因子不独立，连乘只是近似。</div>';
-    }
-  } else {
-    h += '<div class="rv-line muted">这一天之前没有同时间点的历史样本。</div>';
-  }
-
-  h += '<div class="rv-h">马后炮 · 之后怎么走 + 为什么</div>';
-  const lim = lastRealK(di);
-  if (lim > k) {
-    const r = y[lim] - yk;
-    let fhi = yk, flo = yk;
-    for (let t = k; t <= lim; t++) { if (y[t] > fhi) fhi = y[t]; if (y[t] < flo) flo = y[t]; }
-    const afterTxt = lim === G - 1 ? '到收盘' : '到最新 ' + fmtT(lim);
-    h += '<div class="rv-line"><b>' + afterTxt + '：' + snapPct(r) + '</b>（期间最高 ' + snapPct(fhi - yk) + '、最低 ' + snapPct(flo - yk) + '）</div>';
-    if (n) {
-      let le = 0; for (let i = 0; i < n; i++) if (samp[i] <= r) le++;
-      const pctile = Math.round(le / n * 100);
-      const z = sd > 0 ? (r - mean) / sd : 0;
-      let ej;
-      if (Math.abs(z) < 0.8) ej = '在同类样本的常态范围里（预期之内）';
-      else if (z <= -0.8) ej = '比 ' + pctile + '% 的同类样本更差 → 偏弱超预期';
-      else ej = '比 ' + pctile + '% 的同类样本更强 → 偏强超预期';
-      h += '<div class="rv-line muted">同类样本均值 ' + snapPct(mean) + '、标准差 ' + sd.toFixed(2) + '；实际落在第 ' + pctile + ' 百分位（z=' + z.toFixed(1) + '）→ ' + ej + '</div>';
-    }
-    // ---- 归因：大盘 / 板块 / 量能 ----
-    const mc = mktChange(dd.d, k);
-    const cw = concDay(di);
-    if (mc) {
-      const mk = [];
-      if (mc.sh != null) mk.push('上证 ' + snapPct(mc.sh));
-      if (mc.all != null) mk.push('全A ' + snapPct(mc.all));
-      if (mc.csi2000 != null) mk.push('中证2000 ' + snapPct(mc.csi2000));
-      h += '<div class="rv-line">大盘同期（' + fmtT(k) + '→' + (lim === G - 1 ? '收盘' : '最新') + '）：' + mk.join('、') + '</div>';
-    } else {
-      h += '<div class="rv-line muted">大盘：该日无分时指数数据（trends-m5 只覆盖近 45 个交易日）。</div>';
-    }
-    if (cw) {
-      h += '<div class="rv-line">板块：寒武纪所属 ' + cw.n + ' 个概念当日平均 <b>' + snapPct(cw.avg) + '</b>（最强 ' + cw.best.n + ' ' + snapPct(cw.best.p) + ' · 最弱 ' + cw.worst.n + ' ' + snapPct(cw.worst.p) + '）</div>';
-    } else {
-      h += '<div class="rv-line muted">板块：该日无概念涨跌数据。</div>';
-    }
-    let dvol = 0; for (let t = 0; t <= lim; t++) dvol += v[t] || 0;
-    let pvv = 0, pvn = 0;
-    for (let j = Math.max(0, di - 5); j < di; j++) for (let t = 0; t <= lim; t++) { pvv += DAYS[j].v[t] || 0; pvn++; }
-    const pdays = Math.max(1, di - Math.max(0, di - 5));
-    const dayVr = pvv > 0 ? dvol / (pvv / pdays) : 1;
-    let amtNote = '';
-    const amt = AMT[dd.d];
-    if (amt != null) {
-      const prevAmt = di > 0 ? AMT[DAYS[di - 1].d] : null;
-      amtNote = '；两市成交额 ' + (amt / 10000).toFixed(2) + ' 万亿' + (prevAmt ? '（较前日 ' + (amt - prevAmt >= 0 ? '+' : '') + (amt - prevAmt).toFixed(0) + ' 亿，' + (amt < prevAmt - 500 ? '缩量' : amt > prevAmt + 500 ? '放量' : '量能持平') + '）' : '');
-    }
-    h += '<div class="rv-line">量能：个股 ' + dayVr.toFixed(2) + '×（今日量 ÷ 前 5 日均量）' + amtNote + '</div>';
-    const mktRef = mc ? (mc.all != null ? mc.all : (mc.sh != null ? mc.sh : null)) : null;
-    let main = '个股自身走弱（大盘、板块都没怎么跌 → 分歧）';
-    if (r > 0) main = '个股自身走强（大盘、板块没怎么涨 → 独立行情）';
-    if (mktRef != null && mktRef <= -0.45 && Math.abs(mktRef) >= Math.abs(r) * 0.4) main = '大盘拖累为主';
-    else if (cw && cw.avg <= -0.45 && r < 0) main = '板块拖累为主';
-    const flags = [];
-    if (mktRef != null && mktRef <= -0.45) flags.push('大盘弱（全A ' + snapPct(mktRef) + '）');
-    if (cw && cw.avg <= -0.45) flags.push('板块弱（均 ' + snapPct(cw.avg) + '）');
-    if (dayVr < 0.8) flags.push('缩量（' + dayVr.toFixed(2) + '×）');
-    if (flags.length) main += '　·　' + flags.join('、');
-    h += '<div class="rv-line"><b>归因：</b>' + main + '</div>';
-  } else if (k >= G - 1) {
-    h += '<div class="rv-line muted">这是收盘那一刻：之后没有盘中数据了。</div>';
-  } else {
-    h += '<div class="rv-line muted">还在盘中：之后的走势还没出来，归因要等收盘（或后面的时间）。</div>';
-  }
-
-  const lim2 = Math.max(0, lim);
-  let dhi = y[0], dlo = y[0], dhiI = 0, dloI = 0;
-  for (let t = 0; t <= lim2; t++) { if (y[t] > dhi) { dhi = y[t]; dhiI = t; } if (y[t] < dlo) { dlo = y[t]; dloI = t; } }
-  let dv = 0; for (let t = 0; t <= lim2; t++) dv += v[t] || 0;
-  let pvv2 = 0;
-  for (let j = Math.max(0, di - 5); j < di; j++) for (let t = 0; t <= lim2; t++) pvv2 += DAYS[j].v[t] || 0;
-  const pdays2 = Math.max(1, di - Math.max(0, di - 5));
-  const dayVr2 = pvv2 > 0 ? dv / (pvv2 / pdays2) : 1;
-  const amp = dhi - dlo;
-  const posEnd = amp > 0 ? (y[lim2] - dlo) / amp * 100 : 50;
-  h += '<div class="rv-foot">' + (lim === G - 1 ? '全天' : '至今') + '：昨收 ' + prev.toFixed(2) + ' → ' + (prev * (1 + y[lim2] / 100)).toFixed(2) + '（' + snapPct(y[lim2]) + '）；最高 ' + (prev * (1 + dhi / 100)).toFixed(2) + '（' + fmtT(dhiI) + '）、最低 ' + (prev * (1 + dlo / 100)).toFixed(2) + '（' + fmtT(dloI) + '）；振幅 ' + amp.toFixed(2) + '%；量能 ' + (dv / 1e4).toFixed(1) + ' 万股（前 5 日 ' + dayVr2.toFixed(2) + '×）；' + (lim === G - 1 ? '收盘' : '当前') + '位置 ' + posEnd.toFixed(0) + '%。</div>';
-  return h;
-}
-function dirname2(dir) { return dir < 0 ? '下跌' : '上涨'; }
 function render() {
   const di = curDi, k = curK;
   const sims = similar(di, k);
@@ -973,7 +663,6 @@ function render() {
   el('stateWhat').textContent = st.what;
   el('stateWhy').innerHTML = '<b>为什么会这样：</b>' + st.why;
   el('stateMore').innerHTML = '<b>接下来看什么：</b>' + st.more;
-  if (el('todaySum')) el('todaySum').innerHTML = reviewHtml(di, k);
   if (!window.__kDrag && typeof renderCases === 'function') renderCases();
   // 图
   drawDay(el('mainChart'), el('macdChart'), el('volChart'), di, k, sims, { nowLabel: k < 47 ? fmtT(k) : '收盘' });
@@ -1005,14 +694,14 @@ function render() {
 function snapPct(v) { return (v >= 0 ? '+' : '') + v.toFixed(2) + '%'; }
 function fmtDate(d) { return d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8); }
 
-// ---------- 三块滑卡（今日走势总结 / 相似分时 / 次日与之后） ----------
-let swIdx = 1;
+// ---------- 两块滑卡（相似分时 / 次日与之后） ----------
+let swIdx = 0;
 function syncSwHeight() {
   const b = el('swBody'), p = el('pane' + swIdx);
   if (b && p) b.style.height = p.offsetHeight + 'px';
 }
 function setSw(i) {
-  swIdx = Math.max(0, Math.min(2, i));
+  swIdx = Math.max(0, Math.min(1, i));
   el('swTrack').style.transform = 'translateX(' + (-swIdx * 100) + '%)';
   document.querySelectorAll('.swb').forEach((b) => b.classList.toggle('on', +b.dataset.i === swIdx));
   document.querySelectorAll('#swDots i').forEach((d) => d.classList.toggle('on', +d.dataset.i === swIdx));
@@ -1185,7 +874,7 @@ function kRefresh() {
       curDi = N - 1;
       curK = Math.max(0, Math.min(G - 1, lastLive.slot));
       el('kSlider').value = curK;
-      if (typeof swIdx !== 'undefined' && swIdx !== 1 && typeof setSw === 'function') setSw(1);
+      if (typeof swIdx !== 'undefined' && swIdx !== 0 && typeof setSw === 'function') setSw(0);
       render();
     } else {
       render();
@@ -1316,15 +1005,71 @@ function closeModal() { el('modal').classList.remove('on'); }
 el('modal').addEventListener('click', (e) => { if (e.target === el('modal')) closeModal(); });
 
 render();
-setSw(1);
+setSw(0);
+</script>
+<script>
 (function () {
-  try {
-    var p0 = el('pane0'), oldK = curK, mh = 0;
-    for (var i0 = 0; i0 < G; i0++) { el('todaySum').innerHTML = reviewHtml(curDi, i0); var h0 = p0.offsetHeight; if (h0 > mh) mh = h0; }
-    el('todaySum').innerHTML = reviewHtml(curDi, oldK);
-    p0.style.height = mh + 'px'; p0.style.overflowY = 'auto'; p0.style.overflowX = 'hidden';
-    syncSwHeight();
-  } catch (e) {}
+  const D = ${JSON.stringify(GUESS)};
+  const KEY = 'astock.guess.v1';
+  const $ = (s) => document.querySelector('#trainBlock ' + s);
+  if (!D || !D.rows || !D.rows.length) { $('#formCard').innerHTML = '<h2>写下判断</h2><div class="empty">暂无温度数据</div>'; return; }
+  const rows = D.rows;
+  const byDate = {}; rows.forEach((r) => byDate[r.d] = r);
+  let store = {};
+  try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { store = {}; }
+  const dateShown = D.next || D.last.d; // 写判断的对象：下一个交易日
+  const draft = { zone: '', dir: '', div: '' };
+  function buildChoices(id, opts, key) {
+    const el = $(id);
+    el.innerHTML = opts.map((o) => '<button type="button" data-v="' + o + '">' + o + '</button>').join('');
+    el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      draft[key] = b.getAttribute('data-v');
+      el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    }));
+    const saved = store[dateShown] && store[dateShown][key];
+    if (saved) { draft[key] = saved; el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.getAttribute('data-v') === saved)); }
+  }
+  buildChoices('#qZone', ['冰点', '冷', '常温', '热', '沸点'], 'zone');
+  buildChoices('#qDir', ['涨', '跌', '平'], 'dir');
+  buildChoices('#qDiv', ['小盘强', '小盘弱', '差不多'], 'div');
+  if (store[dateShown] && store[dateShown].note) $('#qNote').value = store[dateShown].note;
+  $('#formTitle').textContent = '写下对 ' + dateShown + ' 的判断';
+  $('#formTip').textContent = D.next ? ('下一个交易日 · 上一个交易日是 ' + D.last.d + '（温度 ' + D.last.T + ' ' + D.last.z + '，上证 ' + (D.last.s > 0 ? '+' : '') + D.last.s + '%）') : '已没有下一交易日（数据走到最后一天）';
+  $('#saveBtn').addEventListener('click', () => {
+    if (!draft.zone || !draft.dir || !draft.div) { $('#saveMsg').textContent = '三项都要选。'; return; }
+    store[dateShown] = { zone: draft.zone, dir: draft.dir, div: draft.div, note: $('#qNote').value.trim(), at: new Date().toISOString() };
+    try { localStorage.setItem(KEY, JSON.stringify(store)); $('#saveMsg').textContent = '已保存 ' + dateShown + ' 的判断（' + new Date().toLocaleString() + '）'; } catch (e) { $('#saveMsg').textContent = '保存失败：' + e.message; }
+    renderAnswers();
+  });
+
+  function actualDir(r) { return r.s > 0.2 ? '涨' : r.s < -0.2 ? '跌' : '平'; }
+  function actualDiv(r) { return r.D > 0.5 ? '小盘强' : r.D < -0.5 ? '小盘弱' : '差不多'; }
+
+  function renderAnswers() {
+    const ds = Object.keys(store).sort().reverse().slice(0, 20);
+    if (!ds.length) { $('#answers').innerHTML = '<div class="empty">还没有记录。上面写完一条，收盘后会出现在这里。</div>'; return; }
+    let h = '<table><thead><tr><th>日期</th><th>你的判断</th><th>实际</th><th>结果</th></tr></thead><tbody>';
+    for (const d of ds) {
+      const g = store[d]; const r = byDate[d];
+      if (!r) { h += '<tr><td>' + d + '</td><td>' + g.zone + ' / ' + g.dir + ' / ' + g.div + '</td><td class="wait">待开盘</td><td class="wait">—</td></tr>'; continue; }
+      const az = r.z, ad = actualDir(r), av = actualDiv(r);
+      const zOk = g.zone === az, dOk = g.dir === ad, vOk = g.div === av;
+      h += '<tr><td>' + d + '</td><td>' + g.zone + ' / ' + g.dir + ' / ' + g.div + (g.note ? '<div class="muted">' + g.note.replace(/</g, '&lt;') + '</div>' : '') + '</td>'
+        + '<td>' + r.T + ' ' + az + ' / ' + (r.s > 0 ? '+' : '') + r.s.toFixed(2) + '% ' + ad + ' / ' + (r.D > 0 ? '+' : '') + (r.D == null ? '—' : r.D.toFixed(2)) + 'pp ' + av + '</td>'
+        + '<td>' + (zOk ? '<span class="ok">档位✓</span>' : '<span class="bad">档位✗</span>') + ' ' + (dOk ? '<span class="ok">方向✓</span>' : '<span class="bad">方向✗</span>') + ' ' + (vOk ? '<span class="ok">分化✓</span>' : '<span class="bad">分化✗</span>') + '</td></tr>';
+    }
+    h += '</tbody></table>';
+    $('#answers').innerHTML = h;
+
+    const done = ds.map((d) => ({ d, g: store[d], r: byDate[d] })).filter((x) => x.r);
+    let hz = done.filter((x) => x.g.zone === x.r.z).length;
+    let hd = done.filter((x) => x.g.dir === actualDir(x.r)).length;
+    let hv = done.filter((x) => x.g.div === actualDiv(x.r)).length;
+    const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
+    $('#stats').innerHTML = [['已对答案', done.length + ' 次'], ['档位命中', pct(hz, done.length)], ['方向命中', pct(hd, done.length)], ['分化命中', pct(hv, done.length)]]
+      .map(([k, v]) => '<div class="sbox"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>').join('');
+  }
+  renderAnswers();
 })();
 </script>
 </body>

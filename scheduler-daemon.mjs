@@ -7,6 +7,7 @@
 //
 // 接管的任务：
 //   intraday   每 5 分钟   watch-intraday.cmd     09:20-15:10 工作日
+//   intrametrics 每 5 分钟 collect-intraday.mjs   09:30-15:00 工作日（盘中温度/分化/涨跌停分时 → intraday-metrics.json）
 //   panic      每 4 分钟   watch-panic.cmd        09:10-15:10 工作日（脚本常驻，这里只是看门狗）
 //   catchup    每 30 分钟  run-catchup.cmd        08:10-16:40 工作日
 //   policy     每 15 分钟  run-policy.cmd         08:00-22:40 每天（含周末）
@@ -49,6 +50,10 @@ const pad = (n) => String(n).padStart(2, '0');
 // exe/argv/cwd: 直接运行程序（默认走 cmd.exe /c <HERE>/<cmd>）
 const JOBS = [
   { id: 'intraday', cmd: 'watch-intraday.cmd', every: 5, from: 9 * 60 + 20, to: 15 * 60 + 10, weekdaysOnly: true },
+  // 盘中分时指标采集（看板顶部 sparkline 的数据来源）：独立槽，跟 watch-intraday 互不影响。
+  // 每次要抓 6 个接口（东财 4 个池/分布 + 腾讯 2 个指数 + 中证2000），自带 IPv4/超时/重试。
+  // 采到的点写 intraday-metrics.json；看板下次 build 时读入页面。非交易时段脚本自己跳过。
+  { id: 'intrametrics', exe: process.execPath, argv: [join(HERE, 'collect-intraday.mjs')], every: 5, from: 9 * 60 + 30, to: 15 * 60, weekdaysOnly: true },
   { id: 'panic', cmd: 'watch-panic.cmd', every: 4, from: 9 * 60 + 10, to: 15 * 60 + 10, weekdaysOnly: true },
   { id: 'catchup', cmd: 'run-catchup.cmd', every: 30, from: 8 * 60 + 10, to: 16 * 60 + 40, weekdaysOnly: true },
   // 政策探测：独立槽，不跟 catchup 共用窗口。2026 年 25 次国常会里 23 次是 19:35–21:05

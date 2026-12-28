@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T08:24:31.294Z",
+ "at": "2026-12-28T10:25:48.225Z",
  "expected": "2026-12-28",
  "ok": true,
  "checks": [
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-28T08:22:50.872Z（0.0h 前）"
+   "detail": "生成于 2026-12-28T10:24:31.185Z（0.0h 前）"
   },
   {
    "group": "看板",
@@ -37,7 +37,7 @@
    "group": "速查卡",
    "name": "事件数",
    "ok": true,
-   "detail": "33 起 · 最近事件 2026-12-16 · 指数末日 2026-12-28"
+   "detail": "33 起 · 最近事件 2026-12-28 · 指数末日 2026-12-28"
   },
   {
    "group": "速查卡",
@@ -49,7 +49,7 @@
    "group": "速查卡",
    "name": "今日已重出",
    "ok": true,
-   "detail": "mtime 2026/12/28 15:41:09"
+   "detail": "mtime 2026/12/28 18:20:36"
   },
   {
    "group": "事件触发",
@@ -103,13 +103,13 @@
    "group": "盘感",
    "name": "intuition.html 存在",
    "ok": true,
-   "detail": "458 KB"
+   "detail": "394 KB"
   },
   {
    "group": "温度",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-28T08:22:50.732Z"
+   "detail": "generatedAt=2026-12-28T10:24:30.982Z"
   },
   {
    "group": "温度",
@@ -133,13 +133,13 @@
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 747217 B ef48575be99bdc9d"
+   "detail": "index.html 762245 B f3b2d319efbd5369"
   },
   {
    "group": "线上",
    "name": "速查卡 线上=本地",
    "ok": true,
-   "detail": "shock-card.html 177789 B af907f3c7517cdde"
+   "detail": "shock-card.html 473385 B 4c343b442a90ea0f"
   },
   {
    "group": "线上",
@@ -157,13 +157,13 @@
    "group": "线上",
    "name": "盘感 线上=本地",
    "ok": true,
-   "detail": "intuition.html 460505 B 82c502840898c8f2"
+   "detail": "intuition.html 396576 B 7915598ff61419e5"
   },
   {
    "group": "线上",
    "name": "温度 线上=本地",
    "ok": true,
-   "detail": "temperature.html 34946 B 46525726f8223125"
+   "detail": "temperature.html 34976 B 044417ca482965c4"
   },
   {
    "group": "线上",

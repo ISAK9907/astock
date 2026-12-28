@@ -1,10 +1,12 @@
-/*TODAYLAYER v1  看板「今日速览」摘要层 + 数据出处角标 ⓘ + 记住上次位置 */
+/*TODAYLAYER v2  看板最顶部：当前市场阶段卡 + 指标模块（温度 T / 分化 D / 涨停·跌停，带分时 sparkline）+ 近 20 日历史子层 + 数据出处 ⓘ + 记住上次位置 */
 (function () {
   if (window.__tldInit) return;
   window.__tldInit = true;
 
   var PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/i, '') || 'index';
   var LKEY = 'astock.lastpos.v1';
+
+  var RED = '#ef4d5a', GREEN = '#3fa66b', DIM = 'var(--dim,#7b8698)';
 
   // 每个面板的出处（来源 / 更新 / 口径）——点 ⓘ 看
   var PROV = {
@@ -24,93 +26,250 @@
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function txt(e) { return ((e && e.textContent) || '').replace(/\s+/g, ' ').trim(); }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function ymdNow() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function isNum(v) { return typeof v === 'number' && isFinite(v); }
+  function zoneOf(t) { return t < 20 ? '冰点' : t < 40 ? '冷' : t < 60 ? '常温' : t < 80 ? '热' : '沸点'; }
+  function fmtD(D) { return D == null ? '—' : (D > 0 ? '+' : '') + Number(D).toFixed(2) + 'pp'; }
+  function fmtPct(v) { return v == null ? '—' : (v > 0 ? '+' : '') + Number(v).toFixed(2) + '%'; }
+  function pctColor(v) { return v == null ? DIM : (v > 0 ? RED : v < 0 ? GREEN : DIM); }
+  function toneForT(T) { return T == null ? DIM : (T >= 50 ? RED : GREEN); }
+  function toneForD(D) { return D == null ? DIM : (D > 0 ? RED : D < 0 ? GREEN : DIM); }
 
+  // ---------- 样式 ----------
   var st = document.createElement('style');
   st.id = 'tldStyle';
   st.textContent =
-    '.tldcard{background:var(--card,#1b2130);border:1px solid var(--line,#2a3140);border-radius:10px;padding:11px 13px;margin:0 0 12px}'
-    + '.tldcard .tld-h{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}'
-    + '.tldcard .tld-h b{font-size:15px;white-space:nowrap;flex:0 0 auto}'
-    + '.tldcard .tld-h .tld-d{color:var(--dim,#7b8698);font-size:11px;white-space:nowrap}'
-    + '.tldcard .tld-h .tld-tip{margin-left:auto;color:var(--dim,#7b8698);font-size:10.5px;white-space:nowrap}'
-    + '.tldcard .tld-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}'
-    + '@media(max-width:380px){.tldcard .tld-grid{grid-template-columns:repeat(2,1fr)}}'
-    + '.tldcard .tld-grid.tld-env3{grid-template-columns:repeat(3,1fr)}'
-    + '.tldcard .tld-click{cursor:pointer}'
-    + '.tldcard .tld-click .k:after{content:" ›";color:var(--dim)}'
-    + '@media(max-width:380px){.tldcard .tld-grid.tld-env3{grid-template-columns:repeat(3,1fr)}}'
-    + '.tldcard .tld-c{background:rgba(127,127,127,.06);border:1px solid var(--line,#2a3140);border-radius:8px;padding:6px 8px;min-width:0}'
-    + '.tldcard .tld-c .k{color:var(--dim,#7b8698);font-size:10.5px;white-space:nowrap}'
-    + '.tldcard .tld-c .v{font-size:16px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.tldcard .tld-c .s{font-size:10px;color:var(--dim,#7b8698);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.tldcard .tld-v{font-size:12px;line-height:1.55;margin-top:8px}'
-    + '.tldcard .tld-g{margin-top:7px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:10.5px;color:var(--dim,#7b8698);pointer-events:none;opacity:.72}'
-    + '.tldcard .tld-g i{font-style:normal;border:1px dashed var(--line,#2a3140);border-radius:999px;padding:1px 7px}'
+    '.tldcard{background:var(--card,#1b2130);border:1px solid var(--line,#2a3140);border-radius:12px;padding:9px 9px 8px;margin:0 0 10px;box-sizing:border-box}'
+    + '.tld-phase{border:1px solid rgba(127,127,127,.25);border-radius:10px;padding:9px 10px 10px 13px;margin-bottom:8px;position:relative;overflow:hidden;box-sizing:border-box}'
+    + '.tld-phase:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--phc,#8a94a6)}'
+    + '.tld-phase *{box-sizing:border-box}'
+    + '.tld-ph-top{display:flex;align-items:center;gap:6px;margin-bottom:1px;padding-right:64px}'
+    + '.tld-ph-k{font-size:12px;font-weight:500;letter-spacing:.6px;color:var(--dim,#7b8698);white-space:nowrap}'
+    + '.tld-ph-tag{font-size:11.5px;font-weight:700;line-height:1.5;padding:0 8px;border-radius:999px;border:1px solid #8a94a6;background:rgba(127,127,127,.10);color:var(--fg,#e6ebf5);white-space:nowrap}'
+    + '.tld-ph-h{font-size:19px;font-weight:800;line-height:1.3;color:var(--fg,#e6ebf5);margin-top:1px;letter-spacing:.2px}'
+    + '.tld-ph-d{font-size:12px;line-height:1.55;color:var(--fg,#e6ebf5);opacity:.78;margin-top:2px;font-variant-numeric:tabular-nums}'
+    + '.tld-ph-stat{font-size:12px;line-height:1.6;color:var(--fg,#e6ebf5);opacity:.9;margin-top:4px;font-variant-numeric:tabular-nums}'
+    + '.tld-ph-enc{font-size:13px;line-height:1.62;font-weight:600;color:var(--fg,#e6ebf5);margin-top:6px;letter-spacing:.1px}'
+    + '.tld-ph-note{font-size:11px;line-height:1.5;color:var(--dim,#7b8698);margin-top:4px}'
+    + '.tld-tblwrap{overflow-x:auto;margin:5px -3px 0;-webkit-overflow-scrolling:touch;scrollbar-width:none}'
+    + '.tld-tblwrap::-webkit-scrollbar{display:none}'
+    + '.tld-tbl{width:100%;border-collapse:collapse;font-size:11px;line-height:1.45;font-variant-numeric:tabular-nums;white-space:nowrap}'
+    + '.tld-tbl th{font-weight:500;color:var(--dim,#7b8698);text-align:right;padding:2px 2px;border-bottom:1px solid var(--line,#2a3140)}'
+    + '.tld-tbl td{text-align:right;padding:3px 2px;border-top:1px solid var(--line,#2a3140);color:var(--fg,#e6ebf5)}'
+    + '.tld-tbl th:first-child,.tld-tbl td:first-child{text-align:left;padding-left:0}'
+    + '.tld-tbl th:last-child,.tld-tbl td:last-child{padding-right:0}'
+    + '.tld-tbl tr.cur td{font-weight:700;background:rgba(127,127,127,.10)}'
+    + '.tld-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}'
+    + '.tld-c{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:0;width:100%;min-width:0;background:rgba(127,127,127,.06);border:1px solid var(--line,#2a3140);border-radius:10px;padding:7px 8px 6px;color:inherit;font-family:inherit;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;appearance:none;-webkit-appearance:none;margin:0;box-sizing:border-box}'
+    + '.tld-c:active{background:rgba(127,127,127,.15)}'
+    + '.tld-c .k{display:flex;align-items:center;gap:2px;font-size:11.5px;font-weight:500;line-height:1.35;color:var(--dim,#7b8698);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.tld-c .k:after{content:"›";margin-left:auto;font-size:12px;opacity:.7}'
+    + '.tld-c .v{display:block;font-size:20px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums;letter-spacing:-.3px;margin-top:1px}'
+    + '.tld-c .v .sl{font-weight:500;opacity:.55;margin:0 1px}'
+    + '.tld-c.tld-z .v{font-size:18px}'
+    + '.tld-plot{display:block;position:relative;height:34px;width:100%;margin-top:3px}'
+    + '.tld-plot svg{display:block;width:100%;height:34px}'
+    + '.tld-empty{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;color:var(--dim,#7b8698);border-bottom:1px dashed var(--line,#2a3140);padding-bottom:3px;box-sizing:border-box;white-space:nowrap}'
+    + '.tld-live{font-size:11.5px;line-height:1.6;color:var(--dim,#7b8698);margin-top:7px;word-break:break-word;font-variant-numeric:tabular-nums}'
+    + '.tld-live b{color:var(--fg,#e6ebf5);font-weight:600}'
+    + '@media(max-width:340px){.tld-c .v{font-size:18px}.tld-c.tld-z .v{font-size:16px}.tld-ph-h{font-size:17px}}'
     + '.tldflash{outline:2px solid #5b8def;outline-offset:2px;border-radius:8px}'
     + '.pvis{padding:0 6px!important;color:#8ab4ff!important;font-size:13px!important;line-height:1}'
     + '.pvMask{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99994;display:none;align-items:flex-end;justify-content:center}'
     + '.pvMask.on{display:flex}'
-    + '.pvSheet{background:var(--card,#1b2130);color:var(--fg,#e6ebf5);width:100%;max-width:540px;border-radius:16px 16px 0 0;padding:14px 16px 18px;font-size:13px;line-height:1.65;box-sizing:border-box}'
+    + '.pvSheet{background:var(--card,#1b2130);color:var(--fg,#e6ebf5);width:100%;max-width:540px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 16px 18px;font-size:13px;line-height:1.65;box-sizing:border-box}'
     + '.pvT{font-weight:700;font-size:15px;margin-bottom:6px}'
     + '.pvL{margin:4px 0}'
+    + '.tld-hsub{font-size:11.5px;line-height:1.5;color:var(--dim,#7b8698);margin:-2px 0 6px}'
+    + '.tld-hdwrap{max-height:58vh;overflow:auto;-webkit-overflow-scrolling:touch}'
+    + '.tld-htbl{width:100%;border-collapse:collapse;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums;white-space:nowrap}'
+    + '.tld-htbl td{padding:5px 3px;border-top:1px solid var(--line,#2a3140);text-align:left}'
+    + '.tld-htbl td:first-child{padding-left:0}'
+    + '.tld-htbl td:last-child{padding-right:0}'
+    + '.tld-htbl tr.hrow td{color:var(--dim,#7b8698);font-size:11px;border-top:none;padding-top:0;padding-bottom:3px}'
+    + '.tld-htbl td.hi{font-weight:800}'
     + '.pvClose{margin-top:12px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line,#2a3140);background:transparent;color:inherit;font-size:14px}';
   (document.head || document.documentElement).appendChild(st);
 
-  // ---------- 1. 今日速览 ----------
+  // ---------- 阶段卡的文案与配色 ----------
+  var ZPAL = {
+    '冰点': { main: '#5aaaff', bg: 'rgba(90,170,255,.15)', bd: 'rgba(90,170,255,.45)' },
+    '冷': { main: '#5aaaff', bg: 'rgba(90,170,255,.10)', bd: 'rgba(90,170,255,.30)' },
+    '常温': { main: '#9fb0c8', bg: 'rgba(159,176,200,.12)', bd: 'rgba(159,176,200,.35)' },
+    '热': { main: '#ffb020', bg: 'rgba(255,176,32,.13)', bd: 'rgba(255,176,32,.40)' },
+    '沸点': { main: '#ff5a5a', bg: 'rgba(255,90,90,.15)', bd: 'rgba(255,90,90,.45)' }
+  };
+  var ZHEAD = {
+    '冰点': '冰点 · 情绪极弱',
+    '冷': '偏冷 · 情绪低迷，等待回暖',
+    '常温': '常温 · 不冷不热，震荡为主',
+    '热': '偏热 · 情绪升温，别追高',
+    '沸点': '沸点 · 情绪过热，小心退潮'
+  };
+
+  function detailText(T, extra) {
+    var ti = window.TEMPERATURE || {};
+    var rate = extra && extra.rate != null ? extra.rate : ti.rate;
+    var zt = extra && extra.zt != null ? extra.zt : ti.zt;
+    var dt = extra && extra.dt != null ? extra.dt : ti.dt;
+    return '温度 ' + Number(T).toFixed(1) + ' · 红盘率 ' + (rate == null ? '—' : rate + '%') + ' · 涨停 ' + (zt == null ? '—' : zt) + ' / 跌停 ' + (dt == null ? '—' : dt);
+  }
+
+  // ---------- 1. 顶部：阶段卡 + 指标模块 ----------
+  function spark(vals, color, vals2, fill) {
+    var main = [], second = [];
+    (vals || []).forEach(function (v) { if (isNum(v)) main.push(v); });
+    (vals2 || []).forEach(function (v) { if (isNum(v)) second.push(v); });
+    if (!main.length && !second.length) return '';
+    var all = main.concat(second);
+    var mn = Math.min.apply(null, all), mx = Math.max.apply(null, all);
+    if (mx - mn < 1e-9) { mn -= 1; mx += 1; }
+    var H = 34, top = 4, bot = 3;
+    function line(arr) {
+      var n = arr.length; if (!n) return null;
+      if (n === 1) {
+        var y0 = Math.round((top + (mx - arr[0]) / (mx - mn) * (H - top - bot)) * 10) / 10;
+        return [[0, y0], [100, y0]];
+      }
+      return arr.map(function (v, i) {
+        var x = (i / (n - 1)) * 100;
+        var y = top + (mx - v) / (mx - mn) * (H - top - bot);
+        return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+      });
+    }
+    var pts = line(main), pts2 = line(second);
+    var s = '<svg viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
+    function stroke(p, col, f) {
+      if (!p) return '';
+      var d = p.map(function (q) { return q[0] + ' ' + q[1]; });
+      var out = '';
+      if (f && p.length > 1) out += '<path d="M' + d.join(' L') + ' L' + p[p.length - 1][0] + ' ' + H + ' L' + p[0][0] + ' ' + H + ' Z" fill="' + f + '"/>';
+      out += '<polyline points="' + p.map(function (q) { return q[0] + ',' + q[1]; }).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>';
+      return out;
+    }
+    s += stroke(pts, color, fill || 'rgba(127,127,127,.10)');
+    s += stroke(pts2, '#3fa66b', null);
+    s += '</svg>';
+    return s;
+  }
+  function emptyPlot() { return '<span class="tld-empty">分时明起记录</span>'; }
+
+  function paintSparks(pts) {
+    var elT = $('#tldPlotT'), elD = $('#tldPlotD'), elZ = $('#tldPlotZ');
+    if (!elT) return;
+    pts = pts || [];
+    function pick(idx) {
+      var out = [];
+      for (var i = 0; i < pts.length; i++) { var v = pts[i][idx]; if (isNum(v)) out.push(v); }
+      return out;
+    }
+    var vT = pick(1), vD = pick(2), vZt = pick(3), vDt = pick(4);
+    elT.innerHTML = vT.length ? spark(vT, toneForT(vT[vT.length - 1]), null, 'rgba(239,77,90,.14)') : emptyPlot();
+    elD.innerHTML = vD.length ? spark(vD, toneForD(vD[vD.length - 1]), null, 'rgba(63,166,107,.14)') : emptyPlot();
+    elZ.innerHTML = (vZt.length || vDt.length) ? spark(vZt, RED, vDt, null) : emptyPlot();
+  }
+
+  function phaseHtml(T, N, extra) {
+    var z = zoneOf(T);
+    var P = ZPAL[z] || ZPAL['常温'];
+    var meta = window.TEMP_META || {};
+    var stk = meta.streak || {};
+    var stats = Array.isArray(meta.stats) ? meta.stats : [];
+    var cur = null;
+    for (var i = 0; i < stats.length; i++) if (stats[i].key === z) cur = stats[i];
+    var gs = Array.isArray(stk.groups) ? stk.groups : [];
+    var h = '<div class="tld-phase" style="--phc:' + P.main + ';background:' + P.bg + ';border-color:' + P.bd + '">';
+    h += '<div class="tld-ph-top"><span class="tld-ph-k">当前市场阶段</span><span class="tld-ph-tag" style="border-color:' + P.main + '">' + esc(z) + '</span></div>';
+    if (z === '冰点' && N >= 1) {
+      h += '<div class="tld-ph-h">连续冰点第 ' + N + ' 天</div>';
+      h += '<div class="tld-ph-d">' + esc(detailText(T, extra)) + '</div>';
+      var gi = Math.min(N, 4) - 1;
+      var g = gs[gi] || null;
+      if (g && g.d20) {
+        h += '<div class="tld-ph-stat">历史上' + esc(g.key) + '之后 20 个交易日（中证2000）：平均 ' + fmtPct(g.d20.avg) + '，上涨 ' + g.d20.win + '%；20 日内最大涨幅平均 ' + (g.mx20 == null ? '—' : '+' + Number(g.mx20).toFixed(2) + '%') + '，最大涨幅≥10% 的占 ' + g.hit10 + '%（20 日样本 n=' + (g.d20.n || g.n) + '）</div>';
+      }
+      // 鼓励/提醒：用「历史上…」口吻，克制、不喊单；数字全部取自 temperature.json
+      var pool = stk.pool || null;
+      var g1 = gs[0] || null;
+      var enc;
+      if (N >= 2 && pool && pool.d20 && g1 && g1.d20) {
+        enc = '历史上，连续冰点 ≥2 天之后 20 个交易日：中证2000 平均 ' + fmtPct(pool.d20.avg) + '、上涨 ' + pool.d20.win + '%，20 日内最大涨幅 ≥10% 的占 ' + pool.hit10 + '%；而冰点第 1 天之后 20 日均值只有 ' + fmtPct(g1.d20.avg) + '、上涨 ' + g1.d20.win + '%。走到第 ' + N + ' 天，历史上此后的平均表现好于第 1 天；连续冰点本来就少见（合计出现 ' + pool.n + ' 次），别在最低点把筹码割掉，也别在恐慌里做决定。';
+      } else if (g1 && g1.d20) {
+        enc = '刚进入冰点第 1 天。历史上，冰点第 1 天之后 20 个交易日：中证2000 平均 ' + fmtPct(g1.d20.avg) + '、上涨 ' + g1.d20.win + '%' + (pool && pool.d20 ? '；连续到 ≥2 天之后，20 日平均 ' + fmtPct(pool.d20.avg) + '、上涨 ' + pool.d20.win + '%' : '') + '。第 1 天通常还不算极端，先给自己留余地，别在恐慌里急着做决定。';
+      } else enc = '';
+      if (enc) h += '<div class="tld-ph-enc">' + esc(enc) + '</div>';
+      // 全部档位（不挑好看的数）
+      h += '<div class="tld-tblwrap"><table class="tld-tbl"><thead><tr><th>冰点之后</th><th>出现</th><th>次日</th><th>20日</th><th>20日胜率</th><th>20日内≥10%</th></tr></thead><tbody>';
+      var rows = [];
+      gs.forEach(function (x) { rows.push({ key: x.key, n: x.n, d1: x.d1, d20: x.d20, hit10: x.hit10 }); });
+      if (pool) rows.push({ key: '≥2天合计', n: pool.n, d1: pool.d1, d20: pool.d20, hit10: pool.hit10 });
+      rows.forEach(function (r) {
+        var isCur = g && r.key === g.key;
+        h += '<tr' + (isCur ? ' class="cur"' : '') + '><td>' + esc(r.key) + '</td><td>' + r.n + '</td>'
+          + '<td style="color:' + pctColor(r.d1 && r.d1.avg) + '">' + fmtPct(r.d1 && r.d1.avg) + '</td>'
+          + '<td style="color:' + pctColor(r.d20 && r.d20.avg) + '">' + fmtPct(r.d20 && r.d20.avg) + '</td>'
+          + '<td>' + (r.d20 ? r.d20.win + '%' : '—') + '</td><td>' + (r.hit10 == null ? '—' : r.hit10 + '%') + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+      h += '<div class="tld-ph-note">「出现」=历史出现次数；各列按有对应后续数据的样本计算（n 可能略少）。均为中证2000 口径；冰点第3天/第4天+ 样本只有 2/1 次，偶然性很大，不构成投资建议。</div>';
+    } else {
+      h += '<div class="tld-ph-h">' + esc(ZHEAD[z] || z) + '</div>';
+      h += '<div class="tld-ph-d">' + esc(detailText(T, extra)) + '</div>';
+      if (cur && cur.n20) {
+        h += '<div class="tld-ph-stat">历史上「' + esc(z) + '」之后 20 个交易日（中证2000）：平均 ' + fmtPct(cur.n20.avg) + '，上涨 ' + cur.n20.win + '%（样本 n=' + cur.n + '）· 次日 ' + fmtPct(cur.n1 && cur.n1.avg) + '</div>';
+        if (stats.length) {
+          var cmp = stats.map(function (s) { return esc(s.key) + ' ' + fmtPct(s.n20 && s.n20.avg); }).join(' · ');
+          h += '<div class="tld-ph-stat" style="opacity:.72">各档 20 日均涨：' + cmp + '</div>';
+        }
+      }
+      h += '<div class="tld-ph-note">历史回测均为中证2000，全部交易日按温度档位分组；不构成投资建议。</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  function liveLine(st) {
+    var zbRate = st.zt + st.zb > 0 ? Math.round(1000 * st.zb / (st.zt + st.zb)) / 10 : 0;
+    var zx = st.T < 20 ? '极弱区 · 负螺旋' : st.T >= 80 ? '沸腾区 · 正螺旋' : st.T >= 60 ? '偏热区' : st.T >= 40 ? '常温区' : '偏冷区';
+    return '<b>实时 ' + esc(st.at) + '：</b>温度 ' + st.T.toFixed(1) + '（' + zoneOf(st.T) + '）· 红盘率 ' + st.rate + '% · 涨停 ' + st.zt + ' / 跌停 ' + st.dt + ' · 连板 ' + st.maxLb + ' 板 · 炸板率 ' + zbRate + '% → ' + zx;
+  }
+
+  var liveDate = '', livePts = [];
+
   function buildSummary() {
     var rb = $('.rollerbar');
     if (!rb || $('#tldCard')) return;
-    var dts = Object.keys(window.DTDATA || {}).sort();
-    var dk = dts[dts.length - 1] || '';
-    var D = (window.DTDATA || {})[dk] || {};
+    var ti = window.TEMPERATURE || null;
+    var meta = window.TEMP_META || {};
     var kpi = {};
     $$('.kpi').forEach(function (k) {
       var l = txt($('.l', k)), v = txt($('.v', k)), s = txt($('.d', k)).replace(/^较前日\s*/, '');
       if (l) kpi[l] = { v: v, d: s };
     });
-    var zt = (kpi['涨停家数'] || {}).v || '—';
-    var dt = (kpi['跌停家数'] || {}).v || '—';
-    var amt = kpi['两市成交额'] || { v: '—', d: '' };
-    var sh = kpi['上证指数'] || { v: '—', d: '' };
-    var sent = D.sent == null ? null : Math.round(D.sent * 10) / 10;
-    var zone = sent == null ? '' : (sent >= 70 ? '恐慌' : sent <= 30 ? '乐观' : '中位');
-    var zn = +zt, dn = +dt;
-    var tone = (zn > dn) ? '涨多跌少' : (dn > zn ? '跌多涨少' : '涨跌相当');
-    var verdict = '情绪' + zone + '（' + sent + '）· ' + (D.type || '无明显结构') + ' · 涨停 ' + zt + ' / 跌停 ' + dt + ' → ' + tone;
-
-    function cell(k, v, s, hl, hist) {
-      return '<div class="tld-c' + (hist ? ' tld-click" data-hist="' + hist : '') + '"><div class="k">' + esc(k) + '</div><div class="v"' + (hl ? ' style="color:' + hl + '"' : '') + '>' + esc(v) + '</div><div class="s">' + esc(s) + '</div></div>';
-    }
-    var dcol = sh.d && sh.d.indexOf('-') === 0 ? '#3fa66b' : '#ef4d5a';
-    var ti = window.TEMPERATURE;
-    var nowD = new Date();
-    var todayIso = nowD.getFullYear() + '-' + ('0' + (nowD.getMonth() + 1)).slice(-2) + '-' + ('0' + nowD.getDate()).slice(-2);
-    var preClose = dk !== todayIso;
-    var html = '<div class="tld-h"><b>' + (preClose ? '速览' : '今日速览') + '</b><span class="tld-d">' + esc(dk) + (preClose ? ' 收盘（上一交易日）' : '') + '</span><span class="tld-tip">点 ⓘ 看出处</span></div>';
+    var zt = ti && ti.zt != null ? ti.zt : ((kpi['涨停家数'] || {}).v || '—');
+    var dt = ti && ti.dt != null ? ti.dt : ((kpi['跌停家数'] || {}).v || '—');
+    var html = '<div id="tldPhase">';
     if (ti && ti.T != null) {
-      var dstr = ti.D == null ? '—' : (ti.D > 0 ? '+' : '') + ti.D.toFixed(2) + 'pp';
-      var ztxt = ti.T < 20 ? '极弱区 · 负螺旋' : ti.T >= 80 ? '沸腾区 · 正螺旋' : '常温区';
-      html += '<div class="tld-grid tld-env3">'
-        + cell('温度 T', String(Math.round(ti.T * 10) / 10), ti.zone + ' · 广度分位 0–100', null, 'T')
-        + cell('分化 D', dstr, '中证2000 − 沪深300', null, 'D')
-        + cell('上证指数', sh.v, '较前日 ' + (sh.d || '—'), dcol)
-        + '</div>'
-        + '<div class="tld-v"><b>' + (preClose ? '环境：' : '今日环境：') + '</b>温度 ' + ti.T + '（' + esc(ti.zone) + '）· 红盘率 ' + ti.rate + '% · 涨停 ' + ti.zt + ' / 跌停 ' + ti.dt + ' · 成交 ' + esc(amt.v) + ' → ' + ztxt + '</div>'
-        + '<div class="tld-v tld-sub" style="color:var(--dim);font-size:11px">恐慌分位 ' + sent + ' → 老温度 T1 ' + ti.T1 + '（v1 口径，对照）· 家数为通达信日线自算（含 ST），与东财行情家数略有出入</div>';
+      var zN = ti.T < 20 ? Math.max(1, +(meta.streak && meta.streak.today) || 1) : 0;
+      html += phaseHtml(ti.T, zN, null);
     } else {
-      html += '<div class="tld-grid">'
-        + cell('恐慌分位', sent == null ? '—' : sent, zone + (D.type ? ' · ' + D.type : ''))
-        + cell('涨停 / 跌停', zt + ' / ' + dt, '较前日 ' + ((kpi['涨停家数'] || {}).d || '—') + ' / ' + ((kpi['跌停家数'] || {}).d || '—'))
-        + cell('两市成交额', amt.v, '较前日 ' + (amt.d || '—'))
-        + cell('上证指数', sh.v, '较前日 ' + (sh.d || '—'), dcol)
-        + '</div>'
-        + '<div class="tld-v"><b>一句话：</b>' + esc(verdict) + '</div>';
+      html += '<div class="tld-phase" style="--phc:#9fb0c8;background:rgba(159,176,200,.12);border-color:rgba(159,176,200,.35)"><div class="tld-ph-top"><span class="tld-ph-k">当前市场阶段</span><span class="tld-ph-tag">—</span></div><div class="tld-ph-h">暂无温度数据</div><div class="tld-ph-d">温度数据生成后自动显示阶段判断</div></div>';
     }
-    var pills = $$('[data-panel]').map(function (p) {
-      var id = p.getAttribute('data-panel');
-      return '<i>' + esc(SHORT[id] || id) + '</i>';
-    }).join('');
-    html += '<div class="tld-g">往下还有 ' + pills + '</div>';
+    html += '</div>';
+    // 三个小模块：温度 T / 分化 D / 涨停·跌停
+    var vT = ti && ti.T != null ? (Math.round(ti.T * 10) / 10).toFixed(1) : '—';
+    var D = ti ? ti.D : null;
+    var vD = fmtD(D);
+    var zTone = (zt !== '—' && dt !== '—' && +zt >= +dt) ? RED : GREEN;
+    html += '<div class="tld-grid">'
+      + '<button type="button" class="tld-c" data-hist="T" aria-label="温度 T，查看近 20 个交易日历史"><span class="k">温度 T</span><span class="v" id="tldVT" style="color:' + toneForT(ti && ti.T) + '">' + esc(vT) + '</span><span class="tld-plot" id="tldPlotT"></span></button>'
+      + '<button type="button" class="tld-c" data-hist="D" aria-label="分化 D，查看近 20 个交易日历史"><span class="k">分化 D</span><span class="v" id="tldVD" style="color:' + toneForD(D) + '">' + esc(vD) + '</span><span class="tld-plot" id="tldPlotD"></span></button>'
+      + '<button type="button" class="tld-c tld-z" data-hist="ZT" aria-label="涨停跌停，查看近 20 个交易日历史"><span class="k">涨停 / 跌停</span><span class="v" id="tldVZ" style="color:' + zTone + '"><span id="tldVZt">' + esc(zt) + '</span><span class="sl">/</span><span id="tldVDt">' + esc(dt) + '</span></span><span class="tld-plot" id="tldPlotZ"></span></button>'
+      + '</div>';
+    var pts = [];
+    if (window.INTRADAY && Array.isArray(window.INTRADAY.points) && ti && window.INTRADAY.date === ti.d) pts = window.INTRADAY.points.slice();
+    html += '<div class="tld-live" id="tldLive">' + (ti && ti.d ? '数据截至 ' + esc(ti.d) + ' 收盘 · 点模块看近 20 个交易日历史' : '数据生成中…') + '</div>';
 
     var el = document.createElement('div');
     el.className = 'tldcard';
@@ -121,24 +280,60 @@
       if (t) showHist(t.getAttribute('data-hist'));
     });
     rb.parentNode.insertBefore(el, rb.nextSibling);
+    paintSparks(pts);
   }
 
-  // ---------- 1b. 温度 / 分化 近 30 个交易日历史 ----------
+  // 实时层每次 tick 成功后调用（live-layer.js apply() 里调用）
+  function livemark(live) {
+    if (!live || live.ok === false || live.T == null) return;
+    var card = $('#tldCard');
+    if (!card) return;
+    var tT = $('#tldVT'), tD = $('#tldVD'), tZ = $('#tldVZ'), hLive = $('#tldLive');
+    if (!tT) return;
+    tT.textContent = live.T.toFixed(1);
+    tT.style.color = toneForT(live.T);
+    tD.textContent = fmtD(live.D);
+    tD.style.color = toneForD(live.D);
+    tZ.style.color = (live.zt >= live.dt ? RED : GREEN);
+    var eZt = $('#tldVZt'), eDt = $('#tldVDt');
+    if (eZt) eZt.textContent = live.zt;
+    if (eDt) eDt.textContent = live.dt;
+    if (hLive) hLive.innerHTML = liveLine(live);
+    // 分时点：同一天内追加/覆盖；页面是前一交易日 build 的话从空开始
+    var today = ymdNow(), at = live.at || '';
+    if (liveDate !== today) {
+      liveDate = today;
+      livePts = (window.INTRADAY && window.INTRADAY.date === today && Array.isArray(window.INTRADAY.points)) ? window.INTRADAY.points.slice() : [];
+    }
+    var pt = [at, live.T, live.D, live.zt, live.dt];
+    if (livePts.length && livePts[livePts.length - 1][0] === at) livePts[livePts.length - 1] = pt;
+    else livePts.push(pt);
+    paintSparks(livePts);
+    // 阶段卡：连续冰点天数按前一交易日的 streak 顺延
+    var base = +(metaStreak() || 0);
+    var liveN = live.T < 20 ? (base > 0 ? base + 1 : 1) : 0;
+    var ph = $('#tldPhase');
+    if (ph) ph.innerHTML = phaseHtml(live.T, liveN, { rate: live.rate, zt: live.zt, dt: live.dt });
+  }
+  function metaStreak() { return (window.TEMP_META && window.TEMP_META.streak && +window.TEMP_META.streak.today) || 0; }
+
+  // ---------- 1b. 近 20 个交易日历史子层 ----------
   function showHist(which) {
-    var H = window.TEMP_HIST || [];
+    var H = (window.TEMP_HIST || []).slice(-20);
     var m = ensureProv();
-    $('#pvT', m).textContent = (which === 'D' ? '分化 D' : '温度 T') + ' · 近 ' + H.length + ' 个交易日';
+    var titles = { T: '温度 T', D: '分化 D', ZT: '涨停 / 跌停' };
+    $('#pvT', m).textContent = (titles[which] || '历史') + ' · 近 ' + H.length + ' 个交易日';
     function zOf(T) { return T < 20 ? '冰点' : T < 40 ? '冷' : T < 60 ? '常温' : T < 80 ? '热' : '沸点'; }
-    var h = '<div style="max-height:56vh;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12.5px">';
-    h += '<tr style="color:var(--dim)"><td style="padding:3px 4px">日期</td><td>温度 T</td><td>档位</td><td>分化 D</td><td>红盘率</td><td>涨停/跌停</td></tr>';
+    var h = '<div class="tld-hsub">收盘口径 · 每天一行 · 点空白处或「关闭」返回</div><div class="tld-hdwrap"><table class="tld-htbl">';
+    h += '<tr class="hrow"><td>日期</td><td>温度 T</td><td>档位</td><td>涨停/跌停</td><td>分化 D</td></tr>';
     for (var i = H.length - 1; i >= 0; i--) {
       var r = H[i], dd = String(r[0]).slice(5), T = r[1], D = r[2];
-      var dcol = D > 0 ? '#ef4d5a' : (D < 0 ? '#3fa66b' : 'var(--dim)');
-      h += '<tr style="border-top:1px solid var(--line)"><td style="padding:4px 4px">' + esc(dd) + '</td>'
-        + '<td><b>' + (T == null ? '—' : T) + '</b></td><td>' + (T == null ? '—' : zOf(T)) + '</td>'
-        + '<td style="color:' + dcol + '">' + (D == null ? '—' : (D > 0 ? '+' : '') + D.toFixed(2) + 'pp') + '</td>'
-        + '<td>' + (r[3] == null ? '—' : r[3] + '%') + '</td>'
-        + '<td>' + r[4] + ' / ' + r[5] + '</td></tr>';
+      var dcol = toneForD(D);
+      h += '<tr><td>' + esc(dd) + '</td>'
+        + '<td' + (which === 'T' ? ' class="hi"' : '') + '>' + (T == null ? '—' : Number(T).toFixed(1)) + '</td>'
+        + '<td' + (which === 'T' ? ' class="hi"' : '') + '>' + (T == null ? '—' : zOf(T)) + '</td>'
+        + '<td' + (which === 'ZT' ? ' class="hi"' : '') + '>' + (r[4] == null ? '—' : r[4]) + ' / ' + (r[5] == null ? '—' : r[5]) + '</td>'
+        + '<td' + (which === 'D' ? ' class="hi"' : '') + ' style="color:' + dcol + '">' + fmtD(D) + '</td></tr>';
     }
     h += '</table></div>';
     $('#pvB', m).innerHTML = h;
@@ -156,6 +351,7 @@
     document.body.appendChild(pv);
     pv.addEventListener('click', function (e) { if (e.target === pv) pv.classList.remove('on'); });
     $('#pvClose', pv).addEventListener('click', function () { pv.classList.remove('on'); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.keyCode === 27) pv.classList.remove('on'); });
     return pv;
   }
   function showProv(id) {
@@ -222,5 +418,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
-  window.__tld = { PROV: PROV, buildSummary: buildSummary, addProv: addProv };
+  window.__tld = { PROV: PROV, buildSummary: buildSummary, addProv: addProv, _livemark: livemark };
 })();
