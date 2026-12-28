@@ -310,7 +310,7 @@
             if (!hiP || px > hiP[1]) hiP = [gx, px];
             if (!loP || px < loP[1]) loP = [gx, px];
           }
-          for (const [pt, kind, col, up] of [[hiP, '高', '#ff7a86', 1], [loP, '低', '#43d19a', -1]]) {
+  for (const [pt, kind, col, up] of [[hiP, '高', '#f23645', 1], [loP, '低', '#00b578', -1]]) {
             if (!pt) continue;
             const v = norm(si, pt[0], pt[1], inst.mode);
             if (v == null) continue;

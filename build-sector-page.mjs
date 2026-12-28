@@ -12,7 +12,7 @@ const d30 = dates.slice(-WIN);
 const heatLegend = [0.30, 0.46, 0.64, 0.82, 1].map((a) => `<i style="background:rgba(255,88,74,${a})"></i>`).join('');
 
 const html = `<!doctype html><html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A股 板块涨幅榜</title><style>
-:root{--bg:#0f1420;--card:#151d2c;--line:#26324a;--fg:#e6edf7;--fg2:#9aa7bd;--red:#e0453a;--grn:#2f9e6e;--acc:#5aaaff}
+:root{--bg:#0f1420;--card:#151d2c;--line:#26324a;--fg:#e6edf7;--fg2:#9aa7bd;--red:#f23645;--grn:#00b578;--acc:#5aaaff}
 body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:10px 10px 30px}
 .wrap{max-width:980px;margin:0 auto}
 header{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 10px;gap:8px;flex-wrap:wrap}
@@ -27,8 +27,8 @@ h1{font-size:19px;margin:0}h1 span{font-size:12px;color:var(--fg2);font-weight:4
 .nm{width:128px;line-height:1.25}.nm b{display:block;font-size:13px}.cd{font-size:10.5px;color:var(--fg2)}
 .bd{font-size:10px;margin-left:3px;padding:0 4px;border-radius:4px}.bd.new{background:#3a2a12;color:#ffb95a}.bd.up{color:var(--red)}.bd.dn{color:var(--grn)}
 .bar{flex:1;height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#c0392b,#ff6b5e);border-radius:4px}
-.sc{width:56px;text-align:right;font-weight:700;color:#ff7a6e;font-variant-numeric:tabular-nums}
-.sc.dn{color:#4cc38a}
+.sc{width:56px;text-align:right;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums}
+.sc.dn{color:var(--grn)}
 .sc small{display:block;font-weight:400;font-size:10px;color:var(--fg2);margin-top:1px}
 .note{font-size:11.5px;color:var(--fg2);line-height:1.6;border-left:2px solid var(--red);padding:4px 10px;margin:8px 0}
 .pills{display:flex;flex-wrap:wrap;gap:6px}.pill{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--fg2)}.pill b{color:var(--fg);margin-left:3px}
@@ -155,7 +155,7 @@ function drawTrend() {
     const y = yOf(v);
     s += '<line x1="' + P.l + '" x2="' + (W - P.r) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="rgba(255,255,255,.08)"/><text x="' + (P.l - 4) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="#8a94a6">' + (v >= 0 ? '+' : '') + v.toFixed(1) + '%</text>';
   }
-  s += '<polyline fill="none" stroke="#e0453a" stroke-width="1.2" points="' + arr.map((x, i) => xOf(i).toFixed(1) + ',' + yOf(x.c[1]).toFixed(1)).join(' ') + '"/>';
+  s += '<polyline fill="none" stroke="var(--fg)" stroke-width="1.4" points="' + arr.map((x, i) => xOf(i).toFixed(1) + ',' + yOf(x.c[1]).toFixed(1)).join(' ') + '"/>';
   const nLab = Math.min(6, arr.length);
   for (let k = 0; k < nLab; k++) {
     const i = Math.round(k * (arr.length - 1) / (nLab - 1));
@@ -164,7 +164,7 @@ function drawTrend() {
     s += '<text x="' + x.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '" font-size="8.5" fill="#8a94a6">' + arr[i].d.slice(2) + '</text>';
   }
   const pk = arr.reduce((best, x, i) => (x.c[1] >= arr[best].c[1] ? i : best), 0);
-  s += '<circle cx="' + xOf(pk).toFixed(1) + '" cy="' + yOf(arr[pk].c[1]).toFixed(1) + '" r="3" fill="#e0453a"/><text x="' + Math.min(W - 130, Math.max(P.l, xOf(pk) - 40)).toFixed(1) + '" y="' + Math.max(11, yOf(arr[pk].c[1]) - 6).toFixed(1) + '" font-size="9" fill="#ff8e84">最高 ' + fmt(arr[pk].c[1]) + ' · ' + names[arr[pk].c[0]] + ' ' + arr[pk].d.slice(5) + '</text>';
+  s += '<circle cx="' + xOf(pk).toFixed(1) + '" cy="' + yOf(arr[pk].c[1]).toFixed(1) + '" r="3" fill="var(--fg)"/><text x="' + Math.min(W - 130, Math.max(P.l, xOf(pk) - 40)).toFixed(1) + '" y="' + Math.max(11, yOf(arr[pk].c[1]) - 6).toFixed(1) + '" font-size="9" fill="#f5c542">最高 ' + fmt(arr[pk].c[1]) + ' · ' + names[arr[pk].c[0]] + ' ' + arr[pk].d.slice(5) + '</text>';
   trendEl.innerHTML = s;
   trInfo.textContent = '当日涨幅 · ' + arr[0].d + ' ~ ' + arr[arr.length - 1].d + '（' + arr.length + ' 天）';
   [...segEl.children].forEach((b) => b.classList.toggle('on', +b.dataset.k === curRange));

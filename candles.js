@@ -37,7 +37,7 @@
   const intraColor = (d) => {
     const s = daySent(d);
     const c = s == null ? null : tierColor(s);
-    return c || '#ec4899';
+    return c || '#4c9aff';
   };
   const tierColor = (s) => {
     if (s == null) return null;
@@ -68,7 +68,7 @@
     for (const t of OPT_TIERS) if (o >= t.minOptimism) return t.color;
     return null;
   };
-  const dotCol = (sent) => tierColor(sent) || optCol(sent) || '#5b8def';
+  const dotCol = (sent) => tierColor(sent) || optCol(sent) || '#4c9aff';
 
   // 48 档 → 时刻（09:35-11:30 / 13:05-15:00）
   const slotTime = (i) => {
@@ -100,7 +100,7 @@
       `<svg viewBox="0 0 ${W2} ${H2}" class="minisvg">` +
       `<line x1="${pad.l}" y1="${(pad.t + ih2).toFixed(1)}" x2="${(W2 - pad.r).toFixed(1)}" y2="${(pad.t + ih2).toFixed(1)}" stroke="#39414f"/>` +
       `<line x1="${lunchX}" y1="${pad.t}" x2="${lunchX}" y2="${(pad.t + ih2).toFixed(1)}" stroke="#39414f" stroke-dasharray="2 2" opacity="0.7"/>` +
-      `<polygon points="${pad.l},${(pad.t + ih2).toFixed(1)} ${pts} ${(W2 - pad.r).toFixed(1)},${(pad.t + ih2).toFixed(1)}" fill="${color}" opacity="0.14"/>` +
+      `<polygon points="${pad.l},${(pad.t + ih2).toFixed(1)} ${pts} ${(W2 - pad.r).toFixed(1)},${(pad.t + ih2).toFixed(1)}" fill="none"/>` +
       `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"/>` +
       (hx != null
         ? `<line x1="${hx.toFixed(1)}" y1="${pad.t}" x2="${hx.toFixed(1)}" y2="${(pad.t + ih2).toFixed(1)}" stroke="${color}" stroke-width="1" opacity="0.75"/>` +
@@ -269,7 +269,7 @@
       for (let i = a; i <= b; i++) {
         const r = B[i], cx = xOf(i);
         if (cx < P.l - 2 || cx > W - P.r + 2) continue;
-        const up = r.c >= r.o, col = up ? '#ef4d5a' : '#3fa66b';
+        const up = r.c >= r.o, col = up ? '#f23645' : '#00b578';
         body += `<line x1="${cx.toFixed(1)}" y1="${yOf(r.h).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yOf(r.l).toFixed(1)}" stroke="${col}" stroke-width="1"/>`;
         if (bw >= 1.6) {
           const yT = yOf(Math.max(r.o, r.c)), yB = yOf(Math.min(r.o, r.c));
@@ -337,7 +337,7 @@
       for (let i = a; i <= b; i++) {
         const r = B[i], cx = xOf(i);
         if (cx < P.l - 2 || cx > W - P.r + 2) continue;
-        const col = r.c >= r.o ? '#ef4d5a' : '#3fa66b';
+        const col = r.c >= r.o ? '#f23645' : '#00b578';
         const yT = vOf(r.v);
         volBar += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${yT.toFixed(1)}" width="${Math.max(0.8, bw).toFixed(1)}" height="${Math.max(0.6, volTop + volH - yT).toFixed(1)}" fill="${col}" opacity="0.72"/>`;
       }
@@ -443,9 +443,9 @@
 
       tip.innerHTML =
         `<div class="h">${label}</div>` +
-        `<div><i style="background:${up ? '#ef4d5a' : '#3fa66b'}"></i><span class="n">开/高</span><b>${fmtP(r.o)} / ${fmtP(r.h)}</b></div>` +
-        `<div><i style="background:${up ? '#ef4d5a' : '#3fa66b'}"></i><span class="n">低/收</span><b>${fmtP(r.l)} / ${fmtP(r.c)}</b></div>` +
-        `<div><i style="background:#5b8def"></i><span class="n">成交量</span><b>${fmtV(r.v)}</b></div>` +
+        `<div><i style="background:${up ? '#f23645' : '#00b578'}"></i><span class="n">开/高</span><b>${fmtP(r.o)} / ${fmtP(r.h)}</b></div>` +
+        `<div><i style="background:${up ? '#f23645' : '#00b578'}"></i><span class="n">低/收</span><b>${fmtP(r.l)} / ${fmtP(r.c)}</b></div>` +
+        `<div><i style="background:#4c9aff"></i><span class="n">成交量</span><b>${fmtV(r.v)}</b></div>` +
         (dv
           ? `<div class="sep"></div>` +
             `<div><i style="background:${col2}"></i><span class="n">恐慌分位</span><b>${dv.sent == null ? dv.score : dv.sent}</b></div>` +

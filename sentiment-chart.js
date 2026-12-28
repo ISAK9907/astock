@@ -60,8 +60,8 @@
     // 日期 → 下标，便于把散点图的日期映射到指数序列上
     const at = new Map(S.dates.map((d, i) => [d, i]));
     const defs = [
-      { key: 'sh', name: '上证指数', short: '上证', color: '#f0a24b' },
-      { key: 'csi2000', name: '中证2000', short: '中证2000', color: '#7c8cf8' },
+      { key: 'sh', name: '上证指数', short: '上证', color: 'var(--fg)' },
+      { key: 'csi2000', name: '中证2000', short: '中证2000', color: '#f5c542' },
     ];
     const out = [];
     for (const def of defs) {
@@ -124,7 +124,7 @@
     return null;
   };
   /** 当日颜色：恐慌档 > 乐观档 > 中性蓝 */
-  const dotColor = (sent) => tierColor(sent) || optColor(100 - sent) || '#5b8def';
+  const dotColor = (sent) => tierColor(sent) || optColor(100 - sent) || '#4c9aff';
 
   // 默认只看最近 60 个交易日（用户要求：散点太稀/太挤都不好），双击复位回全部
   const INIT_N = Math.min(N, 60);
@@ -315,7 +315,7 @@
     // 盘中口径的日子（window.DTTOUCH）：先画一个**饱和度减半、半径大一圈**的底圈，
     // 再把收盘口径的实心点画在上面 —— 重叠时是一枚「光晕 + 实心核」，两层都看得见。
     const INTRA = window.DTTOUCH || {};
-    const tierClr = (sent) => tierColor(sent) || (TIERS.length ? TIERS[TIERS.length - 1].color : '#ec4899');
+    const tierClr = (sent) => tierColor(sent) || (TIERS.length ? TIERS[TIERS.length - 1].color : '#4c9aff');
     for (let i = a; i <= b; i++) {
       const r = B[i];
       const intra = INTRA[r.d];
@@ -329,7 +329,7 @@
     for (let i = a; i <= b; i++) {
       const r = B[i];
       const c = dotColor(r.sent);
-      const hit = c !== '#5b8def';
+      const hit = c !== '#4c9aff';
       gDots.appendChild(mk('circle', {
         cx: +xOf(i, span).toFixed(2), cy: +yOf(r.sent).toFixed(2),
         r: hit ? 2.8 : 1.7, fill: c, opacity: hit ? 1 : 0.7,
@@ -422,7 +422,7 @@
       `<div class="h">${r.d}</div>` +
       `<div><i style="background:${c}"></i><span class="n">情绪分</span><b>${r.sent.toFixed(1)}</b></div>` +
       `<div><i style="background:${cOpt || '#4fb3c8'}"></i><span class="n">乐观指数</span><b>${opt.toFixed(1)}</b></div>` +
-      `<div><i style="background:#ef4d5a"></i><span class="n">跌停家数</span><b>${r.dt}</b></div>` +
+      `<div><i style="background:#f23645"></i><span class="n">跌停家数</span><b>${r.dt}</b></div>` +
       `<div><i style="background:#39414f"></i><span class="n">严重度分</span><b>${r.score}</b></div>` +
       // 叠加的指数：真实收盘价 + 相对「显示区间首点」的涨跌%（后者才是图上那条线的纵坐标）
       LINES.map((L, k) => {

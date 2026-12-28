@@ -43,7 +43,9 @@ const days = (d) => {
 // 归一化改由前端做（支持「累加 / 每日归零」切换），这里只算图例用的区间涨跌幅。
 const GP = tr.grid; // 每日 48 档（09:35-11:30 + 13:05-15:00）
 
-const COLORS = { sh: '#5b8def', csi2000: '#e0b96a', leader: '#c471ed' };
+// 同花顺口径：上证白线、中证2000黄线、创业板蓝线（白色用主题变量，浅色主题自动变深）
+const COLORS = { sh: 'var(--fg)', csi2000: '#f5c542', leader: '#4c9aff' };
+const THS_UP = '#f23645', THS_DOWN = '#00b578', THS_FLAT = '#c8cfda';
 const plotted = tr.series.map((s) => {
   const win = s.points[0][1];
   const total = (s.points.at(-1)[1] / win - 1) * 100;
@@ -221,7 +223,7 @@ function barsChart() {
   let s = g;
   data.forEach((d, i) => {
     const cx = P.l + step * (i + 0.5);
-    for (const [v, col, off] of [[d.zt, '#ef4d5a', -1], [d.dt, '#3fa66b', 1]]) {
+    for (const [v, col, off] of [[d.zt, THS_UP, -1], [d.dt, THS_DOWN, 1]]) {
       const y = yOf(v);
       s += `<rect x="${(cx + off * 1.5 - (off < 0 ? bw : 0)).toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${(P.t + ih - y).toFixed(1)}" fill="${col}" rx="1.5"/>`;
       s += `<text x="${(cx + off * 1.5 - (off < 0 ? bw / 2 : -bw / 2)).toFixed(1)}" y="${(y - 3).toFixed(1)}" fill="${col}" font-size="9" text-anchor="middle">${v}</text>`;
@@ -235,39 +237,47 @@ function barsChart() {
       xs: data.map((_, i) => +(P.l + step * (i + 0.5)).toFixed(1)),
       xLabels: data.map((d) => d.date.slice(5)),
       series: [
-        { name: '涨停', color: '#ef4d5a', ys: data.map((d) => +yOf(d.zt).toFixed(1)), labels: data.map((d) => String(d.zt)) },
-        { name: '跌停', color: '#3fa66b', ys: data.map((d) => +yOf(d.dt).toFixed(1)), labels: data.map((d) => String(d.dt)) },
+        { name: '涨停', color: THS_UP, ys: data.map((d) => +yOf(d.zt).toFixed(1)), labels: data.map((d) => String(d.zt)) },
+        { name: '跌停', color: THS_DOWN, ys: data.map((d) => +yOf(d.dt).toFixed(1)), labels: data.map((d) => String(d.dt)) },
       ],
     },
   };
 }
 
-// 近一周：折线
-function lineChart(key, color, unit, fmt, opts = {}) {
+// 近一周：成交额柱状图（同花顺口径：每日收盘涨→红柱，跌→绿柱，平→灰柱）
+function amountChart(key, unit, fmt, opts = {}) {
   const W = opts.w ?? 500, H = opts.h ?? 190;
   const P = { t: 16, r: 6, b: 28, l: 34 };
   const n = data.length, iw = W - P.l - P.r, ih = H - P.t - P.b;
   const vals = data.map((d) => d[key]);
-  const lo = Math.min(...vals), hi = Math.max(...vals), padv = (hi - lo || 1) * 0.22;
-  const { g, yOf } = axes(W, H, P, hi + padv, lo - padv, 3, fmt, (W, P, iw, H) =>
+  const hi = Math.ceil((Math.max(...vals) * 1.14) / 100) * 100;
+  const { g, yOf } = axes(W, H, P, hi, 0, 3, fmt, (W, P, iw, H) =>
     data.map((d, i) => `<text x="${(P.l + (iw / n) * (i + 0.5)).toFixed(1)}" y="${H - P.b + 18}" fill="#7b8698" font-size="9.5" text-anchor="middle">${d.date.slice(5)}</text>`).join(''),
   );
-  const pts = vals.map((v, i) => `${(P.l + (iw / n) * (i + 0.5)).toFixed(1)},${yOf(v).toFixed(1)}`);
-  let s = g;
-  s += `<polygon points="${P.l},${P.t + ih} ${pts.join(' ')} ${W - P.r},${P.t + ih}" fill="${color}" opacity="0.1"/>`;
-  s += `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2"/>`;
-  vals.forEach((v, i) => {
-    s += `<circle cx="${(P.l + (iw / n) * (i + 0.5)).toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="2.6" fill="${color}"/>`;
+  const step = iw / n, bw = Math.min(26, step * 0.46);
+  // 同花顺日成交量柱跟随日 K 线实体方向（收盘 ≥ 开盘 红，否则绿）；缺失时退回当日涨跌方向
+  const shBarByD = new Map(((LONG && LONG.series && LONG.series.sh && LONG.series.sh.bars) || []).map((b) => [b.d, b]));
+  const cols = data.map((d, i) => {
+    const b = shBarByD.get(d.date);
+    if (b && b.o != null && b.c != null) return b.c >= b.o ? THS_UP : THS_DOWN;
+    if (!i) return THS_FLAT;
+    const prev = data[i - 1].shClose;
+    return prev == null || d.shClose == null ? THS_FLAT : d.shClose > prev ? THS_UP : d.shClose < prev ? THS_DOWN : THS_FLAT;
   });
-  const xs = vals.map((_, i) => +(P.l + (iw / n) * (i + 0.5)).toFixed(1));
+  let s = g;
+  vals.forEach((v, i) => {
+    const cx = P.l + step * (i + 0.5), y = yOf(v);
+    s += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, P.t + ih - y).toFixed(1)}" fill="${cols[i]}" opacity="0.9" rx="1"/>`;
+  });
+  const xs = vals.map((_, i) => +(P.l + step * (i + 0.5)).toFixed(1));
   return {
     svg: `<text x="${P.l}" y="11" fill="#7b8698" font-size="10">${unit}</text>${s}`,
     desc: {
       id: opts.id, w: W, h: H, plot: P,
-      yMin: +(lo - padv).toFixed(2), yMax: +(hi + padv).toFixed(2), fmt: opts.fmt,
+      yMin: 0, yMax: hi, fmt: opts.fmt,
       xs,
       xLabels: data.map((d) => d.date.slice(5)),
-      series: [{ name: opts.name, color, ys: vals.map((v) => +yOf(v).toFixed(1)), labels: vals.map(opts.label) }],
+      series: [{ name: opts.name, color: THS_UP, ys: vals.map((v) => +yOf(v).toFixed(1)), labels: vals.map(opts.label), barColors: cols }],
     },
   };
 }
@@ -528,7 +538,7 @@ if (SIG.length) {
 }
 
 const ztdt = barsChart();
-const amount = lineChart('amountYi', '#5b8def', '单位：亿元', (v) => (v / 1000).toFixed(1) + 'k', {
+const amount = amountChart('amountYi', '单位：亿元', (v) => (v / 1000).toFixed(1) + 'k', {
   id: 'chAmount', name: '成交额', fmt: 'k', label: (v) => `${Math.round(v)} 亿`,
 });
 const chartDescs = [ztdt.desc, amount.desc];
@@ -753,7 +763,7 @@ const ls = lastState?.[1] ?? null;
 // 0~100 刻度上的情绪分（和上方刻度同一个量）。必须与绝对严重度分 score 区分开：
 // 标记日是**按 score ≥ 1.25 挑的**，表里如果直接摆 score，读起来会和刻度数字混为一谈。
 const sentStr = (d) => (senti?.daily?.[d]?.sent != null ? senti.daily[d].sent.toFixed(1) : '—');
-const typeColor = { 小盘主导: '#3fa66b', 大盘主导: '#ef4d5a', 无明显结构: '#f59e0b' };
+const typeColor = { 小盘主导: THS_DOWN, 大盘主导: THS_UP, 无明显结构: '#f59e0b' };
 const statePanel = senti
   ? `<div class="panel" data-panel="state"><h2>恐慌分位状态描述器
       <span class="hint">只做状态刻画，不输出预测概率</span></h2>
@@ -1177,7 +1187,7 @@ h1{font-size:17px;margin:0 0 2px}
 .kpi .v{font-size:21px;font-weight:600;line-height:1.25}
 .kpi .v .u{font-size:12px;color:var(--dim);margin-left:2px}
 .kpi .d{font-size:11px;color:var(--dim);margin-top:2px}
-.up{color:#ef4d5a}.down{color:#3fa66b}
+.up{color:#f23645}.down{color:#00b578}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:8px}
 .panel h2{font-size:12.5px;margin:0 0 7px;font-weight:600;color:#c3ccdb}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
@@ -1589,7 +1599,7 @@ ${statePanel}
 
 <div class="row">
   <div class="panel" data-panel="ztdt"><h2>涨停 / 跌停家数</h2>
-    <div class="legend"><span><i class="dot" style="background:#ef4d5a"></i>涨停</span><span><i class="dot" style="background:#3fa66b"></i>跌停</span></div>
+    <div class="legend"><span><i class="dot" style="background:#f23645"></i>涨停</span><span><i class="dot" style="background:#00b578"></i>跌停</span></div>
     <svg id="chZtdt" viewBox="0 0 500 190">${ztdt.svg}</svg>
   </div>
   <div class="panel" data-panel="amount"><h2>两市成交额</h2>

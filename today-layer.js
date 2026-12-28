@@ -6,7 +6,9 @@
   var PAGE = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/i, '') || 'index';
   var LKEY = 'astock.lastpos.v1';
 
-  var RED = '#ef4d5a', GREEN = '#3fa66b', DIM = 'var(--dim,#7b8698)';
+  // 同花顺风格曲线配色：白=价格主线、黄=均线/辅助、红涨绿跌、平盘灰白
+  var TNC = { white: '#eef2f8', yellow: '#f5c542', red: '#f23645', green: '#00b578', blue: '#4c9aff', flat: '#c8cfda' };
+  var RED = TNC.red, GREEN = TNC.green, DIM = 'var(--dim,#7b8698)';
 
   // 每个面板的出处（来源 / 更新 / 口径）——点 ⓘ 看
   var PROV = {
@@ -113,6 +115,7 @@
     + '.chTip{position:absolute;top:0;left:0;pointer-events:none;background:var(--card,#1b2130);border:1px solid var(--line,#2a3140);border-radius:8px;padding:4px 8px;font-size:11px;line-height:1.5;white-space:nowrap;display:none;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.25)}'
     + '.chLegend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--dim,#7b8698);margin-top:2px}'
     + '.chLegend i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}'
+    + '.chLegend i.bar{width:8px;height:8px;border-radius:1px}'
     + '.chRecent{margin-top:8px;border-top:1px solid var(--line,#2a3140);padding-top:4px}'
     + '.chRow{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;font-size:12px;line-height:1.75;font-variant-numeric:tabular-nums}'
     + '.chRow span:first-child{color:var(--dim,#7b8698)}'
@@ -178,12 +181,12 @@
       return out;
     }
     s += stroke(pts, color, fill || 'rgba(127,127,127,.10)');
-    s += stroke(pts2, '#3fa66b', null);
+    s += stroke(pts2, TNC.green, null);
     s += '</svg>';
     return s;
   }
   // 成交额缩略图：直方图（柱=每5分钟成交额；传入的是累计成交额的逐档增量）
-  function sparkBars(vals, color) {
+  function sparkBars(vals, color, colors) {
     var H = 34, top = 4, bot = 3, n = (vals || []).length;
     if (!n) return '';
     var mx = 0;
@@ -195,7 +198,8 @@
       if (!isNum(v) || v <= 0) return;
       var h = Math.max(0.6, (v / mx) * (H - top - bot));
       var x = i * step + (step - bw) / 2;
-      s += '<rect x="' + (Math.round(x * 100) / 100) + '" y="' + (H - bot - h).toFixed(2) + '" width="' + (Math.round(bw * 100) / 100) + '" height="' + h.toFixed(2) + '" fill="' + color + '" opacity="0.82"/>';
+      var c = (colors && colors[i]) || color;
+      s += '<rect x="' + (Math.round(x * 100) / 100) + '" y="' + (H - bot - h).toFixed(2) + '" width="' + (Math.round(bw * 100) / 100) + '" height="' + h.toFixed(2) + '" fill="' + c + '" opacity="0.92"/>';
     });
     s += '</svg>';
     return s;
@@ -214,6 +218,25 @@
         out.push(dv);
         prev = v;
       }
+    });
+    return out;
+  }
+  // 成交额柱的颜色按同花顺口径：该时段价格较上一时点涨=红、跌=绿、平=灰白
+  function shBarColors(F) {
+    var rows = window.TEMP_HIST || [];
+    var idx = {};
+    rows.forEach(function (r, i) { idx[r[0]] = i; });
+    var out = [];
+    F.d5.forEach(function (d) {
+      var arr = (F.byDay[d] && F.byDay[d].sh) || [];
+      var ri = idx[d];
+      var last = (ri > 0 && rows[ri - 1]) ? rows[ri - 1][9] : null;
+      F.slots.forEach(function (_, i) {
+        var v = arr[i];
+        if (!isNum(v)) { out.push(null); return; }
+        out.push(!isNum(last) ? TNC.flat : (v > last ? TNC.red : v < last ? TNC.green : TNC.flat));
+        last = v;
+      });
     });
     return out;
   }
@@ -287,6 +310,7 @@
     }
     var vT = cat('T'), vD = cat('D'), vZt = cat('zt'), vDt = cat('dt'), vA = cat('amtYi'), vS = cat('sh');
     var vBars = amtBarsFromDays(F);
+    var vBarColors = shBarColors(F);
     // 旧数据兼容：没有回填文件时上证退回收盘点位
     var currIdx = histIndex(date); if (currIdx < 0) currIdx = rows.length - 1;
     var lastShChg = isLatest && isNum(liveShPct) ? liveShPct : (currIdx >= 0 ? rows[currIdx][10] : null);
@@ -295,11 +319,11 @@
     var lastAmt = currIdx >= 0 ? rows[currIdx][8] : null;
     var aTone = (lastAmt != null && prevAmt != null) ? (lastAmt >= prevAmt ? RED : GREEN) : DIM;
     var miss = '分时明起记录';
-    elT.innerHTML = vT.length ? spark(vT, toneForT(vT[vT.length - 1]), null, 'rgba(239,77,90,.14)') : emptyPlot(miss);
-    elD.innerHTML = vD.length ? spark(vD, toneForD(vD[vD.length - 1]), null, 'rgba(63,166,107,.14)') : emptyPlot('暂无分时');
-    elZ.innerHTML = (vZt.length || vDt.length) ? spark(vZt, RED, vDt, null) : emptyPlot(miss);
-    if (elA) elA.innerHTML = vBars.some(function (v) { return isNum(v) && v > 0; }) ? sparkBars(vBars, aTone) : emptyPlot('暂无分时');
-    if (elS) elS.innerHTML = vS.length ? spark(vS, sTone, null, 'rgba(239,77,90,.10)') : emptyPlot('暂无分时');
+    elT.innerHTML = vT.length ? spark(vT, TNC.blue, null, 'none') : emptyPlot(miss);
+    elD.innerHTML = vD.length ? spark(vD, TNC.yellow, null, 'none') : emptyPlot('暂无分时');
+    elZ.innerHTML = (vZt.length || vDt.length) ? spark(vZt, TNC.red, vDt, 'none') : emptyPlot(miss);
+    if (elA) elA.innerHTML = vBars.some(function (v) { return isNum(v) && v > 0; }) ? sparkBars(vBars, TNC.flat, vBarColors) : emptyPlot('暂无分时');
+    if (elS) elS.innerHTML = vS.length ? spark(vS, TNC.white, null, 'none') : emptyPlot('暂无分时');
   }
 
   function gameLine(N) {
@@ -550,13 +574,16 @@
   var CH_TITLES = { T: '温度 T', D: '分化 D', ZT: '涨停 / 跌停', AMT: '两市成交额', SH: '上证指数' };
   var CH_KEYS = ['T', 'D', 'ZT', 'DT', 'AMT', 'SH'];
   var CH_META = {
-    T: { name: '温度 T', color: '#4c8dff' },
-    D: { name: '分化 D', color: '#e0a030' },
-    ZT: { name: '涨停家数', color: '#ef4d5a' },
-    DT: { name: '跌停家数', color: '#3fa66b' },
-    AMT: { name: '两市成交额', color: '#2aa7a0' },
-    SH: { name: '上证指数', color: '#6c8aa6' }
+    T: { name: '温度 T', color: '#4c9aff' },
+    D: { name: '分化 D', color: '#f5c542' },
+    ZT: { name: '涨停家数', color: '#f23645' },
+    DT: { name: '跌停家数', color: '#00b578' },
+    AMT: { name: '两市成交额', color: '#e6a23c' },
+    SH: { name: '上证指数', color: '#eef2f8' }
   };
+  function swatch(key) {
+    return key === 'AMT' ? 'linear-gradient(90deg,#f23645 0 50%,#00b578 50% 100%)' : ((CH_META[key] && CH_META[key].color) || '#fff');
+  }
   function defaultActive(which) { return which === 'ZT' ? ['ZT', 'DT'] : [which]; }
   function chFmt(key, v) {
     if (v == null || !isFinite(v)) return '—';
@@ -608,6 +635,7 @@
         });
         item.bar = true;
         item.barVals = bv;
+        item.barColors = shBarColors(F);
       }
       series.push(item);
     });
@@ -626,7 +654,7 @@
     var series = keys.map(function (key) {
       var vals = sub.map(function (r) { return isNum(r[colIdx[key]]) ? r[colIdx[key]] : null; });
       var item = { key: key, name: CH_META[key].name, color: CH_META[key].color, vals: vals };
-      if (key === 'AMT') { item.bar = true; item.barVals = vals.slice(); }
+      if (key === 'AMT') { item.bar = true; item.barVals = vals.slice(); item.barColors = sub.map(function (r) { var v = r[10]; return isNum(v) ? (v > 0 ? TNC.red : v < 0 ? TNC.green : TNC.flat) : null; }); }
       return item;
     });
     return { labels: labels, series: series };
@@ -638,13 +666,13 @@
     inSeries.forEach(function (s) { units[unitOf(s.key)] = 1; });
     var norm = Object.keys(units).length > 1;
     var out = inSeries.map(function (s) {
-      if (!norm) return { key: s.key, name: s.name, color: s.color, bar: !!s.bar, raw: s.vals, barRaw: s.barVals || null, vals: s.bar ? s.barVals : s.vals };
+      if (!norm) return { key: s.key, name: s.name, color: s.color, bar: !!s.bar, raw: s.vals, barRaw: s.barVals || null, barColors: s.barColors || null, vals: s.bar ? s.barVals : s.vals };
       if (s.bar) {
         var braw = s.barVals || [], bmax = 0;
         braw.forEach(function (v) { if (isNum(v)) bmax = Math.max(bmax, Math.abs(v)); });
         if (bmax < 1e-9) bmax = 1;
         return {
-          key: s.key, name: s.name, color: s.color, bar: true,
+          key: s.key, name: s.name, color: s.color, bar: true, barColors: s.barColors || null,
           raw: s.vals, barRaw: braw,
           vals: braw.map(function (v) { return isNum(v) ? v / bmax : null; })
         };
@@ -655,7 +683,7 @@
       if (first != null) s.vals.forEach(function (v) { if (isNum(v)) span = Math.max(span, Math.abs(v - first)); });
       if (span < 1e-9) span = 1;
       return {
-        key: s.key, name: s.name, color: s.color, bar: false, barRaw: null,
+        key: s.key, name: s.name, color: s.color, bar: false, barRaw: null, barColors: null,
         raw: s.vals,
         vals: s.vals.map(function (v) { return isNum(v) ? (v - first) / span : null; })
       };
@@ -692,7 +720,7 @@
     var ov = $('#chartOverlays', chMask);
     if (ov) ov.innerHTML = CH_KEYS.map(function (key) {
       var on = chActive.indexOf(key) >= 0;
-      return '<button type="button" class="chOvB' + (on ? ' on' : '') + '" data-ckey="' + key + '"><i style="background:' + CH_META[key].color + '"></i>' + esc(CH_META[key].name) + '</button>';
+      return '<button type="button" class="chOvB' + (on ? ' on' : '') + '" data-ckey="' + key + '"><i style="background:' + swatch(key) + '"></i>' + esc(CH_META[key].name) + '</button>';
     }).join('');
     var intra = chTab === '分时';
     var raw = intra ? intradayData(chActive, date) : dailyData(chActive, date, chTab);
@@ -736,14 +764,14 @@
     var tipMissing = clickedMissing ? '（' + CH_TITLES[chWhich] + ' 暂无5日分时，明早9:30起记录）' : '';
     var proxyNote = (intra && chActive.indexOf('D') >= 0) ? ' · D 分时用中证2000ETF(563300)代理，收盘已对齐官方 D' : '';
     var amtNote = raw.series.some(function (s) { return s.key === 'AMT'; })
-      ? (intra ? ' · 成交额为柱状图（每5分钟成交额增量；顶部/图例为当日累计）' : ' · 成交额为每日成交额柱状图')
+      ? (intra ? ' · 成交额为柱状图（红涨绿跌，每5分钟成交额增量；顶部/图例为当日累计）' : ' · 成交额为每日成交额柱状图（红涨绿跌）')
       : '';
     sub.textContent = intra
       ? '5日分时 · ' + raw.F.d5.length + ' 个交易日 × 50 档（09:30–15:00）· ' + (nz.norm ? '叠加 ' + raw.series.length + ' 项，各自归一化（起点=0，按各自最大波动缩放，只看相对走势）· 触摸显示真实值' : '原始数值 · 触摸/移动查看时刻数值') + tipMissing + proxyNote + amtNote + ' · 下滑或边缘滑动返回'
       : '收盘口径 · 近 ' + raw.labels.length + ' 个交易日 · ' + (nz.norm ? '叠加 ' + raw.series.length + ' 项，各自归一化（只看相对走势）· 触摸显示真实值' : '触摸/移动查看当日数值') + amtNote + ' · 下滑或边缘滑动返回';
     leg.innerHTML = nz.series.map(function (s) {
       var lv = lastNum(s.raw);
-      return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + (lv != null ? ' ' + esc(chFmt(s.key, lv)) : '') + '</span>';
+      return '<span><i' + (s.key === 'AMT' ? ' class="bar"' : '') + ' style="background:' + (s.key === 'AMT' ? swatch('AMT') : s.color) + '"></i>' + esc(s.name) + (lv != null ? ' ' + esc(chFmt(s.key, lv)) : '') + '</span>';
     }).join('');
     var rn = raw.labels.length, start = Math.max(0, rn - 5), rh = '';
     for (var i = start; i < rn; i++) {
@@ -805,7 +833,8 @@
         var y = yOf(v);
         var topY = Math.min(y, baseYbar), hh = Math.abs(baseYbar - y);
         if (hh < 0.5) hh = 0.5;
-        s += '<rect x="' + (xOf(i) - bw / 2).toFixed(2) + '" y="' + topY.toFixed(2) + '" width="' + bw.toFixed(2) + '" height="' + hh.toFixed(2) + '" fill="' + ser.color + '" opacity="' + (m.series.length > 1 ? '0.55' : '0.82') + '"/>';
+        var bc = (ser.barColors && ser.barColors[i]) || ser.color;
+        s += '<rect x="' + (xOf(i) - bw / 2).toFixed(2) + '" y="' + topY.toFixed(2) + '" width="' + bw.toFixed(2) + '" height="' + hh.toFixed(2) + '" fill="' + bc + '" opacity="' + (m.series.length > 1 ? '0.62' : '0.92') + '"/>';
       });
     });
     m.series.forEach(function (ser) {
@@ -817,13 +846,7 @@
         dpath += (dpath && dpath.slice(-1) !== ' ' ? 'L' : 'M') + xOf(i).toFixed(1) + ' ' + yOf(v).toFixed(1);
       });
       if (!pts.length) return;
-      if (m.series.length === 1 && pts.length > 1) {
-        var baseY = (mn <= 0 && mx >= 0) ? yOf(0) : (H - B);
-        var first = pts[0], last = pts[pts.length - 1];
-        var ap = 'M' + xOf(first[0]).toFixed(1) + ' ' + baseY.toFixed(1) + ' L' + dpath.slice(1) + ' L' + xOf(last[0]).toFixed(1) + ' ' + baseY.toFixed(1) + ' Z';
-        s += '<path d="' + ap + '" fill="' + ser.color + '" opacity="0.10"/>';
-      }
-      s += '<path d="' + dpath + '" fill="none" stroke="' + ser.color + '" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>';
+      s += '<path d="' + dpath + '" fill="none" stroke="' + ser.color + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>';
       var lp = pts[pts.length - 1];
       s += '<circle cx="' + xOf(lp[0]).toFixed(1) + '" cy="' + yOf(lp[1]).toFixed(1) + '" r="2.4" fill="' + ser.color + '"/>';
     });

@@ -334,8 +334,8 @@ const CHIP_KEYS = [['all', '全部'], ['policy', '政策会议'], ['risk', '外�
 
 const PAGE_CSS = `
 *{box-sizing:border-box}
-:root{--bg:#0f1420;--bg2:#151d2c;--bg3:#1c2739;--line:#26334a;--fg:#e8eefc;--fg2:#9fb0cc;--fg3:#6b7d99;--acc:#5aaaff;--chipOnFg:#08111e;--up:#ff6b6b;--down:#3ddc97;--dim:#6b7d99}
-html[data-theme=light]{--bg:#f4f6fa;--bg2:#ffffff;--bg3:#eef2f8;--line:#d7e0ee;--fg:#16203a;--fg2:#42526e;--fg3:#6b7d99;--acc:#1f6feb;--chipOnFg:#ffffff;--up:#d63b3b;--down:#0e9f6e;--dim:#7a8aa3}
+:root{--bg:#0f1420;--bg2:#151d2c;--bg3:#1c2739;--line:#26334a;--fg:#e8eefc;--fg2:#9fb0cc;--fg3:#6b7d99;--acc:#5aaaff;--chipOnFg:#08111e;--up:#f23645;--down:#00b578;--dim:#6b7d99}
+html[data-theme=light]{--bg:#f4f6fa;--bg2:#ffffff;--bg3:#eef2f8;--line:#d7e0ee;--fg:#16203a;--fg2:#42526e;--fg3:#6b7d99;--acc:#1f6feb;--chipOnFg:#ffffff;--up:#f23645;--down:#00b578;--dim:#7a8aa3}
 body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
 .wrap{max-width:1240px;margin:0 auto;padding:9px 12px 44px}
 header h1{font-size:19px;margin:0 0 2px}
@@ -647,7 +647,7 @@ function evtMark(e){
   if(t<780)return {min:120,lab:e.hm+' 午休 → 13:00',text:'事件 '+e.hm+' 午间休市发布 → 标记在 13:00 开盘第一秒'};
   return {min:120+(t-780),lab:e.hm+' 盘中',text:'事件 '+e.hm+' 盘中发布 → 标记在 '+e.hm};
 }
-const SCOL={sh:'#5aaaff',kc50:'#f0a35c',csi2000:'#b07cff'};
+const SCOL={sh:'var(--fg)',kc50:'#f5c542',csi2000:'#4c9aff'};
 const SNAME={sh:'上证指数',kc50:'科创50',csi2000:'中证2000'};
 function drawCharts(e){
   const el=document.getElementById('cM'), lab=document.getElementById('cMLab'), leg=document.getElementById('cLeg');

@@ -128,7 +128,7 @@ const DFIG = (() => {
   macd += `<line x1="${X0}" y1="${Y0}" x2="${X1}" y2="${Y0}" stroke="#3a4a66" stroke-width="1"/>` + dText(X0 - 5, Y0 + 3, '0', '#8b9bb5', 9, 'end');
   for (let i = 0; i < n; i++) {
     const hh = 2 * (dif[i] - dea[i]); const y = Yh(hh);
-    macd += `<rect x="${(X(i) - 2.2).toFixed(1)}" y="${Math.min(y, Y0).toFixed(1)}" width="4.4" height="${Math.abs(y - Y0).toFixed(1)}" fill="${hh >= 0 ? '#ff5a5a' : '#22c55e'}" opacity=".7"/>`;
+    macd += `<rect x="${(X(i) - 2.2).toFixed(1)}" y="${Math.min(y, Y0).toFixed(1)}" width="4.4" height="${Math.abs(y - Y0).toFixed(1)}" fill="${hh >= 0 ? '#f23645' : '#00b578'}" opacity=".7"/>`;
   }
   macd += dLine(dif.map((v, i) => [X(i), Y(v)]), '#ffb020', 1.8);
   macd += dLine(dea.map((v, i) => [X(i), Y(v)]), '#5aaaff', 1.8);
@@ -203,8 +203,8 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>盘感 · 寒武纪</title>
 <style>
-:root{--bg:#0b1018;--card:#151d2c;--line:#26324a;--fg:#e6ecf6;--fg2:#9fb0c8;--fg3:#6b7c96;--red:#ff5a5a;--green:#22c55e;--blue:#5aaaff;--amber:#ffb020;--purple:#5aaaff}
-html[data-theme=light]{--bg:#f4f6fb;--card:#ffffff;--line:#dfe6f2;--fg:#0f1a2b;--fg2:#5a6b82;--fg3:#8a9ab0;--red:#d64545;--green:#1f9d55;--blue:#2463c9;--amber:#b97000;--purple:#7c3aed}
+:root{--bg:#0b1018;--card:#151d2c;--line:#26324a;--fg:#e6ecf6;--fg2:#9fb0c8;--fg3:#6b7c96;--red:#f23645;--green:#00b578;--blue:#5aaaff;--amber:#ffb020;--purple:#5aaaff}
+html[data-theme=light]{--bg:#f4f6fb;--card:#ffffff;--line:#dfe6f2;--fg:#0f1a2b;--fg2:#5a6b82;--fg3:#8a9ab0;--red:#f23645;--green:#00b578;--blue:#2463c9;--amber:#b97000;--purple:#5aaaff}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:980px;margin:0 auto;padding:10px 12px 40px}
@@ -219,7 +219,7 @@ select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-
 .b-risk{background:rgba(255,90,90,.15);color:var(--red);border:1px solid rgba(255,90,90,.4)}
 .b-neu{background:rgba(159,176,200,.12);color:var(--fg2);border:1px solid var(--line)}
 .state-title{font-size:16px;font-weight:700;margin:8px 0 4px}
-.up{color:#ff5a5a}.dn{color:#22c55e}
+.up{color:#f23645}.dn{color:#00b578}
 #stateCard{height:252px;overflow-y:auto;overflow-x:hidden}
 #stateTop{flex-wrap:nowrap;justify-content:space-between}
 #stateTop>div{flex-wrap:nowrap;min-width:0}
@@ -348,7 +348,7 @@ html[data-theme=light] .gtr .save{color:#1a4f9c}
           </div>
           <div id="simhint"></div>
           <div class="chart-box" id="mainChart"></div>
-          <div class="legend"><span><i style="border-color:#eef2f8"></i>当日分时</span><span><i style="border-color:#f5b301"></i>均价线</span><span><i style="border-color:#ff7ab8;border-top-style:dashed"></i><span id="legendDash">相似日的之后（5 条 · 虚线）</span></span><span class="muted" id="nowMark"></span></div>
+          <div class="legend"><span><i style="border-color:#eef2f8"></i>当日分时</span><span><i style="border-color:#f5c542"></i>均价线</span><span><i style="border-color:#4c9aff;border-top-style:dashed"></i><span id="legendDash">相似日的之后（5 条 · 虚线）</span></span><span class="muted" id="nowMark"></span></div>
           <div class="hr"></div>
           <div style="font-size:13px;font-weight:600;margin-bottom:2px">MACD(12,26,9) · 1 分钟（每日重置 · 同花顺口径）</div>
           <div class="chart-box" id="macdChart"></div>
@@ -575,7 +575,7 @@ function drawDay(mainEl, macdEl, volEl, di, k, sims, opts) {
   M = Math.max(0.3, M) * 1.12;
   const lo = -M, hi = M;
   const Y = (val) => MT + ((hi - val) / (hi - lo)) * (HM - MT - MB);
-  const pal = ['#ff7ab8', '#5aaaff', '#5ad1a8', '#ff8a8a', '#8ab4ff'];
+  const pal = ['#f5c542', '#4c9aff', '#8ab4ff', '#00b578', '#f23645'];
   let s = '<svg viewBox="0 0 ' + W + ' ' + HM + '" preserveAspectRatio="xMidYMid meet">';
   // 网格
   for (const tv of niceTicks(lo, hi, 4)) {
@@ -621,7 +621,7 @@ function drawDay(mainEl, macdEl, volEl, di, k, sims, opts) {
   const cw = Math.max(1, ((W - ML - MR) / (G - 1)) * 0.55);
   for (let t = 0; t <= k; t++) {
     const yy = Y2(h[t]);
-    s2 += '<rect x="' + (X(t) - cw / 2).toFixed(1) + '" y="' + Math.min(yy, zero).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + Math.abs(yy - zero).toFixed(1) + '" fill="' + (h[t] >= 0 ? '#ff5a5a' : '#22c55e') + '" opacity=".75"/>';
+    s2 += '<rect x="' + (X(t) - cw / 2).toFixed(1) + '" y="' + Math.min(yy, zero).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + Math.abs(yy - zero).toFixed(1) + '" fill="' + (h[t] >= 0 ? '#f23645' : '#00b578') + '" opacity=".75"/>';
   }
   for (const [arr, col] of [[df, '#ffb020'], [de, '#5aaaff']]) {
     const p = []; for (let t = 0; t <= k; t++) p.push(X(t).toFixed(1) + ',' + Y2(arr[t]).toFixed(1));
@@ -639,7 +639,7 @@ function drawDay(mainEl, macdEl, volEl, di, k, sims, opts) {
   for (let t = 0; t <= k; t++) {
     const up = t === 0 ? y[t] >= 0 : y[t] >= y[t - 1];
     const yy = Y3(v[t]);
-    s3 += '<rect x="' + (X(t) - cw / 2).toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + (H3 - B3 - yy).toFixed(1) + '" fill="' + (up ? '#ff5a5a' : '#22c55e') + '" opacity=".7"/>';
+    s3 += '<rect x="' + (X(t) - cw / 2).toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + (H3 - B3 - yy).toFixed(1) + '" fill="' + (up ? '#f23645' : '#00b578') + '" opacity=".7"/>';
   }
   s3 += '<text x="' + (ML - 5) + '" y="' + (T3 + 8) + '" fill="#8b9bb5" font-size="9" text-anchor="end">' + (mv / 1e4).toFixed(0) + '万</text>';
   s3 += '</svg>';
@@ -914,7 +914,7 @@ function caseMacdSvg(di, k, big) {
   let o = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
   o += '<line x1="6" y1="' + zero.toFixed(1) + '" x2="' + (W - 6) + '" y2="' + zero.toFixed(1) + '" stroke="#3a4a66" stroke-width="1"/>';
   const cw = Math.max(1.2, (W - 12) / 47 * 0.52);
-  for (let t = 0; t < 48; t++) { const yy = Y(h[t]); o += '<rect x="' + (X(t) - cw / 2).toFixed(1) + '" y="' + Math.min(yy, zero).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + Math.abs(yy - zero).toFixed(1) + '" fill="' + (h[t] >= 0 ? '#ff5a5a' : '#22c55e') + '" opacity=".75"/>'; }
+  for (let t = 0; t < 48; t++) { const yy = Y(h[t]); o += '<rect x="' + (X(t) - cw / 2).toFixed(1) + '" y="' + Math.min(yy, zero).toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + Math.abs(yy - zero).toFixed(1) + '" fill="' + (h[t] >= 0 ? '#f23645' : '#00b578') + '" opacity=".75"/>'; }
   for (const [arr, col] of [[df, '#ffb020'], [de, '#5aaaff']]) { const p = []; for (let t = 0; t < 48; t++) p.push(X(t).toFixed(1) + ',' + Y(arr[t]).toFixed(1)); o += '<polyline fill="none" stroke="' + col + '" stroke-width="' + (big ? 1.6 : 1.4) + '" points="' + p.join(' ') + '"/>'; }
   o += '<line x1="' + X(k).toFixed(1) + '" y1="2" x2="' + X(k).toFixed(1) + '" y2="' + (H - 2) + '" stroke="#ffb020" stroke-width="1" stroke-dasharray="4 3"/>';
   o += '<text x="' + (W - 4) + '" y="' + (MT + 8) + '" fill="#8b9bb5" font-size="9" text-anchor="end">±' + m.toFixed(1) + '</text>';
