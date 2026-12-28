@@ -83,7 +83,10 @@
     }
     var dcol = sh.d && sh.d.indexOf('-') === 0 ? '#3fa66b' : '#ef4d5a';
     var ti = window.TEMPERATURE;
-    var html = '<div class="tld-h"><b>今日速览</b><span class="tld-d">' + esc(dk) + '</span><span class="tld-tip">数字出处点面板上的 ⓘ</span></div>';
+    var nowD = new Date();
+    var todayIso = nowD.getFullYear() + '-' + ('0' + (nowD.getMonth() + 1)).slice(-2) + '-' + ('0' + nowD.getDate()).slice(-2);
+    var preClose = dk !== todayIso;
+    var html = '<div class="tld-h"><b>' + (preClose ? '速览' : '今日速览') + '</b><span class="tld-d">' + esc(dk) + (preClose ? ' 收盘（上一交易日）' : '') + '</span><span class="tld-tip">数字出处点面板上的 ⓘ</span></div>';
     if (ti && ti.T != null) {
       var dstr = ti.D == null ? '—' : (ti.D > 0 ? '+' : '') + ti.D.toFixed(2) + 'pp';
       var ztxt = ti.T < 20 ? '极弱区 · 负螺旋' : ti.T >= 80 ? '沸腾区 · 正螺旋' : '常温区';
@@ -92,7 +95,7 @@
         + cell('分化 D', dstr, '中证2000 − 沪深300', null, 'D')
         + cell('上证指数', sh.v, '较前日 ' + (sh.d || '—'), dcol)
         + '</div>'
-        + '<div class="tld-v"><b>今日环境：</b>温度 ' + ti.T + '（' + esc(ti.zone) + '）· 红盘率 ' + ti.rate + '% · 涨停 ' + ti.zt + ' / 跌停 ' + ti.dt + ' · 成交 ' + esc(amt.v) + ' → ' + ztxt + '</div>'
+        + '<div class="tld-v"><b>' + (preClose ? '环境：' : '今日环境：') + '</b>温度 ' + ti.T + '（' + esc(ti.zone) + '）· 红盘率 ' + ti.rate + '% · 涨停 ' + ti.zt + ' / 跌停 ' + ti.dt + ' · 成交 ' + esc(amt.v) + ' → ' + ztxt + '</div>'
         + '<div class="tld-v" style="color:var(--dim);font-size:11px">恐慌分位 ' + sent + ' → 老温度 T1 ' + ti.T1 + '（v1 口径，对照）· 家数为通达信日线自算（含 ST），与东财行情家数略有出入</div>';
     } else {
       html += '<div class="tld-grid">'
