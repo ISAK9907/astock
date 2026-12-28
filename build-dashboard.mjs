@@ -961,9 +961,9 @@ const PDESC = {
 };
 
 const panelsJs = readFileSync('panels.js', 'utf8');
-const todayLayerJs = readFileSync('today-layer.js', 'utf8');
+const todayLayerJs = readFileSync('today-layer.js', 'utf8'); const liveLayerJs = readFileSync('live-layer.js', 'utf8');
 let tempToday = null, tempHist = null;
-try { const _t = JSON.parse(readFileSync('temperature.json', 'utf8')); tempToday = _t.today; tempHist = _t.daily.filter((r) => r.T != null).slice(-30).map((r) => [r.d, r.T, r.D, r.rate, r.zt, r.dt, r.up, r.dn]); } catch (e) {}
+try { const _t = JSON.parse(readFileSync('temperature.json', 'utf8')); tempToday = _t.today; tempHist = _t.daily.filter((r) => r.T != null).slice(-30).map((r) => [r.d, r.T, r.D, r.rate, r.zt, r.dt, r.up, r.dn]); } catch (e) {} let liveTemp = null; try { const _lt = JSON.parse(readFileSync('temperature.json', 'utf8')); const _ds = _lt.daily.filter((r) => r.T != null); const _p = _ds.slice(-121, -1); liveTemp = { base: _ds[_ds.length - 1].d, rate: _p.map((r) => r.rate), zt: _p.map((r) => r.zt), maxLb: _p.map((r) => r.maxLb), zbRate: _p.map((r) => r.zbRate) }; } catch (e) {}
 
 const themeJs = readFileSync('theme.js', 'utf8');
 const pwaJs = readFileSync('pwa.js', 'utf8');
@@ -1437,6 +1437,7 @@ ${autoHtml}
   )};</script>
 <script>window.TEMPERATURE = ${JSON.stringify(tempToday)};</script>
 <script>window.TEMP_HIST = ${JSON.stringify(tempHist)};</script>
+<script>window.LIVE_TEMP = ${JSON.stringify(liveTemp)};</script>
 <script>window.SENTIDX = ${JSON.stringify(SENTIDX)};</script>
 <script>window.DTTOUCH = ${JSON.stringify(
     (() => {
@@ -1507,6 +1508,7 @@ ${statePanel}
 <script>${pwaJs}</script>
 <script>${panelsJs}</script>
 <script>${todayLayerJs}</script>
+<script>${liveLayerJs}</script>
 <script>${sentChartJs}</script>
 <script>${updateJs}</script>
 <script>${autosyncJs}</script>
