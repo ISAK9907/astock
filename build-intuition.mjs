@@ -1001,6 +1001,11 @@ el('caseGrid').addEventListener('click', (e) => {
   openCase(+card.dataset.i);
 });
 function closeModal() { el('modal').classList.remove('on'); }
+window.__astockBackPage = function () {
+  var m = null; try { m = el('modal'); } catch (e) {}
+  if (m && m.classList.contains('on')) { closeModal(); return true; }
+  return false;
+};
 
 el('modal').addEventListener('click', (e) => { if (e.target === el('modal')) closeModal(); });
 

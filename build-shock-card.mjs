@@ -707,6 +707,13 @@ function openGlossary(term){
   document.getElementById('modal').classList.add('on');
 }
 function closeGlossary(){document.getElementById('modal').classList.remove('on');}
+window.__astockBackPage=function(){
+  var main=document.getElementById('main');
+  if(main && main.className.indexOf('showdetail')>=0){back();return true;}
+  var md=document.getElementById('modal');
+  if(md && md.classList.contains('on')){closeGlossary();return true;}
+  return false;
+};
 function showTerm(k){if(!GLOSS[k])return;if(curTerms.indexOf(k)<0)return;openGlossary(k);}
 function renderSum(){
   document.getElementById('sumTable').innerHTML='<table><tr><th>类型</th><th class="n">次数</th>'+WINS.map(([k,l])=>'<th class="n">'+l+'</th>').join('')+'</tr>'+GR.map(g=>'<tr><td>'+esc(g.label)+'</td><td class="n">'+g.n+'</td>'+WINS.map(([k])=>{const s=g.stats.sh[k];return '<td class="n">'+(s?fmt(s.mean):'<span class="na">—</span>')+'</td>';}).join('')+'</tr>').join('')+'</table>';

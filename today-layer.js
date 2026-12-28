@@ -182,6 +182,41 @@
     s += '</svg>';
     return s;
   }
+  // 成交额缩略图：直方图（柱=每5分钟成交额；传入的是累计成交额的逐档增量）
+  function sparkBars(vals, color) {
+    var H = 34, top = 4, bot = 3, n = (vals || []).length;
+    if (!n) return '';
+    var mx = 0;
+    vals.forEach(function (v) { if (isNum(v) && v > mx) mx = v; });
+    if (mx <= 0) mx = 1;
+    var step = 100 / n, bw = Math.max(0.28, step * 0.72);
+    var s = '<svg viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" aria-hidden="true">';
+    vals.forEach(function (v, i) {
+      if (!isNum(v) || v <= 0) return;
+      var h = Math.max(0.6, (v / mx) * (H - top - bot));
+      var x = i * step + (step - bw) / 2;
+      s += '<rect x="' + (Math.round(x * 100) / 100) + '" y="' + (H - bot - h).toFixed(2) + '" width="' + (Math.round(bw * 100) / 100) + '" height="' + h.toFixed(2) + '" fill="' + color + '" opacity="0.82"/>';
+    });
+    s += '</svg>';
+    return s;
+  }
+  // 把五日累计成交额（每日 50 档）转成每 5 分钟成交额柱（首档=09:30 集合竞价+开盘首档）
+  function amtBarsFromDays(F) {
+    var out = [];
+    F.d5.forEach(function (d) {
+      var a = (F.byDay[d] && F.byDay[d].amtYi) || [];
+      var prev = null;
+      for (var i = 0; i < F.slots.length; i++) {
+        var v = a[i];
+        if (!isNum(v)) { out.push(null); continue; }
+        var dv = prev == null ? v : (v - prev);
+        if (dv < 0) dv = 0;
+        out.push(dv);
+        prev = v;
+      }
+    });
+    return out;
+  }
   function emptyPlot(text) { return '<span class="tld-empty">' + esc(text || '暂无数据') + '</span>'; }
 
   // 五日分时的 50 个时间档：09:30..11:30（25 档）+ 13:00..15:00（25 档）
@@ -251,6 +286,7 @@
       return out;
     }
     var vT = cat('T'), vD = cat('D'), vZt = cat('zt'), vDt = cat('dt'), vA = cat('amtYi'), vS = cat('sh');
+    var vBars = amtBarsFromDays(F);
     // 旧数据兼容：没有回填文件时上证退回收盘点位
     var currIdx = histIndex(date); if (currIdx < 0) currIdx = rows.length - 1;
     var lastShChg = isLatest && isNum(liveShPct) ? liveShPct : (currIdx >= 0 ? rows[currIdx][10] : null);
@@ -262,7 +298,7 @@
     elT.innerHTML = vT.length ? spark(vT, toneForT(vT[vT.length - 1]), null, 'rgba(239,77,90,.14)') : emptyPlot(miss);
     elD.innerHTML = vD.length ? spark(vD, toneForD(vD[vD.length - 1]), null, 'rgba(63,166,107,.14)') : emptyPlot('暂无分时');
     elZ.innerHTML = (vZt.length || vDt.length) ? spark(vZt, RED, vDt, null) : emptyPlot(miss);
-    if (elA) elA.innerHTML = vA.length ? spark(vA, aTone, null, 'rgba(127,127,127,.10)') : emptyPlot('暂无分时');
+    if (elA) elA.innerHTML = vBars.some(function (v) { return isNum(v) && v > 0; }) ? sparkBars(vBars, aTone) : emptyPlot('暂无分时');
     if (elS) elS.innerHTML = vS.length ? spark(vS, sTone, null, 'rgba(239,77,90,.10)') : emptyPlot('暂无分时');
   }
 
@@ -405,7 +441,7 @@
       if (isHist) {
         hLive.innerHTML = '<b>回看 ' + esc(viewDate) + ' 收盘：</b>温度 ' + (T == null ? '—' : Number(T).toFixed(1)) + ' · 红盘率 ' + (r[3] == null ? '—' : r[3] + '%') + ' · 涨停 ' + (zt == null ? '—' : zt) + ' / 跌停 ' + (dt == null ? '—' : dt) + ' · 成交额 ' + fmtAmt(amt) + ' · 上证 ' + (shClose == null ? '—' : Number(shClose).toFixed(2)) + '（' + fmtPct(shChg) + '）<br><span class="tld-datebanner">历史回看 · 点日期条最近一天返回实时</span>';
       } else {
-        hLive.textContent = '数据截至 ' + latest + ' 收盘 · 缩略为近5日分时（09:30–15:00）· 点模块看叠加历史';
+        hLive.textContent = '数据截至 ' + latest + ' 收盘 · 缩略为近5日分时（09:30–15:00，成交额为5分钟柱）· 点模块看叠加历史';
       }
     }
     var pts = [];
@@ -432,7 +468,7 @@
       + '<button type="button" class="tld-c tld-w" data-hist="AMT" aria-label="两市成交额，查看图形历史"><span class="k">两市成交额</span><span class="v" id="tldVAmt" style="color:' + DIM + '">—</span><span class="tld-plot" id="tldPlotA"></span></button>'
       + '<button type="button" class="tld-c tld-w" data-hist="SH" aria-label="上证指数，查看图形历史"><span class="k">上证指数</span><span class="v" id="tldVS" style="color:' + DIM + '">—</span><span class="tld-plot" id="tldPlotS"></span></button>'
       + '</div>'
-      + '<div class="tld-live" id="tldLive">数据截至 ' + esc(histLatest()) + ' 收盘 · 缩略为近5日分时（09:30–15:00）· 点模块看叠加历史</div>';
+      + '<div class="tld-live" id="tldLive">数据截至 ' + esc(histLatest()) + ' 收盘 · 缩略为近5日分时（09:30–15:00，成交额为5分钟柱）· 点模块看叠加历史</div>';
 
     var el = document.createElement('div');
     el.className = 'tldcard';
@@ -555,7 +591,25 @@
         F.slots.forEach(function (_, i) { vals.push(isNum(a[i]) ? a[i] : null); });
       });
       if (!vals.some(isNum)) return;
-      series.push({ key: key, name: CH_META[key].name, color: CH_META[key].color, vals: vals });
+      var item = { key: key, name: CH_META[key].name, color: CH_META[key].color, vals: vals };
+      if (key === 'AMT') {
+        var bv = [];
+        F.d5.forEach(function (d) {
+          var a = (F.byDay[d] && F.byDay[d].amtYi) || [];
+          var prev = null;
+          F.slots.forEach(function (_, i) {
+            var v = a[i];
+            if (!isNum(v)) { bv.push(null); return; }
+            var dv = prev == null ? v : (v - prev);
+            if (dv < 0) dv = 0;
+            bv.push(dv);
+            prev = v;
+          });
+        });
+        item.bar = true;
+        item.barVals = bv;
+      }
+      series.push(item);
     });
     return { labels: labels, series: series, F: F };
   }
@@ -570,7 +624,10 @@
     var colIdx = { T: 1, D: 2, ZT: 4, DT: 5, AMT: 8, SH: 9 };
     var labels = sub.map(function (r) { return r[0]; });
     var series = keys.map(function (key) {
-      return { key: key, name: CH_META[key].name, color: CH_META[key].color, vals: sub.map(function (r) { return isNum(r[colIdx[key]]) ? r[colIdx[key]] : null; }) };
+      var vals = sub.map(function (r) { return isNum(r[colIdx[key]]) ? r[colIdx[key]] : null; });
+      var item = { key: key, name: CH_META[key].name, color: CH_META[key].color, vals: vals };
+      if (key === 'AMT') { item.bar = true; item.barVals = vals.slice(); }
+      return item;
     });
     return { labels: labels, series: series };
   }
@@ -581,14 +638,24 @@
     inSeries.forEach(function (s) { units[unitOf(s.key)] = 1; });
     var norm = Object.keys(units).length > 1;
     var out = inSeries.map(function (s) {
-      if (!norm) return { key: s.key, name: s.name, color: s.color, vals: s.vals, raw: s.vals };
+      if (!norm) return { key: s.key, name: s.name, color: s.color, bar: !!s.bar, raw: s.vals, barRaw: s.barVals || null, vals: s.bar ? s.barVals : s.vals };
+      if (s.bar) {
+        var braw = s.barVals || [], bmax = 0;
+        braw.forEach(function (v) { if (isNum(v)) bmax = Math.max(bmax, Math.abs(v)); });
+        if (bmax < 1e-9) bmax = 1;
+        return {
+          key: s.key, name: s.name, color: s.color, bar: true,
+          raw: s.vals, barRaw: braw,
+          vals: braw.map(function (v) { return isNum(v) ? v / bmax : null; })
+        };
+      }
       var first = null;
       for (var i = 0; i < s.vals.length; i++) if (isNum(s.vals[i])) { first = s.vals[i]; break; }
       var span = 0;
       if (first != null) s.vals.forEach(function (v) { if (isNum(v)) span = Math.max(span, Math.abs(v - first)); });
       if (span < 1e-9) span = 1;
       return {
-        key: s.key, name: s.name, color: s.color,
+        key: s.key, name: s.name, color: s.color, bar: false, barRaw: null,
         raw: s.vals,
         vals: s.vals.map(function (v) { return isNum(v) ? (v - first) / span : null; })
       };
@@ -668,9 +735,12 @@
     var clickedMissing = intra && (chWhich === 'T' || chWhich === 'ZT') && raw.series.length && !raw.series.some(function (s) { return s.key === chWhich; });
     var tipMissing = clickedMissing ? '（' + CH_TITLES[chWhich] + ' 暂无5日分时，明早9:30起记录）' : '';
     var proxyNote = (intra && chActive.indexOf('D') >= 0) ? ' · D 分时用中证2000ETF(563300)代理，收盘已对齐官方 D' : '';
+    var amtNote = raw.series.some(function (s) { return s.key === 'AMT'; })
+      ? (intra ? ' · 成交额为柱状图（每5分钟成交额增量；顶部/图例为当日累计）' : ' · 成交额为每日成交额柱状图')
+      : '';
     sub.textContent = intra
-      ? '5日分时 · ' + raw.F.d5.length + ' 个交易日 × 50 档（09:30–15:00）· ' + (nz.norm ? '叠加 ' + raw.series.length + ' 项，各自归一化（起点=0，按各自最大波动缩放，只看相对走势）· 触摸显示真实值' : '原始数值 · 触摸/移动查看时刻数值') + tipMissing + proxyNote + ' · 下滑或边缘滑动返回'
-      : '收盘口径 · 近 ' + raw.labels.length + ' 个交易日 · ' + (nz.norm ? '叠加 ' + raw.series.length + ' 项，各自归一化（只看相对走势）· 触摸显示真实值' : '触摸/移动查看当日数值') + ' · 下滑或边缘滑动返回';
+      ? '5日分时 · ' + raw.F.d5.length + ' 个交易日 × 50 档（09:30–15:00）· ' + (nz.norm ? '叠加 ' + raw.series.length + ' 项，各自归一化（起点=0，按各自最大波动缩放，只看相对走势）· 触摸显示真实值' : '原始数值 · 触摸/移动查看时刻数值') + tipMissing + proxyNote + amtNote + ' · 下滑或边缘滑动返回'
+      : '收盘口径 · 近 ' + raw.labels.length + ' 个交易日 · ' + (nz.norm ? '叠加 ' + raw.series.length + ' 项，各自归一化（只看相对走势）· 触摸显示真实值' : '触摸/移动查看当日数值') + amtNote + ' · 下滑或边缘滑动返回';
     leg.innerHTML = nz.series.map(function (s) {
       var lv = lastNum(s.raw);
       return '<span><i style="background:' + s.color + '"></i>' + esc(s.name) + (lv != null ? ' ' + esc(chFmt(s.key, lv)) : '') + '</span>';
@@ -688,12 +758,17 @@
     var svg = $('#chartSvg', chMask); if (!svg || !chModel) return;
     var m = chModel, W = 340, H = 200, L = 42, R = 10, T = 14, B = 26;
     var n = m.labels.length;
+    var allBar = m.series.length > 0 && m.series.every(function (s) { return s.bar; });
     var mn = Infinity, mx = -Infinity;
     m.series.forEach(function (s) { s.vals.forEach(function (v) { if (isNum(v)) { if (v < mn) mn = v; if (v > mx) mx = v; } }); });
     if (!isFinite(mn)) { mn = 0; mx = 1; }
     if (m.norm || m.series[0].key === 'D' || m.series[0].key === 'DT' || m.series[0].key === 'ZT') { mn = Math.min(mn, 0); mx = Math.max(mx, 0); }
-    if (mx - mn < 1e-9) { var pad = Math.abs(mx) * 0.01 + 1; mn -= pad; mx += pad; }
-    var pad2 = (mx - mn) * 0.08; mn -= pad2; mx += pad2;
+    if (allBar) {
+      mn = 0; if (mx < 1e-9) mx = 1; mx *= 1.08;
+    } else {
+      if (mx - mn < 1e-9) { var pad = Math.abs(mx) * 0.01 + 1; mn -= pad; mx += pad; }
+      var pad2 = (mx - mn) * 0.08; mn -= pad2; mx += pad2;
+    }
     function xOf(i) { return L + (n <= 1 ? (W - L - R) / 2 : (i / (n - 1)) * (W - L - R)); }
     function yOf(v) { return T + ((mx - v) / (mx - mn)) * (H - T - B); }
     var s = '';
@@ -701,7 +776,7 @@
       var gv = mx - ((mx - mn) * g / 3);
       var gy = yOf(gv);
       s += '<line x1="' + L + '" y1="' + gy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + gy.toFixed(1) + '" stroke="var(--line,#2a3140)" stroke-width="0.6" opacity="0.55"/>';
-      s += '<text x="' + (L - 5) + '" y="' + (gy + 3).toFixed(1) + '" fill="var(--dim,#7b8698)" font-size="8.5" text-anchor="end">' + esc(m.norm ? chNormAxis(gv) : chAxis(m.series[0].key, gv)) + '</text>';
+      s += '<text x="' + (L - 5) + '" y="' + (gy + 3).toFixed(1) + '" fill="var(--dim,#7b8698)" font-size="8.5" text-anchor="end">' + esc(m.norm ? chNormAxis(gv) : chAxis(allBar ? 'AMT' : m.series[0].key, allBar ? Math.max(0, gv) : gv)) + '</text>';
     }
     if (mn < 0 && mx > 0) {
       var zy = yOf(0);
@@ -720,7 +795,21 @@
       var anchor = i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle');
       s += '<text x="' + xOf(i).toFixed(1) + '" y="' + (H - 6) + '" fill="var(--dim,#7b8698)" font-size="8.5" text-anchor="' + anchor + '">' + esc(chDispAxis(m.labels[i])) + '</text>';
     });
+    // 成交额柱状图（直方图）：单看时按原始成交额，叠加时按归一化高度；柱底=0 轴
+    var baseYbar = (mn <= 0 && mx >= 0) ? yOf(0) : (H - B);
     m.series.forEach(function (ser) {
+      if (!ser.bar) return;
+      var bw = Math.max(0.7, (W - L - R) / Math.max(1, n) * 0.62);
+      ser.vals.forEach(function (v, i) {
+        if (!isNum(v)) return;
+        var y = yOf(v);
+        var topY = Math.min(y, baseYbar), hh = Math.abs(baseYbar - y);
+        if (hh < 0.5) hh = 0.5;
+        s += '<rect x="' + (xOf(i) - bw / 2).toFixed(2) + '" y="' + topY.toFixed(2) + '" width="' + bw.toFixed(2) + '" height="' + hh.toFixed(2) + '" fill="' + ser.color + '" opacity="' + (m.series.length > 1 ? '0.55' : '0.82') + '"/>';
+      });
+    });
+    m.series.forEach(function (ser) {
+      if (ser.bar) return;
       var pts = [], dpath = '';
       ser.vals.forEach(function (v, i) {
         if (!isNum(v)) { dpath += ''; return; }
@@ -754,6 +843,10 @@
     chModel.series.forEach(function (s) {
       var v = s.raw ? s.raw[i] : s.vals[i];
       html += '<br><span style="color:' + s.color + '">' + esc(s.name) + '</span> ' + esc(chFmt(s.key, v));
+      if (s.bar && s.barRaw && chModel.intraday) {
+        var bv = s.barRaw[i];
+        if (isNum(bv)) html += ' <span style="opacity:.72">(' + esc(chFmt('AMT', bv)) + ' / 5分钟)</span>';
+      }
     });
     tip.innerHTML = html;
     tip.style.display = 'block';
@@ -856,6 +949,12 @@
     chSheet.scrollTop = 0;
     drawActiveChart();
   }
+  function backTld() {
+    if (chMask && chMask.classList.contains('on')) { closeChart(); return true; }
+    if (pv && pv.classList.contains('on')) { pv.classList.remove('on'); return true; }
+    var hm = document.querySelector('.hbmenu'); if (hm && !hm.hidden) { hm.hidden = true; return true; }
+    return false;
+  }
 
   // ---------- 2. 数据出处 ⓘ ----------
   var pv = null;
@@ -939,5 +1038,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
-  window.__tld = { PROV: PROV, buildSummary: buildSummary, addProv: addProv, _livemark: livemark, _paintSparks: paintSparks, _openChart: openChart, _applyDate: applyDate, _state: function () { return { viewDate: viewDate, liveDate: liveDate, livePts: livePts, chTab: chTab, chWhich: chWhich }; } };
+  window.__tld = { PROV: PROV, buildSummary: buildSummary, addProv: addProv, _livemark: livemark, _paintSparks: paintSparks, _openChart: openChart, _applyDate: applyDate, _back: backTld, _state: function () { return { viewDate: viewDate, liveDate: liveDate, livePts: livePts, chTab: chTab, chWhich: chWhich }; } };
 })();
