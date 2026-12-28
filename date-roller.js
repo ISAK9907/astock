@@ -25,6 +25,13 @@
   let shown = true;
 
   const chipOf = (d) => strip.querySelector(`[data-date="${d}"]`);
+  const latest = dates[dates.length - 1];
+
+  // 通知顶部阶段卡/指标模块：日期条现在指向哪一天（shown=false 表示历史推送面板收起，回到最新一天）
+  function emit() {
+    const d = shown ? cur : latest;
+    try { window.dispatchEvent(new CustomEvent('astock:date', { detail: { date: d, shown: shown, latest: latest } })); } catch (e) {}
+  }
 
   function renderStrip() {
     strip.innerHTML = '';
@@ -39,7 +46,7 @@
         (rec.premarket && rec.close ? '<i class="both"></i>' : rec.premarket ? '<i class="pm"></i>' : '');
       b.title = `${d} 周${wd}${rec.premarket ? ' · 盘前' : ''}${rec.close ? ' · 收盘' : ''}`;
       b.addEventListener('click', () => {
-        if (d === cur && shown) { shown = false; renderStrip(); if (panel) panel.hidden = true; return; }
+        if (d === cur && shown) { shown = false; renderStrip(); if (panel) panel.hidden = true; emit(); return; }
         select(d);
       });
       strip.appendChild(b);
@@ -66,6 +73,7 @@
     if (panel) panel.hidden = false;
     const el = chipOf(d);
     if (el && el.scrollIntoView) { try { el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch { /* 忽略 */ } }
+    emit();
   }
 
   const step = (k) => {
@@ -87,5 +95,11 @@
   });
 
   renderStrip();
+  window.__dateRoller = {
+    dates: dates,
+    latest: latest,
+    select: select,
+    get: () => ({ date: shown ? cur : latest, shown: shown, latest: latest }),
+  };
   select(cur); // 默认展示最近一天
 })();

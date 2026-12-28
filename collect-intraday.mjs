@@ -1,6 +1,7 @@
 // collect-intraday.mjs — 盘中温度采集器（由 scheduler-daemon 交易日 9:30–15:00 每 5 分钟调用一次）
 //
-// 写 intraday-metrics.json：{ "YYYY-MM-DD": { "points": [["09:35", T, D, zt, dt], ...] } }
+// 写 intraday-metrics.json：{ "YYYY-MM-DD": { "points": [["09:35", T, D, zt, dt, amtYi, sh], ...] } }
+//   amtYi = 沪深两市成交额（亿元，腾讯简版指数第 8 列万元 → 亿元）；sh = 上证指数
 //   T  = 广度温度（与 live-layer.js 完全同款：0.40×红盘率分位 + 0.25×涨停家数分位
 //        + 0.15×连板高度分位 + 0.20×(100 − 炸板率分位)；分位 = 今日实时值在之前 120 个交易日里的百分位）
 //   D  = 中证2000 涨跌% − 沪深300 涨跌%（百分点）
@@ -108,7 +109,7 @@ async function main() {
     withRetry(() => getJson('push2ex.eastmoney.com', '/getTopicZTPool?' + UT + '&Pageindex=0&pagesize=500&sort=fbt%3Aasc&date=' + ymd)),
     withRetry(() => getJson('push2ex.eastmoney.com', '/getTopicZBPool?' + UT + '&Pageindex=0&pagesize=500&sort=fbt%3Aasc&date=' + ymd)),
     withRetry(() => getJson('push2ex.eastmoney.com', '/getTopicDTPool?' + UT + '&Pageindex=0&pagesize=500&sort=fund%3Aasc&date=' + ymd)),
-    withRetry(() => fetchBuf('qt.gtimg.cn', '/q=s_sh000001,s_sh000300')),
+    withRetry(() => fetchBuf('qt.gtimg.cn', '/q=s_sh000001,s_sz399001,s_sh000300')),
     withRetry(() => getJson('push2.eastmoney.com', '/api/qt/stock/get?secid=2.932000&fields=f43,f170,f58')),
   ]);
 
@@ -138,10 +139,11 @@ async function main() {
     const m = tx.match(new RegExp('v_' + name + '="([^"]+)"'));
     if (!m) return null;
     const p = m[1].split('~');
-    return { v: +p[3], pct: +p[5] };
+    return { v: +p[3], pct: +p[5], amt: +p[7] };
   }
-  const sh = parseTx('s_sh000001'), hs = parseTx('s_sh000300');
-  if (!sh || !hs || !(sh.v > 0) || !(hs.v > 0)) { console.log('[collect-intraday] 腾讯指数行情异常，跳过'); return; }
+  const sh = parseTx('s_sh000001'), sz = parseTx('s_sz399001'), hs = parseTx('s_sh000300');
+  if (!sh || !sz || !hs || !(sh.v > 0) || !(sz.v > 0) || !(hs.v > 0)) { console.log('[collect-intraday] 腾讯指数行情异常，跳过'); return; }
+  const amtYi = (sh.amt > 0 && sz.amt > 0) ? Math.round((sh.amt + sz.amt) / 10) / 1000 : null;
 
   // 4) 中证2000
   if (!csiJ || !csiJ.data || !(csiJ.data.f43 > 0)) { console.log('[collect-intraday] 中证2000 行情异常，跳过'); return; }
@@ -155,8 +157,8 @@ async function main() {
   const T = Math.round(10 * (0.40 * P_rate + 0.25 * P_zt + 0.15 * P_lb + 0.20 * (100 - P_zb))) / 10;
   const D = Math.round(100 * (csiPct - hs.pct)) / 100;
 
-  const point = [hhmm, T, D, zt, dt];
-  const summary = `[collect-intraday] ${todayIso} ${hhmm} T=${T} D=${D} zt=${zt} dt=${dt} zb=${zb} maxLb=${maxLb} rate=${rate}% 上证=${sh.v}(${sh.pct}%) 沪深300=${hs.v}(${hs.pct}%) 中证2000=${csiPct}% base=${cfg.base}`;
+  const point = [hhmm, T, D, zt, dt, amtYi, sh.v];
+  const summary = `[collect-intraday] ${todayIso} ${hhmm} T=${T} D=${D} zt=${zt} dt=${dt} zb=${zb} maxLb=${maxLb} rate=${rate}% 上证=${sh.v}(${sh.pct}%) 成交额=${amtYi}亿 沪深300=${hs.v}(${hs.pct}%) 中证2000=${csiPct}% base=${cfg.base}`;
 
   if (DRY) {
     console.log(summary + '  [dry-run 不写文件]');

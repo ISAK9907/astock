@@ -16,7 +16,7 @@
     return m >= 9 * 60 + 20 && m <= 15 * 60 + 5;
   }
 
-  var st = { ok: false, up: 0, dn: 0, fl: 0, rate: 0, zt: 0, dt: 0, zb: 0, maxLb: 0, sh: 0, shPct: 0, csiPct: 0, hsPct: 0, T: null, D: null, at: '' };
+  var st = { ok: false, up: 0, dn: 0, fl: 0, rate: 0, zt: 0, dt: 0, zb: 0, maxLb: 0, sh: 0, shPct: 0, csiPct: 0, hsPct: 0, amt: null, T: null, D: null, at: '' };
   var seq = 0;
 
   function jsonp(url, name) {
@@ -83,12 +83,14 @@
       if (my !== seq) return;
       if (j && j.data) st.dt = +(j.data.tc != null ? j.data.tc : (j.data.pool ? j.data.pool.length : 0));
     }));
-    jobs.push(loadScript('https://qt.gtimg.cn/q=s_sh000001,s_sh000300', '__lvTx' + my).then(function () {
+    jobs.push(loadScript('https://qt.gtimg.cn/q=s_sh000001,s_sz399001,s_sh000300', '__lvTx' + my).then(function () {
       if (my !== seq) return;
-      function parse(n) { var s = window['v_' + n]; if (!s) return null; var p = s.split('~'); return { v: +p[3], pct: +p[5] }; }
-      var a = parse('s_sh000001'), b = parse('s_sh000300');
+      function parse(n) { var s = window['v_' + n]; if (!s) return null; var p = s.split('~'); return { v: +p[3], pct: +p[5], amt: +p[7] }; }
+      var a = parse('s_sh000001'), sz = parse('s_sz399001'), b = parse('s_sh000300');
       if (a && a.v > 0) { st.sh = a.v; st.shPct = a.pct; }
       if (b && b.v > 0) st.hsPct = b.pct;
+      // 腾讯简版指数的成交额第 8 列单位是万元；沪+深合计折算成亿元
+      if (a && sz && a.amt > 0 && sz.amt > 0) st.amt = Math.round((a.amt + sz.amt) / 10) / 1000;
     }));
     jobs.push(jsonp('https://push2.eastmoney.com/api/qt/stock/get?secid=2.932000&fields=f43,f170,f58', '__lvCsi' + my).then(function (j) {
       if (my !== seq) return;

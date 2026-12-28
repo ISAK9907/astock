@@ -971,7 +971,7 @@ try {
   const _shByD = new Map(((_dl.sh && _dl.sh.bars) || []).map((b) => [b.d, b]));
   const _szByD = new Map(((_dl.szcz && _dl.szcz.bars) || []).map((b) => [b.d, b]));
   const _amtOf = (d) => { const a = _shByD.get(d), b = _szByD.get(d); return (a && b) ? Math.round((a.amt + b.amt) / 1e8 * 100) / 100 : null; };
-  const _rows = _t.daily.filter((r) => r.T != null).slice(-30);
+  const _rows = _t.daily.filter((r) => r.T != null).slice(-160);
   tempHist = _rows.map((r) => [
     r.d, r.T, r.D, r.rate, r.zt, r.dt, r.up, r.dn,
     _amtOf(r.d), (_shByD.get(r.d) || {}).c ?? null, r.shChg ?? null, r.csiChg ?? null, r.hsChg ?? null, r.zb ?? null, r.maxLb ?? null,
@@ -996,12 +996,21 @@ try {
         });
       }
     } catch (e) {}
+    // 盘中指标分时（collect-intraday.mjs 写 intraday-metrics.json，最多保留最近 10 天；没有就是空）
+    let metrics = {};
+    try {
+      const im = JSON.parse(readFileSync('intraday-metrics.json', 'utf8')) || {};
+      Object.keys(im).sort().slice(-10).forEach((k) => {
+        if (im[k] && Array.isArray(im[k].points)) metrics[k] = im[k].points;
+      });
+    } catch (e) {}
     intradayHist = {
       days: d5,
       T: last5.map((r) => r.T), D: last5.map((r) => r.D), zt: last5.map((r) => r.zt), dt: last5.map((r) => r.dt),
       amountYi: last5.map((r) => _amtOf(r.d)),
       shClose: last5.map((r) => (_shByD.get(r.d) || {}).c ?? null),
       sh5m,
+      metrics,
     };
   })();
   // 看板顶部「当前市场阶段」卡用的回测口径（全部来自 temperature.json，页面不自己瞎算）

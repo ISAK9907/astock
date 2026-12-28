@@ -443,6 +443,18 @@ const BADGE={risk:['外','外部冲击','#2b4a7d'],counter:['反','中国反制'
 const SYMNAME={sh:'上证指数',csi2000:'中证2000'};
 const IDX={}; EV.forEach(e=>{IDX[e.id]=e;});
 let f='all', curId=null, curTerms=[];
+const HAB_KEY='astock.habit.v1';
+let HAB={v:1,updatedAt:0,events:{}}, showHidden=false;
+function loadHabit(){try{const j=JSON.parse(localStorage.getItem(HAB_KEY)||'null');if(j&&j.events)HAB=j;}catch(e){}}
+function saveHabit(){HAB.updatedAt=Date.now();try{localStorage.setItem(HAB_KEY,JSON.stringify(HAB));}catch(e){}try{if(window.AstockNative&&AstockNative.save)AstockNative.save(JSON.stringify(HAB));}catch(e){}}
+function habitOf(id){return HAB.events[id]||null;}
+function hid(e){const h=habitOf(e.id);return !!(h&&(h.s==='done'||h.s==='drop'));}
+function habitCounts(){let done=0,drop=0,useful=0;Object.keys(HAB.events).forEach(k=>{const s=HAB.events[k]&&HAB.events[k].s;if(s==='done')done++;else if(s==='drop')drop++;else if(s==='useful')useful++;});return{done:done,drop:drop,useful:useful,hide:done+drop};}
+function redrawAfterHabit(){renderChips();renderList();if(curId&&document.body.classList.contains('detail')&&IDX[curId])document.getElementById('detail').innerHTML=detailCard(IDX[curId]);}
+function setHabit(id,s){if(!IDX[id])return;const h=habitOf(id);if(h&&h.s===s)delete HAB.events[id];else HAB.events[id]={s:s,at:Date.now()};saveHabit();redrawAfterHabit();}
+function toggleHidden(){showHidden=!showHidden;renderChips();renderList();window.scrollTo({top:0});}
+window.__habitApply=function(json){try{const j=JSON.parse(json||'null');if(j&&j.events){HAB=j;try{localStorage.setItem(HAB_KEY,json);}catch(e){}redrawAfterHabit();}}catch(e){}};
+loadHabit();
 (function initTheme(){try{const t=localStorage.getItem('astock.theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)document.documentElement.setAttribute('data-theme','light');}catch(e){}})();
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtRaw=(v,d)=>{if(v==null||!isFinite(v))return '—';return (v>0?'+':'')+Number(v).toFixed(d==null?2:d)+'%';};
@@ -458,10 +470,11 @@ function pass(e){
   }
   const q=(document.getElementById('q').value||'').trim().toLowerCase();
   if(q&&hay(e).indexOf(q)<0)return false;
+  if(hid(e)&&!showHidden)return false;
   return true;
 }
 function renderChips(){
-  document.getElementById('chips').innerHTML=DATA.chips.map(c=>'<button class="chip'+(f===c[0]?' on':'')+'" onclick="setF(\\''+c[0]+'\\')">'+c[1]+'</button>').join('');
+  document.getElementById('chips').innerHTML=DATA.chips.map(c=>'<button class="chip'+(f===c[0]?' on':'')+'" onclick="setF(\\''+c[0]+'\\')">'+c[1]+'</button>').join('')+'<button class="chip'+(showHidden?' on':'')+'" onclick="toggleHidden()">已剔除 '+(habitCounts().hide)+'</button>';
 }
 function setF(k){f=k;renderChips();renderList();window.scrollTo({top:0});}
 function renderList(){
@@ -481,6 +494,7 @@ function renderList(){
     if(e.kind==='policy'&&e.sides&&e.sides.length)t2+=' + '+e.sides.map(s=>SIDE_LABEL[s]).join('/');
     if(e.kind==='external')t2+=' · '+(e.origin==='manual'?'手工':'自动');
     if(e.pending)t2+=' · 待开盘';
+    const hh=habitOf(e.id); if(hh&&hh.s==='useful')t2+=' · 有用';
     html+='<div class="ev'+(curId===e.id?' on':'')+'" onclick="pick(\\''+e.id+'\\')">'+
       '<div class="dot" style="background:'+bd[2]+'">'+bd[0]+'</div>'+
       '<div class="evmain"><div class="t1">'+esc(e.title)+'</div><div class="t2">'+esc(t2)+'</div></div>'+
@@ -584,10 +598,17 @@ function detailCard(e){
     if(tagRow||e.note)content+='<div class="sec"><div class="tags">'+tagRow+'</div>'+(e.note?'<div class="mini note">'+esc(e.note)+'</div>':'')+'</div>';
   }
   const link=e.url?' · <a href="'+esc(e.url)+'" target="_blank" rel="noopener">查看原文</a>':'';
+  const hb=habitOf(e.id), hs=hb?hb.s:'';
+  const habitBar='<div class="habit"><span class="hl">使用习惯</span>'+
+    '<button class="hbtn'+(hs==='done'?' on':'')+'" onclick="setHabit(\\''+e.id+'\\',\\'done\\')">已触发 · 不再推</button>'+
+    '<button class="hbtn'+(hs==='useful'?' on':'')+'" onclick="setHabit(\\''+e.id+'\\',\\'useful\\')">有用 · 多推</button>'+
+    '<button class="hbtn'+(hs==='drop'?' on':'')+'" onclick="setHabit(\\''+e.id+'\\',\\'drop\\')">剔除</button>'+
+    (hb?'<button class="hbtn" onclick="setHabit(\\''+e.id+'\\',\\''+hb.s+'\\')">恢复</button>':'')+'</div>';
   return '<div class="card">'+
     '<div class="dtop">'+badges+'</div>'+
     '<h2 class="dtitle">'+esc(e.title)+'</h2>'+
     '<div class="dwhen">'+esc(when)+'</div>'+
+    habitBar+
     meas+chart+sim+
     (content?'<div class="card" style="margin:8px 0 0;background:var(--bg2)">'+content+'</div>':'')+
     kbHtml+
@@ -706,6 +727,7 @@ function calcDate(iso){return {sh:calcBars(SERS.sh,iso),csi2000:calcBars(SERS.cs
   document.getElementById('cs').innerHTML=GR.map(g=>'<option value="'+esc(g.key)+'">'+esc(g.label)+'（'+g.n+'）</option>').join('');
   document.getElementById('cd').value=SERS.sh[SERS.sh.length-1][0];
   document.getElementById('chips').innerHTML='';
+  loadHabit();
   f='all'; renderChips(); renderSum(); renderList();
   document.getElementById('q').oninput=renderList;
   document.getElementById('go').onclick=function(){
@@ -735,7 +757,7 @@ const HTML = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>A股事件速查卡</title>
-<style>${PAGE_CSS}</style>
+<style>${PAGE_CSS}.habit{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;align-items:center}.habit .hl{font-size:11px;color:var(--dim)}.hbtn{font:inherit;font-size:12px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg2);min-height:36px}.hbtn.on{border-color:var(--acc);color:var(--acc);background:rgba(90,170,255,.12);font-weight:700}</style>
 </head>
 <body>
 <div class="wrap">
