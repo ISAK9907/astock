@@ -962,11 +962,48 @@ const PDESC = {
 
 const panelsJs = readFileSync('panels.js', 'utf8');
 const todayLayerJs = readFileSync('today-layer.js', 'utf8'); const liveLayerJs = readFileSync('live-layer.js', 'utf8');
-let tempToday = null, tempHist = null, tempMeta = null, intradayToday = null;
+let tempToday = null, tempHist = null, tempMeta = null, intradayToday = null, intradayHist = null;
 try {
   const _t = JSON.parse(readFileSync('temperature.json', 'utf8'));
   tempToday = _t.today;
-  tempHist = _t.daily.filter((r) => r.T != null).slice(-30).map((r) => [r.d, r.T, r.D, r.rate, r.zt, r.dt, r.up, r.dn]);
+  // 顶部模块的 30 日历史：追加 两市成交额 / 上证收盘 / 上证·中证2000·沪深300 涨跌，供近 20 日历史子层使用
+  const _dl = (() => { try { return JSON.parse(readFileSync('daily-long.json', 'utf8')).series || {}; } catch (e) { return {}; } })();
+  const _shByD = new Map(((_dl.sh && _dl.sh.bars) || []).map((b) => [b.d, b]));
+  const _szByD = new Map(((_dl.szcz && _dl.szcz.bars) || []).map((b) => [b.d, b]));
+  const _amtOf = (d) => { const a = _shByD.get(d), b = _szByD.get(d); return (a && b) ? Math.round((a.amt + b.amt) / 1e8 * 100) / 100 : null; };
+  const _rows = _t.daily.filter((r) => r.T != null).slice(-30);
+  tempHist = _rows.map((r) => [
+    r.d, r.T, r.D, r.rate, r.zt, r.dt, r.up, r.dn,
+    _amtOf(r.d), (_shByD.get(r.d) || {}).c ?? null, r.shChg ?? null, r.csiChg ?? null, r.hsChg ?? null, r.zb ?? null, r.maxLb ?? null,
+  ]);
+  // 近 5 个交易日收盘序列（顶部缩略图回溯用）；上证 5 分钟线来自 trends-m5（其余指标没有历史分时，用收盘点）
+  (() => {
+    const last5 = _rows.slice(-5);
+    const d5 = last5.map((r) => r.d);
+    const sh5m = [];
+    try {
+      const shSeries = (tr.series || []).find((s) => s.key === 'sh');
+      if (shSeries && Array.isArray(shSeries.points)) {
+        const want = new Set(d5);
+        (shSeries.points || []).forEach((p) => {
+          const gx = p[0], px = p[1];
+          const di = Math.floor(gx / 48), slot = gx % 48;
+          const ds = (tr.days || [])[di];
+          if (!ds) return;
+          const iso = ds.slice(0, 4) + '-' + ds.slice(4, 6) + '-' + ds.slice(6);
+          if (!want.has(iso)) return;
+          sh5m.push([iso + ' ' + (tr.slotTimes ? tr.slotTimes[slot] : slot), px]);
+        });
+      }
+    } catch (e) {}
+    intradayHist = {
+      days: d5,
+      T: last5.map((r) => r.T), D: last5.map((r) => r.D), zt: last5.map((r) => r.zt), dt: last5.map((r) => r.dt),
+      amountYi: last5.map((r) => _amtOf(r.d)),
+      shClose: last5.map((r) => (_shByD.get(r.d) || {}).c ?? null),
+      sh5m,
+    };
+  })();
   // 看板顶部「当前市场阶段」卡用的回测口径（全部来自 temperature.json，页面不自己瞎算）
   tempMeta = { zones: _t.zones, stats: _t.stats, streak: _t.streak, backtestDays: _t.backtestDays, def: _t.def };
   // 盘中分时指标（collect-intraday.mjs 每 5 分钟写 intraday-metrics.json）；没有当天数据就是空数组 → 页面显示空态
@@ -1400,12 +1437,6 @@ html[data-theme="light"] [stroke="#141821"]{stroke:#ffffff}
 </button>
 <div class="sub">数据截至 ${last.date} 收盘 · 生成于 ${NOW.toLocaleString('zh-CN')}</div>
 ${autoHtml}
-<div class="kpis">${kpis}</div>
-
-
-
-
-
 <div class="panel" data-panel="intra"><div class="phead"><h2>三大指数 ${tr.days.length} 日 5 分钟线<span class="hint">${tr.days[0].slice(4, 6)}/${tr.days[0].slice(6)} ~ ${tr.days.at(-1).slice(4, 6)}/${tr.days.at(-1).slice(6)} · ${tr.days.length} 个交易日 · 近 ${tr.days.length} 日用 5 分钟档，更早的几天由 15 分钟档补齐</span></h2>
     <span class="hint">上：累计涨跌幅（区间首点为基准）· 下：每日归零（当日首点为基准）· 两图缩放与拖动联动 · <b>半透明大圈＝盘中口径</b>（盘中崩、收盘修复的日子）</span></div>
   <div class="legend">${intra.legend}</div>
@@ -1454,6 +1485,7 @@ ${autoHtml}
 <script>window.LIVE_TEMP = ${JSON.stringify(liveTemp)};</script>
 <script>window.TEMP_META = ${JSON.stringify(tempMeta)};</script>
 <script>window.INTRADAY = ${JSON.stringify(intradayToday)};</script>
+<script>window.INTRADAY_HIST = ${JSON.stringify(intradayHist)};</script>
 <script>window.SENTIDX = ${JSON.stringify(SENTIDX)};</script>
 <script>window.DTTOUCH = ${JSON.stringify(
     (() => {

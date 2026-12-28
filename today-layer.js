@@ -1,4 +1,4 @@
-/*TODAYLAYER v2  看板最顶部：当前市场阶段卡 + 指标模块（温度 T / 分化 D / 涨停·跌停，带分时 sparkline）+ 近 20 日历史子层 + 数据出处 ⓘ + 记住上次位置 */
+/*TODAYLAYER v2  看板最顶部：当前市场阶段卡 + 指标模块（温度 T / 分化 D / 涨停·跌停 / 两市成交额 / 上证指数，带缩略 sparkline）+ 近 20 日历史子层 + 数据出处 ⓘ + 记住上次位置 */
 (function () {
   if (window.__tldInit) return;
   window.__tldInit = true;
@@ -32,6 +32,7 @@
   function zoneOf(t) { return t < 20 ? '冰点' : t < 40 ? '冷' : t < 60 ? '常温' : t < 80 ? '热' : '沸点'; }
   function fmtD(D) { return D == null ? '—' : (D > 0 ? '+' : '') + Number(D).toFixed(2) + 'pp'; }
   function fmtPct(v) { return v == null ? '—' : (v > 0 ? '+' : '') + Number(v).toFixed(2) + '%'; }
+  function fmtAmt(a) { return a == null ? '—' : (a >= 10000 ? (a / 10000).toFixed(2) + '万亿' : Math.round(a) + '亿'); }
   function pctColor(v) { return v == null ? DIM : (v > 0 ? RED : v < 0 ? GREEN : DIM); }
   function toneForT(T) { return T == null ? DIM : (T >= 50 ? RED : GREEN); }
   function toneForD(D) { return D == null ? DIM : (D > 0 ? RED : D < 0 ? GREEN : DIM); }
@@ -60,14 +61,16 @@
     + '.tld-tbl th:first-child,.tld-tbl td:first-child{text-align:left;padding-left:0}'
     + '.tld-tbl th:last-child,.tld-tbl td:last-child{padding-right:0}'
     + '.tld-tbl tr.cur td{font-weight:700;background:rgba(127,127,127,.10)}'
-    + '.tld-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}'
-    + '.tld-c{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:0;width:100%;min-width:0;background:rgba(127,127,127,.06);border:1px solid var(--line,#2a3140);border-radius:10px;padding:7px 8px 6px;color:inherit;font-family:inherit;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;appearance:none;-webkit-appearance:none;margin:0;box-sizing:border-box}'
+    + '.tld-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}'
+    + '.tld-c{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:0;width:100%;min-width:0;grid-column:span 2;background:rgba(127,127,127,.06);border:1px solid var(--line,#2a3140);border-radius:10px;padding:7px 8px 6px;color:inherit;font-family:inherit;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;appearance:none;-webkit-appearance:none;margin:0;box-sizing:border-box}'
     + '.tld-c:active{background:rgba(127,127,127,.15)}'
     + '.tld-c .k{display:flex;align-items:center;gap:2px;font-size:11.5px;font-weight:500;line-height:1.35;color:var(--dim,#7b8698);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.tld-c .k:after{content:"›";margin-left:auto;font-size:12px;opacity:.7}'
     + '.tld-c .v{display:block;font-size:20px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums;letter-spacing:-.3px;margin-top:1px}'
     + '.tld-c .v .sl{font-weight:500;opacity:.55;margin:0 1px}'
     + '.tld-c.tld-z .v{font-size:18px}'
+    + '.tld-c.tld-w{grid-column:span 3}'
+    + '.tld-c.tld-w .v{font-size:18px}'
     + '.tld-plot{display:block;position:relative;height:34px;width:100%;margin-top:3px}'
     + '.tld-plot svg{display:block;width:100%;height:34px}'
     + '.tld-empty{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;color:var(--dim,#7b8698);border-bottom:1px dashed var(--line,#2a3140);padding-bottom:3px;box-sizing:border-box;white-space:nowrap}'
@@ -153,21 +156,36 @@
     s += '</svg>';
     return s;
   }
-  function emptyPlot() { return '<span class="tld-empty">分时明起记录</span>'; }
+  function emptyPlot() { return '<span class="tld-empty">暂无数据</span>'; }
 
   function paintSparks(pts) {
-    var elT = $('#tldPlotT'), elD = $('#tldPlotD'), elZ = $('#tldPlotZ');
+    var elT = $('#tldPlotT'), elD = $('#tldPlotD'), elZ = $('#tldPlotZ'), elA = $('#tldPlotA'), elS = $('#tldPlotS');
     if (!elT) return;
+    var H = window.INTRADAY_HIST || {};
+    function arr(a) { var o = []; (a || []).forEach(function (v) { if (isNum(v)) o.push(v); }); return o; }
     pts = pts || [];
-    function pick(idx) {
-      var out = [];
-      for (var i = 0; i < pts.length; i++) { var v = pts[i][idx]; if (isNum(v)) out.push(v); }
-      return out;
+    var vT = arr(H.T), vD = arr(H.D), vZt = arr(H.zt), vDt = arr(H.dt), vA = arr(H.amountYi);
+    var vS = [];
+    if (Array.isArray(H.sh5m) && H.sh5m.length) {
+      H.sh5m.forEach(function (p) { if (p && isNum(p[1])) vS.push(p[1]); });
     }
-    var vT = pick(1), vD = pick(2), vZt = pick(3), vDt = pick(4);
+    if (!vS.length) vS = arr(H.shClose);
+    for (var i = 0; i < pts.length; i++) {
+      var q = pts[i];
+      if (isNum(q[1])) vT.push(q[1]);
+      if (isNum(q[2])) vD.push(q[2]);
+      if (isNum(q[3])) vZt.push(q[3]);
+      if (isNum(q[4])) vDt.push(q[4]);
+    }
+    if (isNum(liveSh)) vS.push(liveSh);
     elT.innerHTML = vT.length ? spark(vT, toneForT(vT[vT.length - 1]), null, 'rgba(239,77,90,.14)') : emptyPlot();
     elD.innerHTML = vD.length ? spark(vD, toneForD(vD[vD.length - 1]), null, 'rgba(63,166,107,.14)') : emptyPlot();
     elZ.innerHTML = (vZt.length || vDt.length) ? spark(vZt, RED, vDt, null) : emptyPlot();
+    var aTone = (vA.length > 1) ? (vA[vA.length - 1] >= vA[vA.length - 2] ? RED : GREEN) : DIM;
+    var ti = window.TEMPERATURE || {};
+    var sTone = isNum(liveShPct) ? (liveShPct >= 0 ? RED : GREEN) : (ti.shChg != null ? (ti.shChg >= 0 ? RED : GREEN) : DIM);
+    if (elA) elA.innerHTML = vA.length ? spark(vA, aTone, null, 'rgba(127,127,127,.10)') : emptyPlot();
+    if (elS) elS.innerHTML = vS.length ? spark(vS, sTone, null, 'rgba(239,77,90,.10)') : emptyPlot();
   }
 
   function phaseHtml(T, N, extra) {
@@ -235,7 +253,7 @@
     return '<b>实时 ' + esc(st.at) + '：</b>温度 ' + st.T.toFixed(1) + '（' + zoneOf(st.T) + '）· 红盘率 ' + st.rate + '% · 涨停 ' + st.zt + ' / 跌停 ' + st.dt + ' · 连板 ' + st.maxLb + ' 板 · 炸板率 ' + zbRate + '% → ' + zx;
   }
 
-  var liveDate = '', livePts = [];
+  var liveDate = '', livePts = [], liveSh = null, liveShPct = null;
 
   function buildSummary() {
     var rb = $('.rollerbar');
@@ -249,6 +267,14 @@
     });
     var zt = ti && ti.zt != null ? ti.zt : ((kpi['涨停家数'] || {}).v || '—');
     var dt = ti && ti.dt != null ? ti.dt : ((kpi['跌停家数'] || {}).v || '—');
+    var HH = window.INTRADAY_HIST || {};
+    var amtArr = HH.amountYi || [];
+    var amtLast = amtArr.length ? amtArr[amtArr.length - 1] : null;
+    var amtPrev = amtArr.length > 1 ? amtArr[amtArr.length - 2] : null;
+    var shArr = HH.shClose || [];
+    var shLast = shArr.length ? shArr[shArr.length - 1] : null;
+    var amtTone = (amtLast != null && amtPrev != null) ? (amtLast >= amtPrev ? RED : GREEN) : DIM;
+    var shTone = ti && ti.shChg != null ? (ti.shChg >= 0 ? RED : GREEN) : DIM;
     var html = '<div id="tldPhase">';
     if (ti && ti.T != null) {
       var zN = ti.T < 20 ? Math.max(1, +(meta.streak && meta.streak.today) || 1) : 0;
@@ -257,7 +283,7 @@
       html += '<div class="tld-phase" style="--phc:#9fb0c8;background:rgba(159,176,200,.12);border-color:rgba(159,176,200,.35)"><div class="tld-ph-top"><span class="tld-ph-k">当前市场阶段</span><span class="tld-ph-tag">—</span></div><div class="tld-ph-h">暂无温度数据</div><div class="tld-ph-d">温度数据生成后自动显示阶段判断</div></div>';
     }
     html += '</div>';
-    // 三个小模块：温度 T / 分化 D / 涨停·跌停
+    // 五个小模块（同一张大卡）：温度 T / 分化 D / 涨停·跌停 / 两市成交额 / 上证指数
     var vT = ti && ti.T != null ? (Math.round(ti.T * 10) / 10).toFixed(1) : '—';
     var D = ti ? ti.D : null;
     var vD = fmtD(D);
@@ -266,10 +292,12 @@
       + '<button type="button" class="tld-c" data-hist="T" aria-label="温度 T，查看近 20 个交易日历史"><span class="k">温度 T</span><span class="v" id="tldVT" style="color:' + toneForT(ti && ti.T) + '">' + esc(vT) + '</span><span class="tld-plot" id="tldPlotT"></span></button>'
       + '<button type="button" class="tld-c" data-hist="D" aria-label="分化 D，查看近 20 个交易日历史"><span class="k">分化 D</span><span class="v" id="tldVD" style="color:' + toneForD(D) + '">' + esc(vD) + '</span><span class="tld-plot" id="tldPlotD"></span></button>'
       + '<button type="button" class="tld-c tld-z" data-hist="ZT" aria-label="涨停跌停，查看近 20 个交易日历史"><span class="k">涨停 / 跌停</span><span class="v" id="tldVZ" style="color:' + zTone + '"><span id="tldVZt">' + esc(zt) + '</span><span class="sl">/</span><span id="tldVDt">' + esc(dt) + '</span></span><span class="tld-plot" id="tldPlotZ"></span></button>'
+      + '<button type="button" class="tld-c tld-w" data-hist="AMT" aria-label="两市成交额，查看近 20 个交易日历史"><span class="k">两市成交额</span><span class="v" id="tldVAmt" style="color:' + amtTone + '">' + esc(fmtAmt(amtLast)) + '</span><span class="tld-plot" id="tldPlotA"></span></button>'
+      + '<button type="button" class="tld-c tld-w" data-hist="SH" aria-label="上证指数，查看近 20 个交易日历史"><span class="k">上证指数</span><span class="v" id="tldVS" style="color:' + shTone + '">' + (shLast == null ? '—' : Number(shLast).toFixed(2)) + '</span><span class="tld-plot" id="tldPlotS"></span></button>'
       + '</div>';
     var pts = [];
     if (window.INTRADAY && Array.isArray(window.INTRADAY.points) && ti && window.INTRADAY.date === ti.d) pts = window.INTRADAY.points.slice();
-    html += '<div class="tld-live" id="tldLive">' + (ti && ti.d ? '数据截至 ' + esc(ti.d) + ' 收盘 · 点模块看近 20 个交易日历史' : '数据生成中…') + '</div>';
+    html += '<div class="tld-live" id="tldLive">' + (ti && ti.d ? '数据截至 ' + esc(ti.d) + ' 收盘 · 缩略为近5日（上证5分钟、其余收盘点）· 点模块看近20日' : '数据生成中…') + '</div>';
 
     var el = document.createElement('div');
     el.className = 'tldcard';
@@ -288,7 +316,7 @@
     if (!live || live.ok === false || live.T == null) return;
     var card = $('#tldCard');
     if (!card) return;
-    var tT = $('#tldVT'), tD = $('#tldVD'), tZ = $('#tldVZ'), hLive = $('#tldLive');
+    var tT = $('#tldVT'), tD = $('#tldVD'), tZ = $('#tldVZ'), tA = $('#tldVAmt'), tS = $('#tldVS'), hLive = $('#tldLive');
     if (!tT) return;
     tT.textContent = live.T.toFixed(1);
     tT.style.color = toneForT(live.T);
@@ -298,6 +326,11 @@
     var eZt = $('#tldVZt'), eDt = $('#tldVDt');
     if (eZt) eZt.textContent = live.zt;
     if (eDt) eDt.textContent = live.dt;
+    liveSh = live.sh; liveShPct = live.shPct;
+    if (tS) {
+      tS.textContent = live.sh != null ? Number(live.sh).toFixed(2) : '—';
+      tS.style.color = live.shPct != null ? (live.shPct >= 0 ? RED : GREEN) : DIM;
+    }
     if (hLive) hLive.innerHTML = liveLine(live);
     // 分时点：同一天内追加/覆盖；页面是前一交易日 build 的话从空开始
     var today = ymdNow(), at = live.at || '';
@@ -321,19 +354,24 @@
   function showHist(which) {
     var H = (window.TEMP_HIST || []).slice(-20);
     var m = ensureProv();
-    var titles = { T: '温度 T', D: '分化 D', ZT: '涨停 / 跌停' };
+    var titles = { T: '温度 T', D: '分化 D', ZT: '涨停 / 跌停', AMT: '两市成交额', SH: '上证指数' };
     $('#pvT', m).textContent = (titles[which] || '历史') + ' · 近 ' + H.length + ' 个交易日';
     function zOf(T) { return T < 20 ? '冰点' : T < 40 ? '冷' : T < 60 ? '常温' : T < 80 ? '热' : '沸点'; }
     var h = '<div class="tld-hsub">收盘口径 · 每天一行 · 点空白处或「关闭」返回</div><div class="tld-hdwrap"><table class="tld-htbl">';
-    h += '<tr class="hrow"><td>日期</td><td>温度 T</td><td>档位</td><td>涨停/跌停</td><td>分化 D</td></tr>';
+    h += '<tr class="hrow"><td>日期</td><td>温度 T</td><td>档位</td><td>涨停/跌停</td><td>分化 D</td><td>成交额</td><td>上证</td></tr>';
     for (var i = H.length - 1; i >= 0; i--) {
       var r = H[i], dd = String(r[0]).slice(5), T = r[1], D = r[2];
       var dcol = toneForD(D);
+      var amt = r[8], shClose = r[9], shChg = r[10];
+      var prevAmt = i > 0 ? H[i - 1][8] : null;
+      var aTone2 = (amt != null && prevAmt != null) ? (amt >= prevAmt ? RED : GREEN) : DIM;
       h += '<tr><td>' + esc(dd) + '</td>'
         + '<td' + (which === 'T' ? ' class="hi"' : '') + '>' + (T == null ? '—' : Number(T).toFixed(1)) + '</td>'
         + '<td' + (which === 'T' ? ' class="hi"' : '') + '>' + (T == null ? '—' : zOf(T)) + '</td>'
         + '<td' + (which === 'ZT' ? ' class="hi"' : '') + '>' + (r[4] == null ? '—' : r[4]) + ' / ' + (r[5] == null ? '—' : r[5]) + '</td>'
-        + '<td' + (which === 'D' ? ' class="hi"' : '') + ' style="color:' + dcol + '">' + fmtD(D) + '</td></tr>';
+        + '<td' + (which === 'D' ? ' class="hi"' : '') + ' style="color:' + dcol + '">' + fmtD(D) + '</td>'
+        + '<td' + (which === 'AMT' ? ' class="hi"' : '') + ' style="color:' + aTone2 + '">' + (amt == null ? '—' : fmtAmt(amt)) + '</td>'
+        + '<td' + (which === 'SH' ? ' class="hi"' : '') + ' style="color:' + pctColor(shChg) + '">' + (shClose == null ? '—' : Number(shClose).toFixed(2)) + '</td></tr>';
     }
     h += '</table></div>';
     $('#pvB', m).innerHTML = h;
@@ -418,5 +456,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
-  window.__tld = { PROV: PROV, buildSummary: buildSummary, addProv: addProv, _livemark: livemark };
+  window.__tld = { PROV: PROV, buildSummary: buildSummary, addProv: addProv, _livemark: livemark, _paintSparks: paintSparks };
 })();
