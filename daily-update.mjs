@@ -48,6 +48,9 @@ const SKIP_BACKUP = process.argv.includes('--no-backup');
 let pushArchived = false;
 const steps = [
   ['45日5分钟线', 'fetch-trends-m5.mjs'],
+  // 顶部五日分时回填：上证/两市成交额/分化 D（中证2000ETF 代理）来自腾讯 5 日 1 分钟；
+  // 温度 T / 涨停 / 跌停 无历史盘中宽度，由 collect-intraday.mjs 每 5 分钟记录后自然补齐
+  ['五日分时回填', 'fetch-intraday-5d.mjs'],
   ['事件日历', 'fetch-events.mjs'],
   ['日线数据', 'fetch-candles.mjs'],
   ['涨跌停/成交额', 'market-data.mjs'],
@@ -456,4 +459,3 @@ try {
 } catch (e) { console.log(`  ! 写运行记录失败: ${e.message}（不影响主流程）`); }
 
 process.exit(failed.length ? 1 : 0);
-

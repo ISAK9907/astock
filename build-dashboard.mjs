@@ -976,7 +976,11 @@ try {
     r.d, r.T, r.D, r.rate, r.zt, r.dt, r.up, r.dn,
     _amtOf(r.d), (_shByD.get(r.d) || {}).c ?? null, r.shChg ?? null, r.csiChg ?? null, r.hsChg ?? null, r.zb ?? null, r.maxLb ?? null,
   ]);
-  // 近 5 个交易日收盘序列（顶部缩略图回溯用）；上证 5 分钟线来自 trends-m5（其余指标没有历史分时，用收盘点）
+  // 近 5 个交易日分时（顶部五个模块的“五日分时”缩略图 + 图表叠加用）
+  //   byDay[date] = { sh[50], amtYi[50], D[50], T[50], zt[50], dt[50] }
+  //   上证/成交额/D 来自 intraday-5d.json（腾讯5日1分钟回填，D 用 563300 ETF 代理）
+  //   T/zt/dt 来自 intraday-metrics.json（collect-intraday.mjs 每 5 分钟写，明起才有）
+  //   槽位：09:30..11:30（25 档）+ 13:00..15:00（25 档）
   (() => {
     const last5 = _rows.slice(-5);
     const d5 = last5.map((r) => r.d);
@@ -996,6 +1000,45 @@ try {
         });
       }
     } catch (e) {}
+    const _defSlots = [];
+    const _p2 = (n) => String(n).padStart(2, '0');
+    for (let m = 9 * 60 + 30; m <= 11 * 60 + 30; m += 5) _defSlots.push(_p2(Math.floor(m / 60)) + ':' + _p2(m % 60));
+    for (let m = 13 * 60; m <= 15 * 60; m += 5) _defSlots.push(_p2(Math.floor(m / 60)) + ':' + _p2(m % 60));
+    let slots = _defSlots.slice();
+    const byDay = {};
+    const _blank = () => {
+      const o = {};
+      ['sh', 'amtYi', 'D', 'T', 'zt', 'dt'].forEach((k) => { o[k] = new Array(slots.length).fill(null); });
+      return o;
+    };
+    try {
+      const i5 = JSON.parse(readFileSync('intraday-5d.json', 'utf8'));
+      if (Array.isArray(i5.slots) && i5.slots.length) slots = i5.slots.slice();
+      Object.keys(i5.days || {}).forEach((dk) => {
+        const v = i5.days[dk] || {};
+        const row = _blank();
+        ['sh', 'amtYi', 'D'].forEach((k) => {
+          if (Array.isArray(v[k])) row[k] = v[k].map((x) => (typeof x === 'number' && isFinite(x)) ? x : null);
+        });
+        byDay[dk] = row;
+      });
+    } catch (e) {
+      // 没有回填文件时仍可用 metrics（仅当日/近几天）
+    }
+    // 分化 D 回填用中证2000ETF(563300) 代理，日内形状保留，收盘值对齐官方 D（temperature.json）
+    try {
+      const _offD = new Map(_t.daily.filter((r) => r.T != null).map((r) => [r.d, r.D]));
+      Object.keys(byDay).forEach((dk) => {
+        const off = _offD.get(dk);
+        if (off == null) return;
+        const arr = byDay[dk].D;
+        let last = null, li = -1;
+        for (let i = arr.length - 1; i >= 0; i--) if (arr[i] != null && isFinite(arr[i])) { last = arr[i]; li = i; break; }
+        if (last == null) return;
+        const shift = off - last;
+        if (Math.abs(shift) > 1e-9) byDay[dk].D = arr.map((x) => (x == null ? null : Math.round((x + shift) * 100) / 100));
+      });
+    } catch (e) {}
     // 盘中指标分时（collect-intraday.mjs 写 intraday-metrics.json，最多保留最近 10 天；没有就是空）
     let metrics = {};
     try {
@@ -1004,8 +1047,26 @@ try {
         if (im[k] && Array.isArray(im[k].points)) metrics[k] = im[k].points;
       });
     } catch (e) {}
+    const _slotIdx = new Map(slots.map((t, i) => [String(t).replace(':', ''), i]));
+    Object.keys(metrics).forEach((k) => {
+      const row = byDay[k] || _blank();
+      metrics[k].forEach((q) => {
+        if (!q) return;
+        const i = _slotIdx.get(String(q[0] || '').replace(':', ''));
+        if (i == null) return;
+        if (q[1] != null && isFinite(q[1])) row.T[i] = q[1];
+        if (q[2] != null && isFinite(q[2])) row.D[i] = q[2];
+        if (q[3] != null && isFinite(q[3])) row.zt[i] = q[3];
+        if (q[4] != null && isFinite(q[4])) row.dt[i] = q[4];
+        if (q[5] != null && isFinite(q[5])) row.amtYi[i] = q[5];
+        if (q[6] != null && isFinite(q[6])) row.sh[i] = q[6];
+      });
+      byDay[k] = row;
+    });
     intradayHist = {
       days: d5,
+      slots,
+      byDay,
       T: last5.map((r) => r.T), D: last5.map((r) => r.D), zt: last5.map((r) => r.zt), dt: last5.map((r) => r.dt),
       amountYi: last5.map((r) => _amtOf(r.d)),
       shClose: last5.map((r) => (_shByD.get(r.d) || {}).c ?? null),
