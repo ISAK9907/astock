@@ -13,7 +13,7 @@
       + 'html.help-off .muted,html.help-off .legend,html.help-off .mark,html.help-off .gmark,html.help-off .gscale,'
       + 'html.help-off .sub,html.help-off .sub2,html.help-off .hmhint,html.help-off .hmleg,html.help-off .swhint,'
       + 'html.help-off .kv .s,html.help-off .tld-c .s,html.help-off .tld-tip,html.help-off .tld-g,html.help-off .tld-sub,'
-      + 'html.help-off .ev-meta,html.help-off .ev-days,html.help-off .rv-foot,html.help-off .hmleg{display:none!important}';
+      + 'html.help-off .ev-meta,html.help-off .ev-days,html.help-off .rv-foot,html.help-off .hmleg,' + 'html.help-off .tiny{display:none!important}';
     (document.head || document.documentElement).appendChild(st);
   })();
 
