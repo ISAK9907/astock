@@ -1,6 +1,7 @@
 // 生成紧凑版看板：45 日 5 分钟线 + 近一周情绪指标 + 事件倒计时
 import { readFileSync, writeFileSync } from 'node:fs';
 import { injectHide } from './inject-hide.mjs';
+import { buildStageModel } from './stage-model.mjs';
 
 // 表格窄屏适配（A 横滑兜底 + B 紧凑排版），构建时内联进单文件
 const TABLE_FIT_CSS = readFileSync(new URL('./table-fit.css', import.meta.url), 'utf8');
@@ -972,7 +973,7 @@ const PDESC = {
 
 const panelsJs = readFileSync('panels.js', 'utf8');
 const todayLayerJs = readFileSync('today-layer.js', 'utf8'); const liveLayerJs = readFileSync('live-layer.js', 'utf8');
-let tempToday = null, tempHist = null, tempMeta = null, intradayToday = null, intradayHist = null;
+let tempToday = null, tempHist = null, tempMeta = null, stageModel = null, intradayToday = null, intradayHist = null;
 try {
   const _t = JSON.parse(readFileSync('temperature.json', 'utf8'));
   tempToday = _t.today;
@@ -1086,6 +1087,8 @@ try {
   })();
   // 看板顶部「当前市场阶段」卡用的回测口径（全部来自 temperature.json，页面不自己瞎算）
   tempMeta = { zones: _t.zones, stats: _t.stats, streak: _t.streak, backtestDays: _t.backtestDays, def: _t.def };
+  // 多维度环境模型（桃哥框架：覆盖面/群体/位置/量能/修复），页面阶段卡用它画图和条件分层统计
+  try { stageModel = buildStageModel(_t, { series: _dl }); } catch (e) { stageModel = null; }
   // 盘中分时指标（collect-intraday.mjs 每 5 分钟写 intraday-metrics.json）；没有当天数据就是空数组 → 页面显示空态
   intradayToday = { date: tempToday ? tempToday.d : '', points: [] };
   try {
@@ -1564,6 +1567,7 @@ ${autoHtml}
 <script>window.TEMP_HIST = ${JSON.stringify(tempHist)};</script>
 <script>window.LIVE_TEMP = ${JSON.stringify(liveTemp)};</script>
 <script>window.TEMP_META = ${JSON.stringify(tempMeta)};</script>
+<script>window.STAGE_MODEL = ${JSON.stringify(stageModel)};</script>
 <script>window.INTRADAY = ${JSON.stringify(intradayToday)};</script>
 <script>window.INTRADAY_HIST = ${JSON.stringify(intradayHist)};</script>
 <script>window.SENTIDX = ${JSON.stringify(SENTIDX)};</script>

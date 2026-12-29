@@ -48,9 +48,6 @@ const SKIP_BACKUP = process.argv.includes('--no-backup');
 let pushArchived = false;
 const steps = [
   ['45日5分钟线', 'fetch-trends-m5.mjs'],
-  // 顶部五日分时回填：上证/两市成交额/分化 D（中证2000ETF 代理）来自腾讯 5 日 1 分钟；
-  // 温度 T / 涨停 / 跌停 无历史盘中宽度，由 collect-intraday.mjs 每 5 分钟记录后自然补齐
-  ['五日分时回填', 'fetch-intraday-5d.mjs'],
   ['事件日历', 'fetch-events.mjs'],
   ['日线数据', 'fetch-candles.mjs'],
   ['涨跌停/成交额', 'market-data.mjs'],
@@ -61,6 +58,11 @@ const steps = [
   //    2026-09-28 发现：dt-counts 已有当天（744 天），统计窗口却仍是 742 天、末日 09-24，
   //    还连带报出「与 sentiment.json 的 sent 有 27/742 天不一致」（两边窗口差一天）。
   ['长历史日线', 'fetch-daily-long.mjs'],
+  // 顶部五日分时回填：上证/两市成交额/分化 D（中证2000ETF 代理）来自腾讯 5 日 1 分钟；
+  // 温度 T / 涨停 / 跌停 无历史盘中宽度，由 collect-intraday.mjs 每 5 分钟记录后自然补齐。
+  // ⚠️ 必须排在 fetch-daily-long 之后：它用 daily-long 的最后 5 个交易日当日期列表，
+  //    排在前面时读到的还是上一交易日的旧 daily-long，当天永远回填不进来（2026-12-29 发现）。
+  ['五日分时回填', 'fetch-intraday-5d.mjs'],
   // 事件触发：重大会议/政策通稿落地后的市场反应（读 policy 台账 + 指数日线，不联网）
   ['事件分时', 'fetch-event-intraday.mjs'],
   ['事件触发', 'event-triggers.mjs'],

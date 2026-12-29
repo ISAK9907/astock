@@ -55,7 +55,9 @@ const JOBS = [
   // 采到的点写 intraday-metrics.json；看板下次 build 时读入页面。非交易时段脚本自己跳过。
   { id: 'intrametrics', exe: process.execPath, argv: [join(HERE, 'collect-intraday.mjs')], every: 5, from: 9 * 60 + 30, to: 15 * 60, weekdaysOnly: true },
   { id: 'panic', cmd: 'watch-panic.cmd', every: 4, from: 9 * 60 + 10, to: 15 * 60 + 10, weekdaysOnly: true },
-  { id: 'catchup', cmd: 'run-catchup.cmd', every: 30, from: 8 * 60 + 10, to: 16 * 60 + 40, weekdaysOnly: true },
+  // 2026-12-29：窗口只到 16:40，电脑白天休眠/关机后晚上起来就再也不会补跑（12-29 事故）。
+  // 窗口延到 23:30，每 15 分钟只读一次 version.json，数据新鲜时开销极小。
+  { id: 'catchup', cmd: 'run-catchup.cmd', every: 15, from: 8 * 60 + 10, to: 23 * 60 + 30, weekdaysOnly: true },
   // 政策探测：独立槽，不跟 catchup 共用窗口。2026 年 25 次国常会里 23 次是 19:35–21:05
   // 发布的，catchup 窗口 16:40 就关了 → 会漏到次日早上。所以这个槽开到 22:40，且周末也跑
   // （部委文件周末照发）。每 15 分钟一轮，每轮只抓标题，约 12 个请求。

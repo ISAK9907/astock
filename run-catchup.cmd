@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 rem ============================================================================
-rem  DSH catch-up checker (scheduler slot: every 30 min, 08:10-16:40 weekdays)
+rem  DSH catch-up checker (scheduler slot: every 15 min, 08:10-23:30 weekdays)
 rem
 rem  Why this exists: the daily task fires once at 15:40 weekdays. If the PC is
 rem  asleep / off at that moment Windows normally skips it (or fires late if

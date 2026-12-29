@@ -55,6 +55,34 @@
     + '.tld-ph-stat{font-size:12px;line-height:1.6;color:var(--fg,#e6ebf5);opacity:.9;margin-top:4px;font-variant-numeric:tabular-nums}'
     + '.tld-ph-enc{font-size:13px;line-height:1.62;font-weight:600;color:var(--fg,#e6ebf5);margin-top:6px;letter-spacing:.1px}'
     + '.tld-ph-note{font-size:11px;line-height:1.5;color:var(--dim,#7b8698);margin-top:4px}'
+    + '.tld-dims{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;margin-top:7px}'
+    + '.tld-dim{background:rgba(127,127,127,.07);border:1px solid rgba(127,127,127,.16);border-radius:8px;padding:4px 6px 4px;min-width:0}'
+    + '.tld-dim .dr{display:flex;align-items:baseline;justify-content:space-between;gap:4px;line-height:1.2}'
+    + '.tld-dim .dn{font-size:10.5px;color:var(--dim,#7b8698);white-space:nowrap}'
+    + '.tld-dim .dv{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}'
+    + '.tld-dim .db{display:block;height:5px;border-radius:3px;background:rgba(127,127,127,.14);margin:3px 0 2px;overflow:hidden}'
+    + '.tld-dim .db i{display:block;height:5px;border-radius:3px}'
+    + '.tld-dim .ds{display:block;font-size:9.5px;line-height:1.25;color:var(--dim,#7b8698);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.tld-struct{font-size:11px;line-height:1.5;color:var(--fg,#e6ebf5);opacity:.88;margin-top:6px}'
+    + '.tld-bars{margin-top:7px;border-top:1px solid var(--line,#2a3140);padding-top:5px}'
+    + '.tld-bh{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;line-height:1.4;color:var(--dim,#7b8698);margin-bottom:2px}'
+    + '.tld-brow{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.75;font-variant-numeric:tabular-nums}'
+    + '.tld-bn{flex:none;width:66px;color:var(--fg,#e6ebf5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.tld-bt{position:relative;flex:1;height:7px;border-radius:4px;background:rgba(127,127,127,.10);overflow:hidden}'
+    + '.tld-bt:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(127,127,127,.35)}'
+    + '.tld-bt i{position:absolute;top:0;bottom:0;border-radius:3px;min-width:2px}'
+    + '.tld-bv{flex:none;width:46px;text-align:right;font-weight:700}'
+    + '.tld-bw{flex:none;width:62px;text-align:right;color:var(--dim,#7b8698);font-size:10px}'
+    + '.tld-brow.cur .tld-bn{font-weight:800;color:var(--fg,#e6ebf5)}'
+    + '.tld-brow.cur .tld-bv{text-decoration:underline;text-underline-offset:2px}'
+    + '.tld-crow{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.35;padding:2px 0;border-top:1px dashed rgba(127,127,127,.18);font-variant-numeric:tabular-nums}'
+    + '.tld-cl{flex:1;min-width:0;color:var(--fg,#e6ebf5)}'
+    + '.tld-cl em{font-style:normal;color:var(--dim,#7b8698);font-size:9.5px;margin-left:3px}'
+    + '.tld-cbt{position:relative;flex:none;width:44px;height:6px;border-radius:3px;background:rgba(127,127,127,.10);overflow:hidden}'
+    + '.tld-cbt:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(127,127,127,.35)}'
+    + '.tld-cbt i{position:absolute;top:0;bottom:0;border-radius:3px;min-width:1px}'
+    + '.tld-cv{flex:none;width:42px;text-align:right;font-weight:700}'
+    + '.tld-cw{flex:none;width:34px;text-align:right;color:var(--dim,#7b8698);font-size:10px}'
     + '.tld-tblwrap{overflow-x:auto;margin:5px -3px 0;-webkit-overflow-scrolling:touch;scrollbar-width:none}'
     + '.tld-tblwrap::-webkit-scrollbar{display:none}'
     + '.tld-tbl{width:100%;border-collapse:collapse;font-size:11px;line-height:1.45;font-variant-numeric:tabular-nums;white-space:nowrap}'
@@ -326,82 +354,141 @@
     if (elS) elS.innerHTML = vS.length ? spark(vS, TNC.white, null, 'none') : emptyPlot('暂无分时');
   }
 
-  function gameLine(N) {
-    var stk = (window.TEMP_META || {}).streak || {};
-    var gs = Array.isArray(stk.groups) ? stk.groups : [];
-    var pool = stk.pool || null;
-    var parts = [];
-    gs.forEach(function (x, i) {
-      if (!x || !x.d20) return;
-      var label = x.key.replace('冰点第', '第');
-      var s = label + ' ' + fmtPct(x.d20.avg) + '·涨' + x.d20.win + '%';
-      var cur = N >= 1 && i === Math.min(N, 4) - 1;
-      parts.push(cur ? '<b style="color:var(--fg)">' + esc(s) + '</b>' : esc(s));
-    });
-    if (pool && pool.d20) {
-      var ps = '≥2天合计 ' + fmtPct(pool.d20.avg) + '·涨' + pool.d20.win + '%';
-      parts.push(N >= 2 ? '<b style="color:var(--fg)">' + esc(ps) + '</b>' : esc(ps));
-    }
-    if (!parts.length) return '';
-    return '<div class="tld-ph-stat" style="border-top:1px solid var(--line);padding-top:6px;margin-top:6px">连冰之后 20 日（中证2000，加粗=当前连续天数）：' + parts.join(' · ') + '。第2天起样本仅11次、第3天2次、第4天1次，仅作历史参照。</div>';
+  // ---------- 阶段卡：把注释文字改成图形（参照桃哥：环境/群体/位置/量能/修复） ----------
+  function dimCell(label, val, ratio, color, sub) {
+    var w = Math.max(0, Math.min(100, isNum(ratio) ? ratio * 100 : 0));
+    return '<div class="tld-dim"><div class="dr"><span class="dn">' + esc(label) + '</span><span class="dv" style="color:' + color + '">' + esc(val) + '</span></div>'
+      + '<span class="db"><i style="width:' + w.toFixed(1) + '%;background:' + color + '"></i></span>'
+      + '<span class="ds">' + esc(sub) + '</span></div>';
   }
-
-  function phaseHtml(T, N, extra, label) {
+  function barRowsHtml(items, opts) {
+    var maxAbs = 0.01;
+    items.forEach(function (it) { if (it && isNum(it.value)) maxAbs = Math.max(maxAbs, Math.abs(it.value)); });
+    return items.map(function (it) {
+      if (!it || !isNum(it.value)) return '';
+      var v = it.value;
+      var w = Math.min(50, Math.abs(v) / maxAbs * 50);
+      var left = v >= 0 ? 50 : 50 - w;
+      var col = v >= 0 ? RED : GREEN;
+      return '<div class="tld-brow' + (it.cur ? ' cur' : '') + '">'
+        + '<span class="tld-bn">' + esc(it.label) + '</span>'
+        + '<span class="tld-bt"><i style="left:' + left.toFixed(2) + '%;width:' + Math.max(1, w).toFixed(2) + '%;background:' + col + '"></i></span>'
+        + '<span class="tld-bv" style="color:' + col + '">' + fmtPct(v) + '</span>'
+        + '<span class="tld-bw">' + (it.win == null ? '—' : it.win + '%') + (it.n != null ? '·n' + it.n : '') + '</span></div>';
+    }).join('');
+  }
+  function conditionsHtml(model) {
+    var conds = (model && Array.isArray(model.conditions)) ? model.conditions : [];
+    if (!conds.length) return '';
+    var maxAbs = 0.01;
+    conds.forEach(function (c) { if (isNum(c.avg)) maxAbs = Math.max(maxAbs, Math.abs(c.avg)); });
+    var rows = conds.map(function (c) {
+      var v = c.avg;
+      if (!isNum(v)) return '<div class="tld-crow"><span class="tld-cl">' + esc(c.label) + '<em>n=0</em></span><span class="tld-cbt"></span><span class="tld-cv" style="color:' + DIM + '">—</span><span class="tld-cw">—</span></div>';
+      var w = Math.min(50, Math.abs(v) / maxAbs * 50);
+      var left = v >= 0 ? 50 : 50 - w;
+      var col = v >= 0 ? RED : GREEN;
+      return '<div class="tld-crow"><span class="tld-cl">' + esc(c.label) + '<em>n=' + c.n + '</em></span>'
+        + '<span class="tld-cbt"><i style="left:' + left.toFixed(2) + '%;width:' + Math.max(1, w).toFixed(2) + '%;background:' + col + '"></i></span>'
+        + '<span class="tld-cv" style="color:' + col + '">' + fmtPct(v) + '</span>'
+        + '<span class="tld-cw">' + (c.win == null ? '—' : c.win + '%') + '</span></div>';
+    }).join('');
+    return '<div class="tld-bars"><div class="tld-bh"><span>与今天相似的历史环境 · 20日中证2000</span><span>均涨 / 上涨%</span></div>' + rows + '</div>';
+  }
+  function phaseHtml(T, N, extra, label, live) {
+    extra = extra || {};
     var z = zoneOf(T);
     var P = ZPAL[z] || ZPAL['常温'];
     var meta = window.TEMP_META || {};
     var stk = meta.streak || {};
     var stats = Array.isArray(meta.stats) ? meta.stats : [];
-    var cur = null;
-    for (var i = 0; i < stats.length; i++) if (stats[i].key === z) cur = stats[i];
     var gs = Array.isArray(stk.groups) ? stk.groups : [];
+    var pool = stk.pool || null;
+    var model = window.STAGE_MODEL || null;
+    var curM = model && model.current ? model.current : null;
+    var rowsH = window.TEMP_HIST || [];
+    var idx = rowsH.length - 1;
+    if (extra.date) for (var ri = rowsH.length - 1; ri >= 0; ri--) if (rowsH[ri][0] === extra.date) { idx = ri; break; }
+    var isModelDate = !extra.date || (model && extra.date === model.date);
+
+    var D = extra.D != null ? extra.D : (curM ? curM.D : null);
+    var rate = extra.rate != null ? extra.rate : (curM ? curM.rate : null);
+    var zt = extra.zt != null ? extra.zt : (curM ? curM.zt : null);
+    var dt = extra.dt != null ? extra.dt : (curM ? curM.dt : null);
+    var amt = extra.amt != null ? extra.amt : (curM ? curM.amt : null);
+    var amtRatio = curM ? curM.amtRatio : null;
+    if (extra.amt != null && curM && curM.amt && curM.amtRatio) {
+      var bese = curM.amt / curM.amtRatio;
+      if (bese > 0) amtRatio = Math.round(extra.amt / bese * 100) / 100;
+    }
+    var refT = idx >= 5 ? rowsH[idx - 5][1] : null;
+    var t5 = (refT != null && isNum(T)) ? Math.round((T - refT) * 10) / 10 : (curM ? curM.t5 : null);
+    var trend = t5 == null ? null : t5 >= 8 ? '升温' : t5 <= -8 ? '降温' : '走平';
+    var pos = curM ? curM.shPos60 : null;
+    if (idx >= 59) {
+      var cl = [];
+      for (var j = idx - 59; j <= idx; j++) if (rowsH[j] && isNum(rowsH[j][9])) cl.push(rowsH[j][9]);
+      var shv = extra.sh != null ? extra.sh : (rowsH[idx] ? rowsH[idx][9] : null);
+      if (cl.length >= 30 && isNum(shv)) {
+        var mn = Math.min.apply(null, cl), mx = Math.max.apply(null, cl);
+        if (mx > mn) pos = Math.round((shv - mn) / (mx - mn) * 1000) / 10;
+      }
+    }
+    var dlabel = D == null ? '—' : D >= 0.5 ? '小盘偏强' : D <= -0.5 ? '小盘偏弱' : '大小盘均衡';
+    var amtstate = amtRatio == null ? '—' : amtRatio >= 1.1 ? '放量' : amtRatio <= 0.9 ? '缩量' : '量能平稳';
+    var posstate = pos == null ? '—' : pos >= 70 ? '高位' : pos <= 30 ? '低位' : '中位';
+    var ztdTone = (zt != null && dt != null && +zt >= +dt) ? RED : GREEN;
+    var ztdRatio = (zt != null && dt != null && (+zt + +dt) > 0) ? +zt / (+zt + +dt) : 0.5;
+
     var h = '<div class="tld-phase" style="--phc:' + P.main + ';background:' + P.bg + ';border-color:' + P.bd + '">';
     h += '<div class="tld-ph-top"><span class="tld-ph-k">' + esc(label || '当前市场阶段') + '</span><span class="tld-ph-tag" style="border-color:' + P.main + '">' + esc(z) + '</span></div>';
-    if (z === '冰点' && N >= 1) {
-      h += '<div class="tld-ph-h">连续冰点第 ' + N + ' 天</div>';
-      h += '<div class="tld-ph-d">' + esc(detailText(T, extra)) + '</div>';
-      var gi = Math.min(N, 4) - 1;
-      var g = gs[gi] || null;
-      if (g && g.d20) {
-        h += '<div class="tld-ph-stat">历史上' + esc(g.key) + '之后 20 个交易日（中证2000）：平均 ' + fmtPct(g.d20.avg) + '，上涨 ' + g.d20.win + '%；20 日内最大涨幅平均 ' + (g.mx20 == null ? '—' : '+' + Number(g.mx20).toFixed(2) + '%') + '，最大涨幅≥10% 的占 ' + g.hit10 + '%（20 日样本 n=' + (g.d20.n || g.n) + '）</div>';
+    if (z === '冰点' && N >= 1) h += '<div class="tld-ph-h">连续冰点第 ' + N + ' 天</div>';
+    else h += '<div class="tld-ph-h">' + esc(ZHEAD[z] || z) + '</div>';
+
+    // 环境六维：温度 / 红盘率 / 小盘相对 / 涨跌停 / 量能 / 位置
+    h += '<div class="tld-dims">'
+      + dimCell('温度 T', T == null ? '—' : Number(T).toFixed(1), T == null ? 0 : T / 100, P.main, z)
+      + dimCell('红盘率', rate == null ? '—' : rate + '%', rate == null ? 0 : rate / 100, rate == null ? DIM : (rate >= 50 ? RED : GREEN), '上涨覆盖面')
+      + dimCell('分化 D', fmtD(D), D == null ? 0.5 : Math.max(0, Math.min(1, (D + 3) / 6)), D == null ? DIM : (D >= 0 ? RED : GREEN), dlabel)
+      + dimCell('涨跌停', (zt == null ? '—' : zt) + '/' + (dt == null ? '—' : dt), ztdRatio, zt == null || dt == null ? DIM : ztdTone, (zt != null && dt != null && +zt >= +dt) ? '涨停多于跌停' : '跌停多于涨停')
+      + dimCell('量能', amt == null ? '—' : fmtAmt(amt), amtRatio == null ? 0 : amtRatio / 1.5, amtRatio == null ? DIM : (amtRatio >= 1.1 ? RED : amtRatio <= 0.9 ? GREEN : '#f5c542'), (amtRatio == null ? amtstate : amtstate + ' ' + amtRatio.toFixed(2) + '×5日均'))
+      + dimCell('位置', pos == null ? '—' : pos.toFixed(0) + '%', pos == null ? 0 : pos / 100, pos == null ? DIM : (pos >= 70 ? RED : pos <= 30 ? GREEN : '#f5c542'), '上证60日 ' + posstate)
+      + '</div>';
+
+    var struct = '桃哥环境框架：覆盖面 ' + (rate == null ? '—' : rate + '%红盘') + ' · 群体 ' + dlabel
+      + ' · 量能 ' + amtstate + ' · 位置 上证' + posstate + ' · 修复 ' + (t5 == null ? '—' : ('温度5日' + (t5 > 0 ? '+' : '') + t5.toFixed(1)));
+    h += '<div class="tld-struct">' + esc(struct) + '</div>';
+
+    // 冰点：连续几天之后的历史博弈价值（图形化，不写长段）
+    var streakItems = gs.map(function (x, i) {
+      if (!x || !x.d20) return null;
+      var nm = String(x.key).replace('冰点第', '第');
+      return { label: nm, value: x.d20.avg, win: x.d20.win, n: x.n, cur: N >= 1 && i === Math.min(N, 4) - 1 };
+    }).filter(Boolean);
+    if (pool && pool.d20) streakItems.push({ label: '≥2天合计', value: pool.d20.avg, win: pool.d20.win, n: pool.n, cur: N >= 2 });
+    if (streakItems.length) {
+      h += '<div class="tld-bars"><div class="tld-bh"><span>连续冰点之后 · 20日中证2000（当前' + (N >= 1 ? '第' + N + '天' : '不在冰点') + '）</span><span>均涨 / 上涨%·n</span></div>'
+        + barRowsHtml(streakItems) + '</div>';
+    }
+
+    // 温度档：各档之后的历史表现（横条图）
+    var zoneItems = stats.map(function (x) { return { label: x.key, value: x.n20 && x.n20.avg, win: x.n20 && x.n20.win, n: x.n, cur: x.key === z }; });
+    if (zoneItems.length) {
+      h += '<div class="tld-bars"><div class="tld-bh"><span>各温度档之后 · 20日中证2000</span><span>均涨 / 上涨%·n</span></div>'
+        + barRowsHtml(zoneItems) + '</div>';
+    }
+
+    // 相似环境条件分层（仅最新交易日；样本不足时也展示 n，让用户看到不确定性）
+    if (model && isModelDate) {
+      h += conditionsHtml(model);
+      if (model.baseline && model.baseline.n) {
+        h += '<div class="tld-ph-note">全样本基准 20 日均涨 ' + fmtPct(model.baseline.avg) + '、上涨 ' + model.baseline.win + '%（n=' + model.baseline.n + '）。分层样本少时波动大，' + esc(model.caveat || '') + '</div>';
       }
-      // 鼓励/提醒：用「历史上…」口吻，克制、不喊单；数字全部取自 temperature.json
-      var pool = stk.pool || null;
-      var g1 = gs[0] || null;
-      var enc;
-      if (N >= 2 && pool && pool.d20 && g1 && g1.d20) {
-        enc = '历史上，连续冰点 ≥2 天之后 20 个交易日：中证2000 平均 ' + fmtPct(pool.d20.avg) + '、上涨 ' + pool.d20.win + '%，20 日内最大涨幅 ≥10% 的占 ' + pool.hit10 + '%；而冰点第 1 天之后 20 日均值只有 ' + fmtPct(g1.d20.avg) + '、上涨 ' + g1.d20.win + '%。走到第 ' + N + ' 天，历史上此后的平均表现好于第 1 天；连续冰点本来就少见（合计出现 ' + pool.n + ' 次），别在最低点把筹码割掉，也别在恐慌里做决定。';
-      } else if (g1 && g1.d20) {
-        enc = '刚进入冰点第 1 天。历史上，冰点第 1 天之后 20 个交易日：中证2000 平均 ' + fmtPct(g1.d20.avg) + '、上涨 ' + g1.d20.win + '%' + (pool && pool.d20 ? '；连续到 ≥2 天之后，20 日平均 ' + fmtPct(pool.d20.avg) + '、上涨 ' + pool.d20.win + '%' : '') + '。第 1 天通常还不算极端，先给自己留余地，别在恐慌里急着做决定。';
-      } else enc = '';
-      if (enc) h += '<div class="tld-ph-enc">' + esc(enc) + '</div>';
-      h += gameLine(N);
-      // 全部档位（不挑好看的数）
-      h += '<div class="tld-tblwrap"><table class="tld-tbl"><thead><tr><th>冰点之后</th><th>出现</th><th>次日</th><th>20日</th><th>20日胜率</th><th>20日内≥10%</th></tr></thead><tbody>';
-      var rows = [];
-      gs.forEach(function (x) { rows.push({ key: x.key, n: x.n, d1: x.d1, d20: x.d20, hit10: x.hit10 }); });
-      if (pool) rows.push({ key: '≥2天合计', n: pool.n, d1: pool.d1, d20: pool.d20, hit10: pool.hit10 });
-      rows.forEach(function (r) {
-        var isCur = g && r.key === g.key;
-        h += '<tr' + (isCur ? ' class="cur"' : '') + '><td>' + esc(r.key) + '</td><td>' + r.n + '</td>'
-          + '<td style="color:' + pctColor(r.d1 && r.d1.avg) + '">' + fmtPct(r.d1 && r.d1.avg) + '</td>'
-          + '<td style="color:' + pctColor(r.d20 && r.d20.avg) + '">' + fmtPct(r.d20 && r.d20.avg) + '</td>'
-          + '<td>' + (r.d20 ? r.d20.win + '%' : '—') + '</td><td>' + (r.hit10 == null ? '—' : r.hit10 + '%') + '</td></tr>';
-      });
-      h += '</tbody></table></div>';
-      h += '<div class="tld-ph-note">「出现」=历史出现次数；各列按有对应后续数据的样本计算（n 可能略少）。均为中证2000 口径；冰点第3天/第4天+ 样本只有 2/1 次，偶然性很大，不构成投资建议。</div>';
-    } else {
-      h += '<div class="tld-ph-h">' + esc(ZHEAD[z] || z) + '</div>';
-      h += '<div class="tld-ph-d">' + esc(detailText(T, extra)) + '</div>';
-      if (cur && cur.n20) {
-        h += '<div class="tld-ph-stat">历史上「' + esc(z) + '」之后 20 个交易日（中证2000）：平均 ' + fmtPct(cur.n20.avg) + '，上涨 ' + cur.n20.win + '%（样本 n=' + cur.n + '）· 次日 ' + fmtPct(cur.n1 && cur.n1.avg) + '</div>';
-        if (stats.length) {
-          var cmp = stats.map(function (s) { return esc(s.key) + ' ' + fmtPct(s.n20 && s.n20.avg); }).join(' · ');
-          h += '<div class="tld-ph-stat" style="opacity:.72">各档 20 日均涨：' + cmp + '</div>';
-        }
-      }
-      h += gameLine(0);
-      h += '<div class="tld-ph-note">历史回测均为中证2000，全部交易日按温度档位分组；不构成投资建议。</div>';
+    } else if (model) {
+      h += '<div class="tld-ph-note">历史日期回看：相似环境的分层统计只在最新交易日提供，这里只展示该日环境与温度档历史。</div>';
+    }
+    if (z === '冰点' && N >= 1 && pool && pool.d20) {
+      h += '<div class="tld-ph-enc">连续冰点第 ' + N + ' 天 · 历史上 ≥2 天之后 20 个交易日，中证2000 平均 ' + fmtPct(pool.d20.avg) + '、上涨 ' + pool.d20.win + '%（n=' + pool.n + '；样本少，仅作历史参照，不是保证）。</div>';
     }
     h += '</div>';
     return h;
@@ -441,7 +528,7 @@
     if (T != null && T < 20) for (var j = idx; j >= 0 && rows[j][1] != null && rows[j][1] < 20; j--) N++;
     var ph = $('#tldPhase');
     if (ph) {
-      if (T != null) ph.innerHTML = phaseHtml(T, N, { rate: r[3], zt: r[4], dt: r[5] }, isHist ? ('历史阶段 · ' + viewDate + ' 收盘') : '当前市场阶段');
+      if (T != null) ph.innerHTML = phaseHtml(T, N, { date: viewDate, rate: r[3], zt: r[4], dt: r[5], D: r[2], amt: r[8], sh: r[9], shChg: r[10] }, isHist ? ('历史阶段 · ' + viewDate + ' 收盘') : '当前市场阶段');
       else ph.innerHTML = '<div class="tld-phase"><div class="tld-ph-h">暂无温度数据</div></div>';
     }
     var tT = $('#tldVT'), tD = $('#tldVD'), tZ = $('#tldVZ'), tA = $('#tldVAmt'), tS = $('#tldVS'), hLive = $('#tldLive');
@@ -556,7 +643,7 @@
     var base = +(metaStreak() || 0);
     var liveN = live.T < 20 ? (base > 0 ? base + 1 : 1) : 0;
     var ph = $('#tldPhase');
-    if (ph) ph.innerHTML = phaseHtml(live.T, liveN, { rate: live.rate, zt: live.zt, dt: live.dt }, '盘中市场阶段 · 实时估算');
+    if (ph) ph.innerHTML = phaseHtml(live.T, liveN, { rate: live.rate, zt: live.zt, dt: live.dt, D: live.D, amt: live.amt, sh: live.sh, shChg: live.shPct }, '盘中市场阶段 · 实时估算', live);
   }
   function metaStreak() { return (window.TEMP_META && window.TEMP_META.streak && +window.TEMP_META.streak.today) || 0; }
 
