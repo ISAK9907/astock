@@ -118,6 +118,8 @@
     shown = false;
     renderStrip();
     if (panel) panel.hidden = true;
+    const el = chipOf(cur);
+    if (el && el.scrollIntoView) { try { el.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} }
     emit();
   }
 })();
