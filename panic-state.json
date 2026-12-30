@@ -1,1347 +1,2338 @@
 {
- "date": "20261229",
+ "date": "20261230",
  "seen": [],
- "maxDt": 19,
- "maxIdxDrop": -0.18,
- "dtPeakAt": "10:20",
+ "maxDt": 0,
+ "maxIdxDrop": 0,
+ "dtPeakAt": null,
  "touchPeakAt": null,
- "idxLowAt": "10:23",
+ "idxLowAt": null,
  "lastPush": {},
  "lastPushLevel": 0,
  "log": [
   {
    "t": "09:10",
-   "min": 29975110,
-   "dt": 0,
+   "min": 29976550,
    "touch": 0,
-   "sent": 0,
-   "sh": -0.11,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:14",
-   "min": 29975114,
-   "dt": 0,
+   "min": 29976554,
    "touch": 0,
-   "sent": 0,
-   "sh": 0,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:18",
-   "min": 29975118,
-   "dt": 0,
+   "min": 29976558,
    "touch": 0,
-   "sent": 0,
-   "sh": 0,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:19",
-   "min": 29975119,
-   "dt": 0,
+   "min": 29976559,
    "touch": 0,
-   "sent": 0,
-   "sh": 0,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:20",
-   "min": 29975120,
-   "dt": 0,
+   "min": 29976560,
    "touch": 0,
-   "sent": 0,
-   "sh": 0,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:21",
-   "min": 29975121,
-   "dt": 0,
+   "min": 29976561,
    "touch": 0,
-   "sent": 0,
-   "sh": 0,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:22",
-   "min": 29975122,
-   "dt": 0,
+   "min": 29976562,
    "touch": 0,
-   "sent": 0,
-   "sh": 0,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:23",
-   "min": 29975123,
-   "dt": 0,
+   "min": 29976563,
    "touch": 0,
-   "sent": 0,
-   "sh": 0,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:24",
-   "min": 29975124,
-   "dt": 0,
+   "min": 29976564,
    "touch": 0,
-   "sent": 0,
-   "sh": 0,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:25",
-   "min": 29975125,
-   "dt": 14,
+   "min": 29976565,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:26",
-   "min": 29975126,
-   "dt": 14,
+   "min": 29976566,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:27",
-   "min": 29975127,
-   "dt": 14,
+   "min": 29976567,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:28",
-   "min": 29975128,
-   "dt": 14,
+   "min": 29976568,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:29",
-   "min": 29975129,
-   "dt": 14,
+   "min": 29976569,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:30",
-   "min": 29975130,
-   "dt": 10,
+   "min": 29976570,
    "touch": 0,
-   "sent": 49.1,
-   "sh": 0.05,
-   "lv": 0
-  },
-  {
-   "t": "09:30",
-   "min": 29975130,
-   "dt": 12,
-   "touch": 0,
-   "sent": 55.5,
-   "sh": 0.16,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:31",
-   "min": 29975131,
-   "dt": 12,
+   "min": 29976571,
    "touch": 0,
-   "sent": 55.5,
-   "sh": 0.19,
-   "lv": 0
-  },
-  {
-   "t": "09:31",
-   "min": 29975131,
-   "dt": 14,
-   "touch": 0,
-   "sent": 62.2,
-   "sh": 0.23,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:32",
-   "min": 29975132,
-   "dt": 14,
+   "min": 29976572,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.18,
-   "lv": 0
-  },
-  {
-   "t": "09:32",
-   "min": 29975132,
-   "dt": 13,
-   "touch": 0,
-   "sent": 58.8,
-   "sh": 0.12,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:33",
-   "min": 29975133,
-   "dt": 13,
+   "min": 29976573,
    "touch": 0,
-   "sent": 58.8,
-   "sh": 0.11,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:34",
-   "min": 29975134,
-   "dt": 13,
+   "min": 29976574,
    "touch": 0,
-   "sent": 58.8,
-   "sh": 0.17,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:35",
-   "min": 29975135,
-   "dt": 12,
+   "min": 29976575,
    "touch": 0,
-   "sent": 55.5,
-   "sh": 0.1,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:36",
-   "min": 29975136,
-   "dt": 13,
+   "min": 29976576,
    "touch": 0,
-   "sent": 58.8,
-   "sh": 0.07,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:37",
-   "min": 29975137,
-   "dt": 13,
+   "min": 29976577,
    "touch": 0,
-   "sent": 58.8,
-   "sh": 0.12,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:38",
-   "min": 29975138,
-   "dt": 13,
+   "min": 29976578,
    "touch": 0,
-   "sent": 58.8,
-   "sh": 0.11,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:39",
-   "min": 29975139,
-   "dt": 13,
+   "min": 29976579,
    "touch": 0,
-   "sent": 58.8,
-   "sh": 0.09,
-   "lv": 0
-  },
-  {
-   "t": "09:39",
-   "min": 29975139,
-   "dt": 14,
-   "touch": 0,
-   "sent": 62.2,
-   "sh": 0.08,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:40",
-   "min": 29975140,
-   "dt": 14,
+   "min": 29976580,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.12,
-   "lv": 0
-  },
-  {
-   "t": "09:40",
-   "min": 29975140,
-   "dt": 12,
-   "touch": 0,
-   "sent": 55.5,
-   "sh": 0.06,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:41",
-   "min": 29975141,
-   "dt": 12,
+   "min": 29976581,
    "touch": 0,
-   "sent": 55.5,
-   "sh": 0.05,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:42",
-   "min": 29975142,
-   "dt": 11,
+   "min": 29976582,
    "touch": 0,
-   "sent": 53.2,
-   "sh": 0.03,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:43",
-   "min": 29975143,
-   "dt": 11,
+   "min": 29976583,
    "touch": 0,
-   "sent": 53.2,
-   "sh": -0.01,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:44",
-   "min": 29975144,
-   "dt": 12,
+   "min": 29976584,
    "touch": 0,
-   "sent": 55.5,
-   "sh": -0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:45",
-   "min": 29975145,
-   "dt": 14,
+   "min": 29976585,
    "touch": 0,
-   "sent": 62.2,
-   "sh": -0.05,
-   "lv": 0
-  },
-  {
-   "t": "09:45",
-   "min": 29975145,
-   "dt": 13,
-   "touch": 0,
-   "sent": 58.8,
-   "sh": -0.03,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:46",
-   "min": 29975146,
-   "dt": 13,
+   "min": 29976586,
    "touch": 0,
-   "sent": 58.8,
-   "sh": -0.04,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:47",
-   "min": 29975147,
-   "dt": 14,
+   "min": 29976587,
    "touch": 0,
-   "sent": 62.2,
-   "sh": -0.04,
-   "lv": 0
-  },
-  {
-   "t": "09:47",
-   "min": 29975147,
-   "dt": 13,
-   "touch": 0,
-   "sent": 58.8,
-   "sh": -0.04,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:48",
-   "min": 29975148,
-   "dt": 13,
+   "min": 29976588,
    "touch": 0,
-   "sent": 58.8,
-   "sh": -0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:49",
-   "min": 29975149,
-   "dt": 14,
+   "min": 29976589,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:50",
-   "min": 29975150,
-   "dt": 14,
+   "min": 29976590,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.03,
-   "lv": 0
-  },
-  {
-   "t": "09:50",
-   "min": 29975150,
-   "dt": 13,
-   "touch": 0,
-   "sent": 58.8,
-   "sh": 0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:51",
-   "min": 29975151,
-   "dt": 13,
+   "min": 29976591,
    "touch": 0,
-   "sent": 58.8,
-   "sh": 0.03,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:52",
-   "min": 29975152,
-   "dt": 12,
+   "min": 29976592,
    "touch": 0,
-   "sent": 55.5,
-   "sh": 0.04,
-   "lv": 0
-  },
-  {
-   "t": "09:52",
-   "min": 29975152,
-   "dt": 13,
-   "touch": 0,
-   "sent": 58.8,
-   "sh": 0.03,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:53",
-   "min": 29975153,
-   "dt": 13,
+   "min": 29976593,
    "touch": 0,
-   "sent": 58.8,
-   "sh": -0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:54",
-   "min": 29975154,
-   "dt": 14,
+   "min": 29976594,
    "touch": 0,
-   "sent": 62.2,
-   "sh": -0.03,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:55",
-   "min": 29975155,
-   "dt": 14,
+   "min": 29976595,
    "touch": 0,
-   "sent": 62.2,
-   "sh": -0.05,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:56",
-   "min": 29975156,
-   "dt": 13,
+   "min": 29976596,
    "touch": 0,
-   "sent": 58.8,
-   "sh": -0.05,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:57",
-   "min": 29975157,
-   "dt": 13,
+   "min": 29976597,
    "touch": 0,
-   "sent": 58.8,
-   "sh": -0.08,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:58",
-   "min": 29975158,
-   "dt": 14,
+   "min": 29976598,
    "touch": 0,
-   "sent": 62.2,
-   "sh": -0.03,
-   "lv": 0
-  },
-  {
-   "t": "09:58",
-   "min": 29975158,
-   "dt": 15,
-   "touch": 0,
-   "sent": 65,
-   "sh": -0.03,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "09:59",
-   "min": 29975159,
-   "dt": 15,
+   "min": 29976599,
    "touch": 0,
-   "sent": 65,
-   "sh": -0.05,
-   "lv": 0
-  },
-  {
-   "t": "09:59",
-   "min": 29975159,
-   "dt": 14,
-   "touch": 0,
-   "sent": 62.2,
-   "sh": -0.08,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:00",
-   "min": 29975160,
-   "dt": 18,
+   "min": 29976600,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.06,
-   "lv": 0
-  },
-  {
-   "t": "10:00",
-   "min": 29975160,
-   "dt": 16,
-   "touch": 0,
-   "sent": 66.6,
-   "sh": -0.07,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:01",
-   "min": 29975161,
-   "dt": 16,
+   "min": 29976601,
    "touch": 0,
-   "sent": 66.6,
-   "sh": -0.09,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:02",
-   "min": 29975162,
-   "dt": 17,
+   "min": 29976602,
    "touch": 0,
-   "sent": 68.1,
-   "sh": -0.11,
-   "lv": 0
-  },
-  {
-   "t": "10:02",
-   "min": 29975162,
-   "dt": 16,
-   "touch": 0,
-   "sent": 66.6,
-   "sh": -0.13,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:03",
-   "min": 29975163,
-   "dt": 17,
+   "min": 29976603,
    "touch": 0,
-   "sent": 68.1,
-   "sh": -0.16,
-   "lv": 0
-  },
-  {
-   "t": "10:03",
-   "min": 29975163,
-   "dt": 18,
-   "touch": 0,
-   "sent": 69.9,
-   "sh": -0.13,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:04",
-   "min": 29975164,
-   "dt": 18,
+   "min": 29976604,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.15,
-   "lv": 0
-  },
-  {
-   "t": "10:04",
-   "min": 29975164,
-   "dt": 17,
-   "touch": 0,
-   "sent": 68.1,
-   "sh": -0.15,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:05",
-   "min": 29975165,
-   "dt": 17,
+   "min": 29976605,
    "touch": 0,
-   "sent": 68.1,
-   "sh": -0.14,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:06",
-   "min": 29975166,
-   "dt": 17,
+   "min": 29976606,
    "touch": 0,
-   "sent": 68.1,
-   "sh": -0.09,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:07",
-   "min": 29975167,
-   "dt": 18,
+   "min": 29976607,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.1,
-   "lv": 0
-  },
-  {
-   "t": "10:07",
-   "min": 29975167,
-   "dt": 17,
-   "touch": 0,
-   "sent": 68.1,
-   "sh": -0.09,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:08",
-   "min": 29975168,
-   "dt": 17,
+   "min": 29976608,
    "touch": 0,
-   "sent": 68.1,
-   "sh": -0.12,
-   "lv": 0
-  },
-  {
-   "t": "10:08",
-   "min": 29975168,
-   "dt": 18,
-   "touch": 0,
-   "sent": 69.9,
-   "sh": -0.11,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:09",
-   "min": 29975169,
-   "dt": 18,
+   "min": 29976609,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.13,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:10",
-   "min": 29975170,
-   "dt": 18,
+   "min": 29976610,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.14,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:11",
-   "min": 29975171,
-   "dt": 18,
+   "min": 29976611,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.1,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:12",
-   "min": 29975172,
-   "dt": 18,
+   "min": 29976612,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.06,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:13",
-   "min": 29975173,
-   "dt": 18,
+   "min": 29976613,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.06,
-   "lv": 0
-  },
-  {
-   "t": "10:13",
-   "min": 29975173,
-   "dt": 17,
-   "touch": 0,
-   "sent": 68.1,
-   "sh": -0.09,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:14",
-   "min": 29975174,
-   "dt": 18,
+   "min": 29976614,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.08,
-   "lv": 0
-  },
-  {
-   "t": "10:14",
-   "min": 29975174,
-   "dt": 17,
-   "touch": 0,
-   "sent": 68.1,
-   "sh": -0.1,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:15",
-   "min": 29975175,
-   "dt": 17,
+   "min": 29976615,
    "touch": 0,
-   "sent": 68.1,
-   "sh": -0.1,
-   "lv": 0
-  },
-  {
-   "t": "10:15",
-   "min": 29975175,
-   "dt": 18,
-   "touch": 0,
-   "sent": 69.9,
-   "sh": -0.11,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:16",
-   "min": 29975176,
-   "dt": 17,
+   "min": 29976616,
    "touch": 0,
-   "sent": 68.1,
-   "sh": -0.1,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:17",
-   "min": 29975177,
-   "dt": 17,
+   "min": 29976617,
    "touch": 0,
-   "sent": 68.1,
-   "sh": -0.09,
-   "lv": 0
-  },
-  {
-   "t": "10:17",
-   "min": 29975177,
-   "dt": 18,
-   "touch": 0,
-   "sent": 69.9,
-   "sh": -0.13,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:18",
-   "min": 29975178,
-   "dt": 18,
+   "min": 29976618,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.11,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:19",
-   "min": 29975179,
-   "dt": 18,
+   "min": 29976619,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.1,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:20",
-   "min": 29975180,
-   "dt": 18,
+   "min": 29976620,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.17,
-   "lv": 0
-  },
-  {
-   "t": "10:20",
-   "min": 29975180,
-   "dt": 19,
-   "touch": 0,
-   "sent": 71.7,
-   "sh": -0.17,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:21",
-   "min": 29975181,
-   "dt": 19,
+   "min": 29976621,
    "touch": 0,
-   "sent": 71.7,
-   "sh": -0.14,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:22",
-   "min": 29975182,
-   "dt": 19,
+   "min": 29976622,
    "touch": 0,
-   "sent": 71.7,
-   "sh": -0.14,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:23",
-   "min": 29975183,
-   "dt": 19,
+   "min": 29976623,
    "touch": 0,
-   "sent": 71.7,
-   "sh": -0.16,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:24",
-   "min": 29975184,
-   "dt": 19,
+   "min": 29976624,
    "touch": 0,
-   "sent": 71.7,
-   "sh": -0.15,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:25",
-   "min": 29975185,
-   "dt": 19,
+   "min": 29976625,
    "touch": 0,
-   "sent": 71.7,
-   "sh": -0.13,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:26",
-   "min": 29975186,
-   "dt": 19,
+   "min": 29976626,
    "touch": 0,
-   "sent": 71.7,
-   "sh": -0.13,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:27",
-   "min": 29975187,
-   "dt": 19,
+   "min": 29976627,
    "touch": 0,
-   "sent": 71.7,
-   "sh": -0.09,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:28",
-   "min": 29975188,
-   "dt": 19,
+   "min": 29976628,
    "touch": 0,
-   "sent": 71.7,
-   "sh": -0.11,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:29",
-   "min": 29975189,
-   "dt": 19,
+   "min": 29976629,
    "touch": 0,
-   "sent": 71.7,
-   "sh": -0.05,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:30",
-   "min": 29975190,
-   "dt": 19,
+   "min": 29976630,
    "touch": 0,
-   "sent": 71.7,
-   "sh": 0.01,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:31",
-   "min": 29975191,
-   "dt": 19,
+   "min": 29976631,
    "touch": 0,
-   "sent": 71.7,
-   "sh": 0.07,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:32",
-   "min": 29975192,
-   "dt": 19,
+   "min": 29976632,
    "touch": 0,
-   "sent": 71.7,
-   "sh": 0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:33",
-   "min": 29975193,
-   "dt": 19,
+   "min": 29976633,
    "touch": 0,
-   "sent": 71.7,
-   "sh": 0.09,
-   "lv": 0
-  },
-  {
-   "t": "10:33",
-   "min": 29975193,
-   "dt": 18,
-   "touch": 0,
-   "sent": 69.9,
-   "sh": 0.01,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:34",
-   "min": 29975194,
-   "dt": 18,
+   "min": 29976634,
    "touch": 0,
-   "sent": 69.9,
-   "sh": -0.02,
-   "lv": 0
-  },
-  {
-   "t": "10:34",
-   "min": 29975194,
-   "dt": 17,
-   "touch": 0,
-   "sent": 68.1,
-   "sh": -0.04,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:35",
-   "min": 29975195,
-   "dt": 17,
+   "min": 29976635,
    "touch": 0,
-   "sent": 68.1,
-   "sh": -0.06,
-   "lv": 0
-  },
-  {
-   "t": "10:35",
-   "min": 29975195,
-   "dt": 18,
-   "touch": 0,
-   "sent": 69.9,
-   "sh": -0.06,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:36",
-   "min": 29975196,
-   "dt": 17,
+   "min": 29976636,
    "touch": 0,
-   "sent": 68.1,
-   "sh": -0.03,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:37",
-   "min": 29975197,
-   "dt": 17,
+   "min": 29976637,
    "touch": 0,
-   "sent": 68.1,
-   "sh": -0.01,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:38",
-   "min": 29975198,
-   "dt": 17,
+   "min": 29976638,
    "touch": 0,
-   "sent": 68.1,
-   "sh": 0.05,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:39",
-   "min": 29975199,
-   "dt": 16,
+   "min": 29976639,
    "touch": 0,
-   "sent": 66.6,
-   "sh": -0.01,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:40",
-   "min": 29975200,
-   "dt": 16,
+   "min": 29976640,
    "touch": 0,
-   "sent": 66.6,
-   "sh": 0.01,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:41",
-   "min": 29975201,
-   "dt": 16,
+   "min": 29976641,
    "touch": 0,
-   "sent": 66.6,
-   "sh": -0.05,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:42",
-   "min": 29975202,
-   "dt": 16,
+   "min": 29976642,
    "touch": 0,
-   "sent": 66.6,
-   "sh": -0.04,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:43",
-   "min": 29975203,
-   "dt": 16,
+   "min": 29976643,
    "touch": 0,
-   "sent": 66.6,
-   "sh": -0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:44",
-   "min": 29975204,
-   "dt": 16,
+   "min": 29976644,
    "touch": 0,
-   "sent": 66.6,
-   "sh": 0,
-   "lv": 0
-  },
-  {
-   "t": "10:44",
-   "min": 29975204,
-   "dt": 15,
-   "touch": 0,
-   "sent": 65,
-   "sh": -0.01,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:45",
-   "min": 29975205,
-   "dt": 15,
+   "min": 29976645,
    "touch": 0,
-   "sent": 65,
-   "sh": 0.04,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:46",
-   "min": 29975206,
-   "dt": 15,
+   "min": 29976646,
    "touch": 0,
-   "sent": 65,
-   "sh": 0.03,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:47",
-   "min": 29975207,
-   "dt": 15,
+   "min": 29976647,
    "touch": 0,
-   "sent": 65,
-   "sh": 0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:48",
-   "min": 29975208,
-   "dt": 15,
+   "min": 29976648,
    "touch": 0,
-   "sent": 65,
-   "sh": 0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:49",
-   "min": 29975209,
-   "dt": 15,
+   "min": 29976649,
    "touch": 0,
-   "sent": 65,
-   "sh": 0.02,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:50",
-   "min": 29975210,
-   "dt": 15,
+   "min": 29976650,
    "touch": 0,
-   "sent": 65,
-   "sh": 0.08,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:51",
-   "min": 29975211,
-   "dt": 15,
+   "min": 29976651,
    "touch": 0,
-   "sent": 65,
-   "sh": 0,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:52",
-   "min": 29975212,
-   "dt": 15,
+   "min": 29976652,
    "touch": 0,
-   "sent": 65,
-   "sh": 0.04,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:53",
-   "min": 29975213,
-   "dt": 15,
+   "min": 29976653,
    "touch": 0,
-   "sent": 65,
-   "sh": 0.03,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:54",
-   "min": 29975214,
-   "dt": 15,
+   "min": 29976654,
    "touch": 0,
-   "sent": 65,
-   "sh": 0.04,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:55",
-   "min": 29975215,
-   "dt": 15,
+   "min": 29976655,
    "touch": 0,
-   "sent": 65,
-   "sh": 0.04,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:56",
-   "min": 29975216,
-   "dt": 14,
+   "min": 29976656,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.05,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:57",
-   "min": 29975217,
-   "dt": 14,
+   "min": 29976657,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.04,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:58",
-   "min": 29975218,
-   "dt": 14,
+   "min": 29976658,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.08,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "10:59",
-   "min": 29975219,
-   "dt": 14,
+   "min": 29976659,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.12,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:00",
-   "min": 29975220,
-   "dt": 14,
+   "min": 29976660,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.18,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:01",
-   "min": 29975221,
-   "dt": 14,
+   "min": 29976661,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.32,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:02",
-   "min": 29975222,
-   "dt": 14,
+   "min": 29976662,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.25,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:03",
-   "min": 29975223,
-   "dt": 14,
+   "min": 29976663,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.2,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:04",
-   "min": 29975224,
-   "dt": 14,
+   "min": 29976664,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.18,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:05",
-   "min": 29975225,
-   "dt": 14,
+   "min": 29976665,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.19,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:06",
-   "min": 29975226,
-   "dt": 14,
+   "min": 29976666,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.18,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:07",
-   "min": 29975227,
-   "dt": 14,
+   "min": 29976667,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.22,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:08",
-   "min": 29975228,
-   "dt": 14,
+   "min": 29976668,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.17,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:09",
-   "min": 29975229,
-   "dt": 14,
+   "min": 29976669,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.16,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:10",
-   "min": 29975230,
-   "dt": 14,
+   "min": 29976670,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.2,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:11",
-   "min": 29975231,
-   "dt": 14,
+   "min": 29976671,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.17,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:12",
-   "min": 29975232,
-   "dt": 14,
+   "min": 29976672,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.22,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:13",
-   "min": 29975233,
-   "dt": 14,
+   "min": 29976673,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.27,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:14",
-   "min": 29975234,
-   "dt": 14,
+   "min": 29976674,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.35,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:15",
+   "min": 29976675,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:16",
+   "min": 29976676,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:17",
+   "min": 29976677,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:18",
+   "min": 29976678,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:19",
+   "min": 29976679,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:20",
+   "min": 29976680,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:21",
+   "min": 29976681,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:22",
+   "min": 29976682,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:23",
+   "min": 29976683,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:24",
+   "min": 29976684,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:25",
+   "min": 29976685,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:26",
+   "min": 29976686,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:27",
+   "min": 29976687,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:28",
+   "min": 29976688,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
    "lv": 0
   },
   {
    "t": "11:29",
-   "min": 29975249,
-   "dt": 14,
+   "min": 29976689,
    "touch": 0,
-   "sent": 62.2,
-   "sh": 0.2,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:30",
+   "min": 29976690,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:34",
+   "min": 29976694,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:38",
+   "min": 29976698,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:42",
+   "min": 29976702,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:46",
+   "min": 29976706,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:50",
+   "min": 29976710,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:54",
+   "min": 29976714,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "11:58",
+   "min": 29976718,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:02",
+   "min": 29976722,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:06",
+   "min": 29976726,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:10",
+   "min": 29976730,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:14",
+   "min": 29976734,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:18",
+   "min": 29976738,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:22",
+   "min": 29976742,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:26",
+   "min": 29976746,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:30",
+   "min": 29976750,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:34",
+   "min": 29976754,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:38",
+   "min": 29976758,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:42",
+   "min": 29976762,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:46",
+   "min": 29976766,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:50",
+   "min": 29976770,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:54",
+   "min": 29976774,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "12:58",
+   "min": 29976778,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:02",
+   "min": 29976782,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:03",
+   "min": 29976783,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:04",
+   "min": 29976784,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:05",
+   "min": 29976785,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:06",
+   "min": 29976786,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:07",
+   "min": 29976787,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:08",
+   "min": 29976788,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:09",
+   "min": 29976789,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:10",
+   "min": 29976790,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:11",
+   "min": 29976791,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:12",
+   "min": 29976792,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:13",
+   "min": 29976793,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:14",
+   "min": 29976794,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:15",
+   "min": 29976795,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:16",
+   "min": 29976796,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:17",
+   "min": 29976797,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:18",
+   "min": 29976798,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:19",
+   "min": 29976799,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:20",
+   "min": 29976800,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:21",
+   "min": 29976801,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:22",
+   "min": 29976802,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:23",
+   "min": 29976803,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:24",
+   "min": 29976804,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:25",
+   "min": 29976805,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:26",
+   "min": 29976806,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:27",
+   "min": 29976807,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:28",
+   "min": 29976808,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:29",
+   "min": 29976809,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:30",
+   "min": 29976810,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:31",
+   "min": 29976811,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:32",
+   "min": 29976812,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:33",
+   "min": 29976813,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:34",
+   "min": 29976814,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:35",
+   "min": 29976815,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:36",
+   "min": 29976816,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:37",
+   "min": 29976817,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:38",
+   "min": 29976818,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:39",
+   "min": 29976819,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:40",
+   "min": 29976820,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:41",
+   "min": 29976821,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:42",
+   "min": 29976822,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:43",
+   "min": 29976823,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:44",
+   "min": 29976824,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:45",
+   "min": 29976825,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:46",
+   "min": 29976826,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:47",
+   "min": 29976827,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:48",
+   "min": 29976828,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:49",
+   "min": 29976829,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:50",
+   "min": 29976830,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:51",
+   "min": 29976831,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:52",
+   "min": 29976832,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:53",
+   "min": 29976833,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:54",
+   "min": 29976834,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:55",
+   "min": 29976835,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:56",
+   "min": 29976836,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:57",
+   "min": 29976837,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:58",
+   "min": 29976838,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "13:59",
+   "min": 29976839,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:00",
+   "min": 29976840,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:01",
+   "min": 29976841,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:02",
+   "min": 29976842,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:03",
+   "min": 29976843,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:04",
+   "min": 29976844,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:05",
+   "min": 29976845,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:06",
+   "min": 29976846,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:07",
+   "min": 29976847,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:08",
+   "min": 29976848,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:09",
+   "min": 29976849,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:10",
+   "min": 29976850,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:11",
+   "min": 29976851,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:12",
+   "min": 29976852,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:13",
+   "min": 29976853,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:14",
+   "min": 29976854,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:15",
+   "min": 29976855,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:16",
+   "min": 29976856,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:17",
+   "min": 29976857,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:18",
+   "min": 29976858,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:19",
+   "min": 29976859,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:20",
+   "min": 29976860,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:21",
+   "min": 29976861,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:22",
+   "min": 29976862,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:23",
+   "min": 29976863,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:24",
+   "min": 29976864,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:25",
+   "min": 29976865,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:26",
+   "min": 29976866,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:27",
+   "min": 29976867,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:28",
+   "min": 29976868,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:29",
+   "min": 29976869,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:30",
+   "min": 29976870,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:31",
+   "min": 29976871,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:32",
+   "min": 29976872,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:33",
+   "min": 29976873,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:34",
+   "min": 29976874,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:35",
+   "min": 29976875,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:36",
+   "min": 29976876,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:37",
+   "min": 29976877,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:38",
+   "min": 29976878,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:39",
+   "min": 29976879,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:40",
+   "min": 29976880,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:41",
+   "min": 29976881,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:42",
+   "min": 29976882,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:43",
+   "min": 29976883,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:44",
+   "min": 29976884,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:45",
+   "min": 29976885,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:46",
+   "min": 29976886,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:47",
+   "min": 29976887,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:48",
+   "min": 29976888,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:49",
+   "min": 29976889,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:50",
+   "min": 29976890,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:51",
+   "min": 29976891,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:52",
+   "min": 29976892,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:53",
+   "min": 29976893,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:54",
+   "min": 29976894,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:55",
+   "min": 29976895,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:56",
+   "min": 29976896,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:57",
+   "min": 29976897,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:58",
+   "min": 29976898,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "14:59",
+   "min": 29976899,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "15:00",
+   "min": 29976900,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "15:01",
+   "min": 29976901,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "15:02",
+   "min": 29976902,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "15:03",
+   "min": 29976903,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "15:04",
+   "min": 29976904,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "15:05",
+   "min": 29976905,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "15:06",
+   "min": 29976906,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
+   "lv": 0
+  },
+  {
+   "t": "15:10",
+   "min": 29976910,
+   "touch": 0,
+   "sent": null,
+   "sh": null,
    "lv": 0
   }
  ],
  "hist": [
   {
-   "t": 1798514976000,
-   "dt": 14,
-   "sh": 0.2
+   "t": 1798614032000,
+   "sh": 0
+  },
+  {
+   "t": 1798614062000,
+   "sh": 0
+  },
+  {
+   "t": 1798614092000,
+   "sh": 0
+  },
+  {
+   "t": 1798614122000,
+   "sh": 0
+  },
+  {
+   "t": 1798614152000,
+   "sh": 0
+  },
+  {
+   "t": 1798614182000,
+   "sh": 0
+  },
+  {
+   "t": 1798614212000,
+   "sh": 0
+  },
+  {
+   "t": 1798614243000,
+   "sh": 0
+  },
+  {
+   "t": 1798614273000,
+   "sh": 0
+  },
+  {
+   "t": 1798614303000,
+   "sh": 0
+  },
+  {
+   "t": 1798614333000,
+   "sh": 0
+  },
+  {
+   "t": 1798614379000,
+   "sh": 0
+  },
+  {
+   "t": 1798614620000,
+   "sh": 0
   }
  ],
  "lastAccelAt": 0,
- "dtNow": 14,
- "idx": {
-  "sh": 0.2,
-  "sz": 0.65,
-  "cyb": 0.96
- },
  "touch": 0,
  "maxTouch": 0,
- "lastTick": "2026-12-29T03:29:36.000Z",
- "sentNow": 62.2,
+ "lastTick": "2026-12-30T07:10:20.000Z",
+ "sentNow": null,
  "sentTouch": 0,
  "runnerPid": 0
 }

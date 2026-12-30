@@ -80,8 +80,25 @@ async function viaEastmoney() {
 
 /** baostock 路径：全市场扫描（慢但可靠） */
 function viaBaostock() {
-  console.log('  降级到 baostock 全市场扫描（约 25 分钟）...');
-  execFileSync('python', ['run-dtcounts.py'], { stdio: 'inherit', cwd: process.cwd() });
+  console.log('  降级到 baostock 全市场扫描（约 25 分钟，结果只并入、不覆盖历史）...');
+  const tmp = 'dt-counts.new.json';
+  const day = latestTradingDate();
+  execFileSync('python', ['run-dtcounts.py'], {
+    stdio: 'inherit',
+    cwd: process.cwd(),
+    env: { ...process.env, DT_OUT: tmp, DT_START: day, DT_END: day },
+  });
+  // ⚠ run-dtcounts.py 是整文件写入（默认区间还会把 2023 年以来的历史截掉）。
+  // 所以先写到临时文件，再把今天的结果按日期并入现有 dt-counts.json。
+  const fresh = loadJson(tmp, { counts: {} });
+  const file = 'dt-counts.json';
+  const data = loadJson(file, { counts: {} });
+  const before = Object.keys(data.counts || {}).length;
+  for (const [d, rec] of Object.entries(fresh.counts || {})) data.counts[d] = rec;
+  data.counts = Object.fromEntries(Object.entries(data.counts).sort(([a], [b]) => (a < b ? -1 : 1)));
+  data.source = data.source || fresh.source || 'baostock';
+  writeFileSync(file, JSON.stringify(data, null, 1), 'utf8');
+  console.log(`  baostock 结果已并入 ${file}（${before} → ${Object.keys(data.counts).length} 天）`);
   return { date: null, rec: null, source: 'baostock' };
 }
 
@@ -101,7 +118,7 @@ if (mode === 'baostock') {
 }
 
 if (result.source === 'baostock') {
-  console.log('  baostock 已直接写入 dt-counts.json，无需合并');
+  console.log('  baostock 结果已并入 dt-counts.json，无需再合并');
   process.exit(0);
 }
 

@@ -1,61 +1,61 @@
 {
- "at": "2026-12-29T13:20:05.259Z",
- "expected": "2026-12-29",
- "ok": false,
+ "at": "2026-12-30T11:39:36.574Z",
+ "expected": "2026-12-30",
+ "ok": true,
  "checks": [
   {
    "group": "看板",
    "name": "version.json 可读",
    "ok": true,
-   "detail": "date=2026-12-29 kind=daily"
+   "detail": "date=2026-12-30 kind=daily"
   },
   {
    "group": "看板",
    "name": "数据日期=应有交易日",
    "ok": true,
-   "detail": "date=2026-12-29 期望≥2026-12-29"
+   "detail": "date=2026-12-30 期望≥2026-12-30"
   },
   {
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-29T13:12:25.447Z（0.1h 前）"
+   "detail": "生成于 2026-12-30T11:37:22.877Z（0.0h 前）"
   },
   {
    "group": "看板",
    "name": "日更任务已跑且成功",
-   "ok": false,
-   "detail": "at=2026-12-29T13:12:15.879Z rc=1 source=manual"
+   "ok": true,
+   "detail": "at=2026-12-30T11:37:28.548Z rc=0 source=manual"
   },
   {
    "group": "看板",
    "name": "automation.json 可读",
    "ok": true,
-   "detail": "lastOk=2026-12-28 16:09"
+   "detail": "lastOk=2026-12-30 19:37"
   },
   {
    "group": "速查卡",
    "name": "事件数",
    "ok": true,
-   "detail": "33 起 · 最近事件 2026-12-29 · 指数末日 2026-12-29"
+   "detail": "33 起 · 最近事件 2026-12-30 · 指数末日 2026-12-30"
   },
   {
    "group": "速查卡",
    "name": "指数序列=应有交易日",
    "ok": true,
-   "detail": "末日 2026-12-29 期望≥2026-12-29"
+   "detail": "末日 2026-12-30 期望≥2026-12-30"
   },
   {
    "group": "速查卡",
    "name": "今日已重出",
    "ok": true,
-   "detail": "mtime 2026/12/29 20:10:37"
+   "detail": "mtime 2026/12/30 19:20:46"
   },
   {
    "group": "事件触发",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-29T12:10:33.937Z"
+   "detail": "generatedAt=2026-12-30T11:20:43.321Z"
   },
   {
    "group": "事件触发",
@@ -73,13 +73,13 @@
    "group": "板块强度",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-29T13:11:48.422Z"
+   "detail": "generatedAt=2026-12-30T11:36:46.572Z"
   },
   {
    "group": "板块强度",
    "name": "板块数与日期",
    "ok": true,
-   "detail": "370 个板块 · 算出 588 天 · 末日 2026-12-29 期望≥2026-12-29"
+   "detail": "370 个板块 · 算出 589 天 · 末日 2026-12-30 期望≥2026-12-30"
   },
   {
    "group": "板块强度",
@@ -91,31 +91,31 @@
    "group": "盘感",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-29T13:18:16.105Z"
+   "detail": "generatedAt=2026-12-30T11:20:23.258Z"
   },
   {
    "group": "盘感",
    "name": "数据天数与末日",
    "ok": true,
-   "detail": "119 天 · 末日 2026-12-29 期望≥2026-12-29"
+   "detail": "120 天 · 末日 2026-12-30 期望≥2026-12-30"
   },
   {
    "group": "盘感",
    "name": "intuition.html 存在",
    "ok": true,
-   "detail": "397 KB"
+   "detail": "399 KB"
   },
   {
    "group": "温度",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-29T12:40:25.090Z"
+   "detail": "generatedAt=2026-12-30T11:20:06.305Z"
   },
   {
    "group": "温度",
    "name": "天数与末日",
    "ok": true,
-   "detail": "967 天 · 末日 2026-12-29 期望 2026-12-29"
+   "detail": "968 天 · 末日 2026-12-30 期望 2026-12-30"
   },
   {
    "group": "温度",
@@ -133,43 +133,43 @@
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 843951 B 369a57d3e5c18040"
+   "detail": "index.html 842923 B 2d9255097a7afffe"
   },
   {
    "group": "线上",
    "name": "速查卡 线上=本地",
    "ok": true,
-   "detail": "shock-card.html 488418 B c4739c215e60bfb6"
+   "detail": "shock-card.html 496937 B 4cfa55d75565a3dd"
   },
   {
    "group": "线上",
    "name": "事件触发 线上=本地",
    "ok": true,
-   "detail": "event-triggers.html 254256 B cd8625dc1d7a3950"
+   "detail": "event-triggers.html 254256 B fe09da9520fc5e4c"
   },
   {
    "group": "线上",
    "name": "板块强度 线上=本地",
    "ok": true,
-   "detail": "sector-strength.html 199499 B 61399fffbc5e819b"
+   "detail": "sector-strength.html 199784 B 9da1862d980936aa"
   },
   {
    "group": "线上",
    "name": "盘感 线上=本地",
    "ok": true,
-   "detail": "intuition.html 399103 B a1ae7c706321fe46"
+   "detail": "intuition.html 401577 B ee9723d90d6a30c0"
   },
   {
    "group": "线上",
    "name": "温度 线上=本地",
    "ok": true,
-   "detail": "temperature.html 34973 B 10ecff08e934158b"
+   "detail": "temperature.html 34977 B 68a0208616c2e6be"
   },
   {
    "group": "线上",
    "name": "直觉训练 线上=本地",
    "ok": true,
-   "detail": "guess.html 23517 B 0ee956a741f30100"
+   "detail": "guess.html 23516 B c9f8897a535fc07f"
   }
  ]
 }

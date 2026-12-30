@@ -1,7 +1,7 @@
 // ⚠️ 本文件由 build-worker.mjs 自动生成，请勿直接编辑。
 // 改判定逻辑请改 signal.mjs / global-quote.mjs；改 Worker 入口请改 worker/handler.js。
-// 生成时间：2026-12-29T13:12:09.551Z
-// 内联的状态文件：T=2026-12-29（generatedAt=2026-12-29T13:10:41.933Z）
+// 生成时间：2026-12-30T10:31:48.782Z
+// 内联的状态文件：T=2026-12-29（generatedAt=2026-12-30T10:31:47.581Z）
 
 // ===== signal.mjs =====
 // 盘前信号核心逻辑（被 build-dashboard / serve-dashboard / daily-update 共用）
@@ -276,7 +276,7 @@ function forecastGap(q) {
 
 
 // ===== signal-state.json（内联）=====
-const STATE = {"generatedAt":"2026-12-29T13:10:41.933Z","T":"2026-12-29","thresholds":{"retWeak":-0.5,"retStrong":1,"amtLow":1,"amtHigh":1.15,"gap":1},"states":[{"key":"sh","name":"上证指数","date":"2026-12-29","retT":0.24853179951993543,"amtRatio":0.7575751185830228,"close":3562.502},{"key":"szcz","name":"深证成指","date":"2026-12-29","retT":0.4177761686754655,"amtRatio":0.79716992703958,"close":10317.806},{"key":"cyb","name":"创业板指","date":"2026-12-29","retT":0.2316806416332362,"amtRatio":0.7612508482246284,"close":2199.484},{"key":"hs300","name":"沪深300","date":"2026-12-29","retT":0.30890060410875275,"amtRatio":0.8146572595880923,"close":3912.007},{"key":"csi2000","name":"中证2000","date":"2026-12-29","retT":1.1518524072580583,"amtRatio":0.7864147159617525,"close":2495.75}]};
+const STATE = {"generatedAt":"2026-12-30T10:31:47.581Z","T":"2026-12-29","thresholds":{"retWeak":-0.5,"retStrong":1,"amtLow":1,"amtHigh":1.15,"gap":1},"states":[{"key":"sh","name":"上证指数","date":"2026-12-29","retT":0.24853179951993543,"amtRatio":0.7575751185830228,"close":3562.502},{"key":"szcz","name":"深证成指","date":"2026-12-29","retT":0.4177761686754655,"amtRatio":0.79716992703958,"close":10317.806},{"key":"cyb","name":"创业板指","date":"2026-12-29","retT":0.2316806416332362,"amtRatio":0.7612508482246284,"close":2199.484},{"key":"hs300","name":"沪深300","date":"2026-12-29","retT":0.30890060410875275,"amtRatio":0.8146572595880923,"close":3912.007},{"key":"csi2000","name":"中证2000","date":"2026-12-29","retT":1.1518524072580583,"amtRatio":0.7864147159617525,"close":2495.75}]};
 
 // ===== worker/handler.js =====
 // Cloudflare Worker 的 /signal 处理器 —— 从 serve-dashboard.mjs 原样搬过来。

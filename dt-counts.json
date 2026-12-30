@@ -11826,6 +11826,22 @@
    "noCap": 0,
    "zt": 0,
    "_est": "eastmoney-gapfill"
+  },
+  "2026-12-30": {
+   "dt": 47,
+   "n": 5571,
+   "dtCap": 231644979821.35004,
+   "allCap": 98750482668127,
+   "big": 0,
+   "mid": 12,
+   "small": 35,
+   "mBig": 0,
+   "mMid": 0,
+   "mSmall": 0,
+   "mem": 2,
+   "memN": 800,
+   "noCap": 0,
+   "zt": 41
   }
  },
  "failed": [
