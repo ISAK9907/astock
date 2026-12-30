@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T11:39:36.574Z",
+ "at": "2026-12-30T11:43:39.342Z",
  "expected": "2026-12-30",
  "ok": true,
  "checks": [
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-30T11:37:22.877Z（0.0h 前）"
+   "detail": "生成于 2026-12-30T11:42:09.756Z（0.0h 前）"
   },
   {
    "group": "看板",
@@ -133,7 +133,7 @@
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 842923 B 2d9255097a7afffe"
+   "detail": "index.html 843622 B faa842cccfe36c21"
   },
   {
    "group": "线上",

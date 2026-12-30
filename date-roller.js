@@ -21,6 +21,13 @@
     byDate.get(e.date)[e.kind] = e;
   }
   const dates = [...byDate.keys()].sort(); // 升序，最新的在右边
+  // 阶段卡数据（温度）可能已经到最新交易日，而推送归档还停在前一天（手工补跑/推送缺失时）。
+  // 把最新交易日补进日期条，否则整张顶部卡会被锁在“历史回看”旧的一天。
+  try {
+    const th = (window.TEMP_HIST || []).map((r) => r[0]).filter(Boolean).sort();
+    const hl = th[th.length - 1];
+    if (hl && !dates.includes(hl)) { dates.push(hl); dates.sort(); }
+  } catch (e) {}
   let cur = dates[dates.length - 1];
   let shown = true;
 
@@ -36,7 +43,7 @@
   function renderStrip() {
     strip.innerHTML = '';
     for (const d of dates) {
-      const rec = byDate.get(d);
+      const rec = byDate.get(d) || {};
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'rchip' + (d === cur && shown ? ' on' : '');
@@ -57,18 +64,20 @@
     cur = d;
     shown = true;
     renderStrip();
-    const rec = byDate.get(d);
+    const rec = byDate.get(d) || {};
     const kinds = [];
     if (rec.premarket) kinds.push('premarket');
     if (rec.close) kinds.push('close');
     if (headDate) headDate.textContent = `${d} 周${WD[new Date(d + 'T00:00:00').getDay()]} · ${kinds.map((k) => (k === 'premarket' ? '盘前' : '收盘')).join(' + ')}`;
     if (bodyEl) {
-      bodyEl.innerHTML = kinds
-        .map((k) => {
-          const e = rec[k];
-          return `<div class="pushcard ${k}"><div class="pc-h">${k === 'premarket' ? '盘前' : '收盘'}推送<span>${e.title}</span></div><pre>${esc(e.body)}</pre></div>`;
-        })
-        .join('');
+      bodyEl.innerHTML = kinds.length
+        ? kinds
+          .map((k) => {
+            const e = rec[k];
+            return `<div class="pushcard ${k}"><div class="pc-h">${k === 'premarket' ? '盘前' : '收盘'}推送<span>${e.title}</span></div><pre>${esc(e.body)}</pre></div>`;
+          })
+          .join('')
+        : '<div class="pushcard" style="opacity:.75;padding:12px 14px">当日暂无推送归档，顶部数据已更新。</div>';
     }
     if (panel) panel.hidden = false;
     const el = chipOf(d);
@@ -101,5 +110,14 @@
     select: select,
     get: () => ({ date: shown ? cur : latest, shown: shown, latest: latest }),
   };
-  select(cur); // 默认展示最近一天
+  const curRec = byDate.get(cur);
+  if (curRec && (curRec.premarket || curRec.close)) {
+    select(cur); // 默认展示最近一天
+  } else {
+    // 最新交易日只有温度/看板数据、没有推送归档：默认收起推送面板，顶部直接显示当前阶段
+    shown = false;
+    renderStrip();
+    if (panel) panel.hidden = true;
+    emit();
+  }
 })();
