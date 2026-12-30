@@ -64,6 +64,9 @@
     + '.tld-dim .db i{display:block;height:5px;border-radius:3px}'
     + '.tld-dim .ds{display:block;font-size:9.5px;line-height:1.25;color:var(--dim,#7b8698);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.tld-struct{font-size:11px;line-height:1.5;color:var(--fg,#e6ebf5);opacity:.88;margin-top:6px}'
+    + '.tld-comp{font-size:12px;line-height:1.6;color:var(--fg,#e6ebf5);margin-top:5px;font-variant-numeric:tabular-nums}'
+    + '.tld-comp b{font-weight:800}'
+    + '.tld-comp-f{font-size:10.5px;color:var(--dim,#7b8698);margin-left:4px}'
     + '.tld-bars{margin-top:7px;border-top:1px solid var(--line,#2a3140);padding-top:5px}'
     + '.tld-bh{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;line-height:1.4;color:var(--dim,#7b8698);margin-bottom:2px}'
     + '.tld-brow{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.75;font-variant-numeric:tabular-nums}'
@@ -458,6 +461,11 @@
     var struct = '桃哥环境框架：覆盖面 ' + (rate == null ? '—' : rate + '%红盘') + ' · 群体 ' + dlabel
       + ' · 量能 ' + amtstate + ' · 位置 上证' + posstate + ' · 修复 ' + (t5 == null ? '—' : ('温度5日' + (t5 > 0 ? '+' : '') + t5.toFixed(1)));
     h += '<div class="tld-struct">' + esc(struct) + '</div>';
+    var t1v = rowsH[idx] && isNum(rowsH[idx][15]) ? rowsH[idx][15] : null;
+    if (t1v != null && isNum(T)) {
+      var compV = Math.round((0.65 * T + 0.35 * t1v) * 10) / 10;
+      h += '<div class="tld-comp">综合分 <b>' + compV.toFixed(1) + '</b><span class="tld-comp-f">' + (live ? '盘中估算（T1取最近收盘）' : '参考 · 65% 温度T + 35% 老温度T1') + '</span></div>';
+    }
 
     // 冰点：连续几天之后的历史博弈价值（图形化，不写长段）
     var streakItems = gs.map(function (x, i) {

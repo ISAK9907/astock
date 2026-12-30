@@ -985,7 +985,7 @@ try {
   const _rows = _t.daily.filter((r) => r.T != null).slice(-160);
   tempHist = _rows.map((r) => [
     r.d, r.T, r.D, r.rate, r.zt, r.dt, r.up, r.dn,
-    _amtOf(r.d), (_shByD.get(r.d) || {}).c ?? null, r.shChg ?? null, r.csiChg ?? null, r.hsChg ?? null, r.zb ?? null, r.maxLb ?? null,
+    _amtOf(r.d), (_shByD.get(r.d) || {}).c ?? null, r.shChg ?? null, r.csiChg ?? null, r.hsChg ?? null, r.zb ?? null, r.maxLb ?? null, r.T1 ?? null,
   ]);
   // 近 5 个交易日分时（顶部五个模块的“五日分时”缩略图 + 图表叠加用）
   //   byDay[date] = { sh[50], amtYi[50], D[50], T[50], zt[50], dt[50] }
