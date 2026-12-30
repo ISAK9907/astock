@@ -94,7 +94,13 @@
     + '.tld-tbl th:first-child,.tld-tbl td:first-child{text-align:left;padding-left:0}'
     + '.tld-tbl th:last-child,.tld-tbl td:last-child{padding-right:0}'
     + '.tld-tbl tr.cur td{font-weight:700;background:rgba(127,127,127,.10)}'
+    + '.tld-fold{margin-top:2px}'
+    + '.tld-fold>summary{font-size:10.5px;line-height:1.6;color:var(--dim,#7b8698);cursor:pointer;list-style:none;outline:none;padding:1px 0}'
+    + '.tld-fold>summary::-webkit-details-marker{display:none}'
+    + '.tld-fold>summary:before{content:"▸ ";font-size:9px}'
+    + '.tld-fold[open]>summary:before{content:"▾ "}'
     + '.tld-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}'
+    + '.tld-grid{margin-top:6px}'
     + '.tld-c{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:0;width:100%;min-width:0;grid-column:span 2;background:rgba(127,127,127,.06);border:1px solid var(--line,#2a3140);border-radius:10px;padding:7px 8px 6px;color:inherit;font-family:inherit;line-height:1.2;cursor:pointer;-webkit-tap-highlight-color:transparent;appearance:none;-webkit-appearance:none;margin:0;box-sizing:border-box}'
     + '.tld-c:active{background:rgba(127,127,127,.15)}'
     + '.tld-c .k{display:flex;align-items:center;gap:2px;font-size:11.5px;font-weight:500;line-height:1.35;color:var(--dim,#7b8698);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
@@ -448,19 +454,12 @@
     if (z === '冰点' && N >= 1) h += '<div class="tld-ph-h">连续冰点第 ' + N + ' 天</div>';
     else h += '<div class="tld-ph-h">' + esc(ZHEAD[z] || z) + '</div>';
 
-    // 环境六维：温度 / 红盘率 / 小盘相对 / 涨跌停 / 量能 / 位置
+    // 六维里带分时的 T / 分化D / 涨跌停 / 量能 由下方 .tld-grid 模块替代；这里只保留无分时的两个维度
     h += '<div class="tld-dims">'
-      + dimCell('温度 T', T == null ? '—' : Number(T).toFixed(1), T == null ? 0 : T / 100, P.main, z)
       + dimCell('红盘率', rate == null ? '—' : rate + '%', rate == null ? 0 : rate / 100, rate == null ? DIM : (rate >= 50 ? RED : GREEN), '上涨覆盖面')
-      + dimCell('分化 D', fmtD(D), D == null ? 0.5 : Math.max(0, Math.min(1, (D + 3) / 6)), D == null ? DIM : (D >= 0 ? RED : GREEN), dlabel)
-      + dimCell('涨跌停', (zt == null ? '—' : zt) + '/' + (dt == null ? '—' : dt), ztdRatio, zt == null || dt == null ? DIM : ztdTone, (zt != null && dt != null && +zt >= +dt) ? '涨停多于跌停' : '跌停多于涨停')
-      + dimCell('量能', amt == null ? '—' : fmtAmt(amt), amtRatio == null ? 0 : amtRatio / 1.5, amtRatio == null ? DIM : (amtRatio >= 1.1 ? RED : amtRatio <= 0.9 ? GREEN : '#f5c542'), (amtRatio == null ? amtstate : amtstate + ' ' + amtRatio.toFixed(2) + '×5日均'))
       + dimCell('位置', pos == null ? '—' : pos.toFixed(0) + '%', pos == null ? 0 : pos / 100, pos == null ? DIM : (pos >= 70 ? RED : pos <= 30 ? GREEN : '#f5c542'), '上证60日 ' + posstate)
       + '</div>';
-
-    var struct = '桃哥环境框架：覆盖面 ' + (rate == null ? '—' : rate + '%红盘') + ' · 群体 ' + dlabel
-      + ' · 量能 ' + amtstate + ' · 位置 上证' + posstate + ' · 修复 ' + (t5 == null ? '—' : ('温度5日' + (t5 > 0 ? '+' : '') + t5.toFixed(1)));
-    h += '<div class="tld-struct">' + esc(struct) + '</div>';
+    h += '<div id="tldGridSlot"></div>';
     var t1v = rowsH[idx] && isNum(rowsH[idx][15]) ? rowsH[idx][15] : null;
     if (t1v != null && isNum(T)) {
       var compV = Math.round((0.65 * T + 0.35 * t1v) * 10) / 10;
@@ -475,15 +474,23 @@
     }).filter(Boolean);
     if (pool && pool.d20) streakItems.push({ label: '≥2天合计', value: pool.d20.avg, win: pool.d20.win, n: pool.n, cur: N >= 2 });
     if (streakItems.length) {
+      var sCur = streakItems.filter(function (x) { return x.cur; });
+      var sOther = streakItems.filter(function (x) { return !x.cur; });
       h += '<div class="tld-bars"><div class="tld-bh"><span>连续冰点之后 · 20日中证2000（当前' + (N >= 1 ? '第' + N + '天' : '不在冰点') + '）</span><span>均涨 / 上涨%·n</span></div>'
-        + barRowsHtml(streakItems) + '</div>';
+        + barRowsHtml(sCur)
+        + (sOther.length ? '<details class="tld-fold"><summary>' + (sCur.length ? '其他连冰天数（' + sOther.length + '）' : '展开全部（当前不在冰点）') + '</summary>' + barRowsHtml(sOther) + '</details>' : '')
+        + '</div>';
     }
 
     // 温度档：各档之后的历史表现（横条图）
     var zoneItems = stats.map(function (x) { return { label: x.key, value: x.n20 && x.n20.avg, win: x.n20 && x.n20.win, n: x.n, cur: x.key === z }; });
     if (zoneItems.length) {
+      var zCur = zoneItems.filter(function (x) { return x.cur; });
+      var zOther = zoneItems.filter(function (x) { return !x.cur; });
       h += '<div class="tld-bars"><div class="tld-bh"><span>各温度档之后 · 20日中证2000</span><span>均涨 / 上涨%·n</span></div>'
-        + barRowsHtml(zoneItems) + '</div>';
+        + barRowsHtml(zCur)
+        + (zOther.length ? '<details class="tld-fold"><summary>其他温度档（' + zOther.length + '）</summary>' + barRowsHtml(zOther) + '</details>' : '')
+        + '</div>';
     }
 
     // 相似环境条件分层（仅最新交易日；样本不足时也展示 n，让用户看到不确定性）
@@ -503,9 +510,20 @@
   }
 
   function liveLine(st) {
-    var zbRate = st.zt + st.zb > 0 ? Math.round(1000 * st.zb / (st.zt + st.zb)) / 10 : 0;
-    var zx = st.T < 20 ? '极弱区 · 负螺旋' : st.T >= 80 ? '沸腾区 · 正螺旋' : st.T >= 60 ? '偏热区' : st.T >= 40 ? '常温区' : '偏冷区';
-    return '<b>实时 ' + esc(st.at) + '：</b>温度 ' + st.T.toFixed(1) + '（' + zoneOf(st.T) + '）· 红盘率 ' + st.rate + '% · 涨停 ' + st.zt + ' / 跌停 ' + st.dt + ' · 成交额 ' + fmtAmt(st.amt) + ' · 连板 ' + st.maxLb + ' 板 · 炸板率 ' + zbRate + '% → ' + zx;
+    return '<b>实时 ' + esc(st.at) + '</b> · 盘中估算自动刷新（T1取最近收盘）';
+  }
+
+  function mountGrid() {
+    var g = $('#tldGrid'), s = $('#tldGridSlot');
+    if (g && s) s.appendChild(g);
+  }
+
+  // 阶段卡重绘前先把带分时的五个模块移出 #tldPhase，避免被 innerHTML 清掉；重绘后再放进卡内
+  function renderPhase(html) {
+    var card = $('#tldCard'), ph = $('#tldPhase'), g = $('#tldGrid');
+    if (g && card && g.parentNode !== card) card.appendChild(g);
+    if (ph) ph.innerHTML = html;
+    mountGrid();
   }
 
   var liveDate = '', livePts = [], liveSh = null, liveShPct = null, liveAmt = null;
@@ -536,8 +554,8 @@
     if (T != null && T < 20) for (var j = idx; j >= 0 && rows[j][1] != null && rows[j][1] < 20; j--) N++;
     var ph = $('#tldPhase');
     if (ph) {
-      if (T != null) ph.innerHTML = phaseHtml(T, N, { date: viewDate, rate: r[3], zt: r[4], dt: r[5], D: r[2], amt: r[8], sh: r[9], shChg: r[10] }, isHist ? ('历史阶段 · ' + viewDate + ' 收盘') : '当前市场阶段');
-      else ph.innerHTML = '<div class="tld-phase"><div class="tld-ph-h">暂无温度数据</div></div>';
+      if (T != null) renderPhase(phaseHtml(T, N, { date: viewDate, rate: r[3], zt: r[4], dt: r[5], D: r[2], amt: r[8], sh: r[9], shChg: r[10] }, isHist ? ('历史阶段 · ' + viewDate + ' 收盘') : '当前市场阶段'));
+      else renderPhase('<div class="tld-phase"><div class="tld-ph-h">暂无温度数据</div></div>');
     }
     var tT = $('#tldVT'), tD = $('#tldVD'), tZ = $('#tldVZ'), tA = $('#tldVAmt'), tS = $('#tldVS'), hLive = $('#tldLive');
     var D = r[2], zt = r[4], dt = r[5], amt = r[8], shClose = r[9], shChg = r[10];
@@ -558,7 +576,7 @@
     }
     if (hLive) {
       if (isHist) {
-        hLive.innerHTML = '<b>回看 ' + esc(viewDate) + ' 收盘：</b>温度 ' + (T == null ? '—' : Number(T).toFixed(1)) + ' · 红盘率 ' + (r[3] == null ? '—' : r[3] + '%') + ' · 涨停 ' + (zt == null ? '—' : zt) + ' / 跌停 ' + (dt == null ? '—' : dt) + ' · 成交额 ' + fmtAmt(amt) + ' · 上证 ' + (shClose == null ? '—' : Number(shClose).toFixed(2)) + '（' + fmtPct(shChg) + '）<br><span class="tld-datebanner">历史回看 · 点日期条最近一天返回实时</span>';
+        hLive.innerHTML = '<b>回看 ' + esc(viewDate) + ' 收盘</b> · 点日期条最近一天返回实时';
       } else {
         hLive.textContent = '数据截至 ' + latest + ' 收盘 · 缩略为近5日分时（09:30–15:00，成交额为5分钟柱）· 点模块看叠加历史';
       }
@@ -580,7 +598,7 @@
     var ti = window.TEMPERATURE || null;
     // 五个小模块（同一张大卡）：温度 T / 分化 D / 涨停·跌停 / 两市成交额 / 上证指数
     var html = '<div id="tldPhase"></div>'
-      + '<div class="tld-grid">'
+      + '<div class="tld-grid" id="tldGrid">'
       + '<button type="button" class="tld-c" data-hist="T" aria-label="温度 T，查看图形历史"><span class="k">温度 T</span><span class="v" id="tldVT" style="color:' + toneForT(ti && ti.T) + '">—</span><span class="tld-plot" id="tldPlotT"></span></button>'
       + '<button type="button" class="tld-c" data-hist="D" aria-label="分化 D，查看图形历史"><span class="k">分化 D</span><span class="v" id="tldVD" style="color:' + toneForD(ti && ti.D) + '">—</span><span class="tld-plot" id="tldPlotD"></span></button>'
       + '<button type="button" class="tld-c tld-z" data-hist="ZT" aria-label="涨停跌停，查看图形历史"><span class="k">涨停 / 跌停</span><span class="v" id="tldVZ" style="color:' + DIM + '"><span id="tldVZt">—</span><span class="sl">/</span><span id="tldVDt">—</span></span><span class="tld-plot" id="tldPlotZ"></span></button>'
@@ -651,7 +669,7 @@
     var base = +(metaStreak() || 0);
     var liveN = live.T < 20 ? (base > 0 ? base + 1 : 1) : 0;
     var ph = $('#tldPhase');
-    if (ph) ph.innerHTML = phaseHtml(live.T, liveN, { rate: live.rate, zt: live.zt, dt: live.dt, D: live.D, amt: live.amt, sh: live.sh, shChg: live.shPct }, '盘中市场阶段 · 实时估算', live);
+    if (ph) renderPhase(phaseHtml(live.T, liveN, { rate: live.rate, zt: live.zt, dt: live.dt, D: live.D, amt: live.amt, sh: live.sh, shChg: live.shPct }, '盘中市场阶段 · 实时估算', live));
   }
   function metaStreak() { return (window.TEMP_META && window.TEMP_META.streak && +window.TEMP_META.streak.today) || 0; }
 
