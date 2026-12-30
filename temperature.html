@@ -61,6 +61,7 @@ h2{font-size:14px;margin:0 0 4px}
     <div class="kv"><div class="k">分化 D</div><div class="v" id="kvD">—</div><div class="s" id="kvDs"></div></div>
     <div class="kv"><div class="k">中证2000</div><div class="v" id="kvSh">—</div><div class="s">当日收盘</div></div>
     <div class="kv"><div class="k">老温度 T1（100−恐慌分位）</div><div class="v" id="kvT1">—</div><div class="s">v1 对照</div></div>
+    <div class="kv"><div class="k">综合分（参考）</div><div class="v" id="kvComp">—</div><div class="s">65% 温度 + 35% 老温度 T1</div></div>
   </div>
   <div style="margin-top:8px;font-size:13px" id="verdict"></div>
 </div>
@@ -136,6 +137,7 @@ $('#kvDs').textContent = t.D == null ? '缺数据' : (t.D > 0 ? '小盘强于大
 const sh = t.csiChg == null ? null : t.csiChg;
 $('#kvSh').innerHTML = sh == null ? '—' : '<span class="' + (sh > 0 ? 'up' : 'dn') + '">' + (sh > 0 ? '+' : '') + sh.toFixed(2) + '%</span>';
 $('#kvT1').textContent = t.T1 == null ? '—' : t.T1;
+$('#kvComp').textContent = (t.T1 == null || t.T == null) ? '—' : (0.65 * t.T + 0.35 * t.T1).toFixed(1);
 $('#verdict').innerHTML = '<b>一句：</b>温度 ' + t.T + '（' + t.zone + '）· 红盘率 ' + t.rate + '% · 涨停 ' + t.zt + ' / 跌停 ' + t.dt + ' · 分化 ' + (t.D == null ? '—' : ((t.D > 0 ? '+' : '') + t.D.toFixed(2) + 'pp')) + ' · 中证2000 ' + (sh == null ? '—' : ((sh > 0 ? '+' : '') + sh.toFixed(2) + '%')) + ' → ' + (t.T < 20 ? '极弱区（桃哥说的负螺旋）' : t.T >= 80 ? '沸腾区（正螺旋，别追高）' : '观望/常温区');
 
 // ---- 构成表 ----
