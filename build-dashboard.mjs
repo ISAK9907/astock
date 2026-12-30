@@ -788,13 +788,13 @@ const statePanel = senti
         <tr><td>主导维度</td><td>${ls?.dom ? esc(ls.dom) : '—'}</td></tr>
         <tr><td>综合严重度分</td><td>${ls?.score != null ? ls.score.toFixed(2) : '—'}</td></tr>
       </table>
-      <div class="sect" style="margin-top:14px">恐慌分位 · 每日散点</div>
+      <div class="sect" style="margin-top:14px">恐慌分位 · 每日折线（叠加温度 T 对比）</div>
       <div id="sentChart"></div>
-      <div class="tiny" style="margin-top:4px">左轴 = <b>情绪分</b>（0~100，与上方刻度同一量纲，越高越恐慌），右轴 = <b>乐观指数</b>（= 100 − 情绪分，镜像，越高越乐观），横轴 = 交易日；两侧是同一个分布（都是 N(50, 15²)）的两种读法，共用网格线。滚轮缩放 · 拖拽平移（与 K 线图联动）；悬停/点按看该日跌停家数。<br>
-        彩点：<i class="mk" style="background:#ec4899"></i><i class="mk" style="background:#ef4444"></i><i class="mk" style="background:#f59e0b"></i>恐慌侧（粉/紫/橙，情绪分前 5%/3%/1%）；
-        <i class="mk" style="background:#22d3ee"></i><i class="mk" style="background:#2dd4bf"></i><i class="mk" style="background:#22c55e"></i>乐观侧（青/碧/绿，乐观指数前 5%/3%/1%，即情绪分最<b>低</b>的那部分）。两侧同一分位、不同色相，一个点只会命中一侧。<br>
-        叠加两条指数线（<b>以显示区间第一个点为 0%，且 0% 就落在 50 中位线上</b>；百分比刻度在最右侧，围绕 0 对称）：<span style="color:#f0a24b">━</span> 上证指数
-        <span style="color:#7c8cf8">━</span> 中证2000 · <b>线在中位线以上就是相对区间首点涨、以下就是跌</b> · 真实点位见折线图例与悬停卡片。</div>
+      <div class="tiny" style="margin-top:4px">左轴 = <b>恐慌分位 / 温度 T</b>（都是 0~100，同一刻度直接对比）；<b style="color:#f23645">红线 = 恐慌分位</b>（越高越恐慌，近 743 日经验分位）；<b style="color:#4c9aff">蓝线 = 温度 T</b>（越高越热，之前 120 日广度分位）；两条都是每个交易日一个点连成的折线。右轴 = <b>乐观指数</b>（= 100 − 恐慌分位，镜像读数）。滚轮缩放 · 拖拽平移（与 K 线图联动）；悬停/点按看该日跌停家数、温度与情绪分。<br>
+        彩点只标极端档位：<i class="mk" style="background:#ec4899"></i><i class="mk" style="background:#ef4444"></i><i class="mk" style="background:#f59e0b"></i>恐慌侧（情绪分前 5%/3%/1%）；
+        <i class="mk" style="background:#22d3ee"></i><i class="mk" style="background:#2dd4bf"></i><i class="mk" style="background:#22c55e"></i>乐观侧（乐观指数前 5%/3%/1%，即情绪分最低的那部分）。<br>
+        叠加两条指数线（<b>以显示区间第一个点为 0%，且 0% 就落在 50 中位线上</b>；百分比刻度在最右侧，围绕 0 对称）：<span style="color:var(--fg)">━</span> 上证指数
+        <span style="color:#f5c542">━</span> 中证2000 · <b>线在中位线以上就是相对区间首点涨、以下就是跌</b> · 真实点位见折线图例与悬停卡片。</div>
       ${(() => {
         // 叠加线的结论行。数字全部来自 SENTIDX.stat（构建期算好），不写死，
         // 免得窗口滚动后文字与图对不上。
@@ -973,7 +973,7 @@ const PDESC = {
 
 const panelsJs = readFileSync('panels.js', 'utf8');
 const todayLayerJs = readFileSync('today-layer.js', 'utf8'); const liveLayerJs = readFileSync('live-layer.js', 'utf8');
-let tempToday = null, tempHist = null, tempMeta = null, stageModel = null, intradayToday = null, intradayHist = null;
+let tempToday = null, tempHist = null, tempAll = null, tempMeta = null, stageModel = null, intradayToday = null, intradayHist = null;
 try {
   const _t = JSON.parse(readFileSync('temperature.json', 'utf8'));
   tempToday = _t.today;
@@ -983,6 +983,8 @@ try {
   const _szByD = new Map(((_dl.szcz && _dl.szcz.bars) || []).map((b) => [b.d, b]));
   const _amtOf = (d) => { const a = _shByD.get(d), b = _szByD.get(d); return (a && b) ? Math.round((a.amt + b.amt) / 1e8 * 100) / 100 : null; };
   const _rows = _t.daily.filter((r) => r.T != null).slice(-160);
+  // 恐慌分位折线图与温度 T 对比用：全量 [d, T]，不受 160 天窗口限制
+  tempAll = _t.daily.filter((r) => r.T != null).map((r) => [r.d, r.T]);
   tempHist = _rows.map((r) => [
     r.d, r.T, r.D, r.rate, r.zt, r.dt, r.up, r.dn,
     _amtOf(r.d), (_shByD.get(r.d) || {}).c ?? null, r.shChg ?? null, r.csiChg ?? null, r.hsChg ?? null, r.zb ?? null, r.maxLb ?? null,
@@ -1564,7 +1566,7 @@ ${autoHtml}
     Object.fromEntries(Object.entries(dtDaily).map(([d, v]) => [d, { ...v, sent: senti?.daily?.[d]?.sent ?? null }])),
   )};</script>
 <script>window.TEMPERATURE = ${JSON.stringify(tempToday)};</script>
-<script>window.TEMP_HIST = ${JSON.stringify(tempHist)};</script>
+<script>window.TEMP_HIST = ${JSON.stringify(tempHist)};window.TEMP_ALL = ${JSON.stringify(tempAll)};</script>
 <script>window.LIVE_TEMP = ${JSON.stringify(liveTemp)};</script>
 <script>window.TEMP_META = ${JSON.stringify(tempMeta)};</script>
 <script>window.STAGE_MODEL = ${JSON.stringify(stageModel)};</script>

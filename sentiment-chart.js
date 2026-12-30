@@ -1,4 +1,4 @@
-// 恐慌分位散点图：左轴 = 恐慌分位（0~100），右轴 = 乐观指数（= 100 − 恐慌分位，镜像）。
+// 恐慌分位折线图（叠加温度 T 对比）：左轴 = 恐慌分位 / 温度 T（0~100），右轴 = 乐观指数（= 100 − 恐慌分位，镜像）。
 //   为什么右轴不用重新拟合：乐观指数就是同一条分位的镜像（100 − 恐慌分位）。
 //   ⚠️ 2026-10-13 口径改过：原来是 50+15·Φ⁻¹(p)，所以天然 N(50,15²)、镜像后也天然同分布。
 //      但那个正态是**构造出来的恒等式**，不是市场的性质。现在 sent 直接是经验分位，
@@ -32,6 +32,11 @@
     .filter(([, v]) => v && v.sent != null)
     .map(([d, v]) => ({ d, sent: v.sent, dt: v.dt ?? 0, score: v.score ?? 0 }))
     .sort((a, b) => (a.d < b.d ? -1 : 1));
+  // 温度 T（0~100，越高越热）与恐慌分位同轴对比；数据来自看板顶部的 TEMP_HIST
+  const TEMP = (() => {
+    const m = new Map((window.TEMP_ALL || window.TEMP_HIST || []).map((r) => [r[0], r[1]]));
+    return B.map((r) => (m.has(r.d) && m.get(r.d) != null ? m.get(r.d) : null));
+  })();
   const N = B.length;
   const LINK = window.__CHLINK || (window.__CHLINK = (function () {
     const items = []; let guard = 0;
@@ -78,7 +83,8 @@
   })();
   const hasLines = LINES.length > 0;
   // 有叠加线时：底部多留一行放图例，右侧多留一列放「指数涨跌%」轴
-  const LEG = hasLines ? 15 : 0;
+  // 两行图例：第一行放「恐慌分位 / 温度 T」两条折线，第二行放叠加指数线
+  const LEG = 28;
   const PR = hasLines ? 64 : 30;
 
   const NS = 'http://www.w3.org/2000/svg';
@@ -96,10 +102,10 @@
   tip.style.display = 'none';
   host.appendChild(tip);
 
-  const H = hasLines ? 168 : 150;
+  const H = hasLines ? 182 : 164;
   // 左侧 30px 放恐慌刻度；右侧放两列：贴图的是乐观指数（镜像读数），
   // 最外一列是叠加指数的「相对显示区间首点的涨跌%」（两条线共用同一套百分比刻度）。
-  const P = { t: 16, r: PR, b: hasLines ? 36 : 20, l: 30 };
+  const P = { t: 16, r: PR, b: hasLines ? 50 : 34, l: 30 };
   let W = 500;
   let iw = W - P.l - P.r;
   const ih = H - P.t - P.b;
@@ -144,12 +150,16 @@
   // 之前加了「指数线」分组，下标整体后移，靠下标的测试立刻读错分组。
   const gGrid = mk('g', { 'data-g': 'grid' });
   const gLines = mk('g', { 'data-g': 'lines' }); // 指数线画在散点**下面**，免得盖住标记日的高亮
+  const gTemp = mk('g', { 'data-g': 'templine' }); // 温度 T 折线（蓝）
+  const gSent = mk('g', { 'data-g': 'sentline' }); // 恐慌分位折线（红）
   const gDots = mk('g', { 'data-g': 'dots' });
   const gHover = mk('g', { 'data-g': 'hover' });
   const gX = mk('g', { 'data-g': 'xaxis' });
   const gLeg = mk('g', { 'data-g': 'legend' });
   svg.appendChild(gGrid);
   svg.appendChild(gLines);
+  svg.appendChild(gTemp);
+  svg.appendChild(gSent);
   svg.appendChild(gDots);
   svg.appendChild(gHover);
   svg.appendChild(gX);
@@ -200,7 +210,7 @@
     }
     // 轴名：不写的话两个数字列容易看混（左侧数字越大越恐慌，右侧越大越乐观）
     const capL = mk('text', { x: P.l, y: P.t - 6, fill: '#7b8698', 'font-size': '8.5', 'text-anchor': 'start' });
-    capL.textContent = '恐慌分位';
+    capL.textContent = '恐慌分位 / 温度 T';
     gGrid.appendChild(capL);
     const capR = mk('text', { x: W - P.r, y: P.t - 6, fill: '#4fb3c8', 'font-size': '8.5', 'text-anchor': 'end' });
     capR.textContent = '乐观指数';
@@ -310,29 +320,34 @@
       curPct = [];
     }
 
-    // ---- 散点 ----
-    gDots.textContent = '';
-    // 盘中口径的日子（window.DTTOUCH）：先画一个**饱和度减半、半径大一圈**的底圈，
-    // 再把收盘口径的实心点画在上面 —— 重叠时是一枚「光晕 + 实心核」，两层都看得见。
-    const INTRA = window.DTTOUCH || {};
-    const tierClr = (sent) => tierColor(sent) || (TIERS.length ? TIERS[TIERS.length - 1].color : '#4c9aff');
-    for (let i = a; i <= b; i++) {
-      const r = B[i];
-      const intra = INTRA[r.d];
-      if (intra) {
-        gDots.appendChild(mk('circle', {
-          cx: +xOf(i, span).toFixed(2), cy: +yOf(r.sent).toFixed(2),
-          r: 4.6, fill: tierClr(r.sent), 'fill-opacity': 0.42, stroke: tierClr(r.sent), 'stroke-opacity': 0.55, 'stroke-width': 0.8,
-        }));
+    // ---- 温度 T / 恐慌分位：每日折线（同 0~100 轴）----
+    const linePath = (vals) => {
+      let d = '', on = false;
+      for (let i = a; i <= b; i++) {
+        const v = vals[i];
+        if (v == null) { on = false; continue; }
+        d += (on ? 'L' : 'M') + xOf(i, span).toFixed(2) + ' ' + yOf(v).toFixed(2);
+        on = true;
       }
-    }
+      return d;
+    };
+    gTemp.textContent = '';
+    gSent.textContent = '';
+    const dTemp = linePath(TEMP);
+    if (dTemp) gTemp.appendChild(mk('path', { d: dTemp, fill: 'none', stroke: '#4c9aff', 'stroke-width': 1.6, 'stroke-linejoin': 'round', opacity: 0.95 }));
+    const dSent = linePath(B.map((r) => r.sent));
+    if (dSent) gSent.appendChild(mk('path', { d: dSent, fill: 'none', stroke: '#f23645', 'stroke-width': 1.6, 'stroke-linejoin': 'round', opacity: 0.95 }));
+
+    // ---- 极端档位标记（普通日子只画折线，不画满屏圆点）----
+    gDots.textContent = '';
     for (let i = a; i <= b; i++) {
       const r = B[i];
       const c = dotColor(r.sent);
       const hit = c !== '#4c9aff';
+      if (!hit) continue;
       gDots.appendChild(mk('circle', {
         cx: +xOf(i, span).toFixed(2), cy: +yOf(r.sent).toFixed(2),
-        r: hit ? 2.8 : 1.7, fill: c, opacity: hit ? 1 : 0.7,
+        r: 2.8, fill: c, opacity: 1,
       }));
     }
 
@@ -375,9 +390,22 @@
       gX.appendChild(tx);
     });
 
-    // ---- 图例：指数线的颜色 / 名称 / 可见区间末点的涨跌% 与真实收盘价 ----
+    // ---- 图例：第一行是两条 0~100 折线，第二行是指数线（颜色 / 名称 / 可见区间末点涨跌%）----
     // 纵轴含义变了（相对显示区间首点），所以图例必须把「从哪算起」和「现在多少」一起给出来。
     gLeg.textContent = '';
+    {
+      const ly1 = H - 18;
+      let lx1 = P.l;
+      for (const [name, color] of [['恐慌分位', '#f23645'], ['温度 T', '#4c9aff']]) {
+        gLeg.appendChild(mk('line', { x1: lx1, x2: lx1 + 10, y1: ly1 - 3, y2: ly1 - 3, stroke: color, 'stroke-width': 1.8 }));
+        const t1 = mk('text', { x: lx1 + 13, y: ly1, 'font-size': '8.5', fill: '#c8d2e4' });
+        t1.textContent = name;
+        gLeg.appendChild(t1);
+        let w = 0;
+        for (const ch of name) w += ch.charCodeAt(0) > 255 ? 8.6 : 4.7;
+        lx1 += 13 + w + 14;
+      }
+    }
     if (hasLines) {
       const compact = W < 430; // 窄屏省掉指数名
       const ly = H - 4;
@@ -389,7 +417,7 @@
         gLeg.appendChild(mk('line', { x1: lx, x2: lx + 10, y1: ly - 3, y2: ly - 3, stroke: L.color, 'stroke-width': 1.8 }));
         // ⚠️ 窄屏只缩短名字，不能去掉 —— 否则图例只剩色块和数字，读者无从知道哪条线是哪个指数。
         const label = `${compact ? L.short : L.name} ${c.pct >= 0 ? '+' : ''}${c.pct.toFixed(1)}%`;
-        const t = mk('text', { x: lx + 13, y: ly, 'font-size': '8.5', fill: '#9aa4b2' });
+        const t = mk('text', { x: lx + 13, y: ly, 'font-size': '8.5', fill: '#c8d2e4' });
         t.textContent = label;
         gLeg.appendChild(t);
         // 中文按全宽、其余按半宽估宽（SVG 里取不到 textWidth，只能估）
@@ -421,6 +449,7 @@
     tip.innerHTML =
       `<div class="h">${r.d}</div>` +
       `<div><i style="background:${c}"></i><span class="n">情绪分</span><b>${r.sent.toFixed(1)}</b></div>` +
+      `<div><i style="background:#4c9aff"></i><span class="n">温度 T</span><b>${TEMP[hover] == null ? '—' : TEMP[hover].toFixed(1)}</b></div>` +
       `<div><i style="background:${cOpt || '#4fb3c8'}"></i><span class="n">乐观指数</span><b>${opt.toFixed(1)}</b></div>` +
       `<div><i style="background:#f23645"></i><span class="n">跌停家数</span><b>${r.dt}</b></div>` +
       `<div><i style="background:#39414f"></i><span class="n">严重度分</span><b>${r.score}</b></div>` +
@@ -472,10 +501,11 @@
       // 同一 x 上取纵向最近的点，避免点多时选错
       const guess = idxAt(px);
       let best = guess;
-      let bestD = Math.abs(yOf(B[guess].sent) - py);
+      const dAt = (j) => Math.min(Math.abs(yOf(B[j].sent) - py), TEMP[j] == null ? Infinity : Math.abs(yOf(TEMP[j]) - py));
+      let bestD = dAt(guess);
       for (const j of [guess - 1, guess + 1]) {
         if (j < 0 || j >= N) continue;
-        const d = Math.abs(yOf(B[j].sent) - py);
+        const d = dAt(j);
         if (d < bestD) { bestD = d; best = j; }
       }
       hover = best;

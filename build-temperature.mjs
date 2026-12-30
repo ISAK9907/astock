@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { injectHide } from './inject-hide.mjs';
 
 const T = JSON.parse(readFileSync('temperature.json', 'utf8'));
-const daily = T.daily.filter((r) => r.T != null).slice(-160).map((r) => [r.d, r.T, r.csiChg, r.D]);
+const daily = T.daily.filter((r) => r.T != null).slice(-160).map((r) => [r.d, r.T, r.csiChg, r.D, r.sent == null ? null : r.sent]);
 const D = { g: T.generatedAt, v: T.v, today: T.today, zones: T.zones, stats: T.stats, sigStats: T.sigStats, signals: T.signals.slice(-12), daily, bt: T.backtestDays, streak: T.streak };
 
 const html = `<!doctype html>
@@ -80,9 +80,9 @@ h2{font-size:14px;margin:0 0 4px}
 </div>
 
 <div class="card">
-  <h2>温度 vs 价格（近 160 个交易日）</h2>
+  <h2>温度 T vs 恐慌分位（近 160 个交易日 · 折线对比）</h2>
   <div id="chart"></div>
-  <div class="legend">蓝线 = 温度 T（左轴 0–100）　红线 = 中证2000 收盘（右轴，已按区间缩放）　灰带 = 20–80 常温区</div>
+  <div style="font-size:11.5px;color:#9fb0c8;margin-top:6px;line-height:1.8"><span style="color:var(--fg)">━</span> 温度 T（0–100，越高越热）　<span style="color:#f23645">━</span> 恐慌分位（0–100，越高越恐慌）　<span style="color:#f5c542">━</span> 中证2000 收盘（右轴，已按区间缩放）　灰带 = 20–80 常温区</div>
 </div>
 
 <div class="card">
@@ -211,10 +211,16 @@ $('#sigList').innerHTML = D.signals.length ? D.signals.slice().reverse().map((s)
     s += '<line x1="' + L + '" y1="' + yT(v) + '" x2="' + (W - R) + '" y2="' + yT(v) + '" stroke="' + (v === 50 ? '#3a4a66' : '#1f2a3d') + '" stroke-width="1"/>';
     s += '<text x="' + (L - 4) + '" y="' + (yT(v) + 3) + '" font-size="9" fill="#6b7c96" text-anchor="end">' + v + '</text>';
   }
-  let dT = '', dP = '';
-  for (let i = 0; i < n; i++) { const xx = x(i).toFixed(1); dT += (i ? 'L' : 'M') + xx + ' ' + yT(rows[i][1]).toFixed(1); dP += (i ? 'L' : 'M') + xx + ' ' + yP(px[i]).toFixed(1); }
-  s += '<path d="' + dP + '" fill="none" stroke="#f5c542" stroke-width="1.4" opacity=".85"/>';
-  s += '<path d="' + dT + '" fill="none" stroke="var(--fg)" stroke-width="2"/>';
+  let dT = '', dP = '', dS = '', onS = false;
+  for (let i = 0; i < n; i++) {
+    const xx = x(i).toFixed(1);
+    dT += (i ? 'L' : 'M') + xx + ' ' + yT(rows[i][1]).toFixed(1);
+    dP += (i ? 'L' : 'M') + xx + ' ' + yP(px[i]).toFixed(1);
+    if (rows[i][4] != null) { dS += (onS ? 'L' : 'M') + xx + ' ' + yT(rows[i][4]).toFixed(1); onS = true; }
+  }
+  s += '<path d="' + dP + '" fill="none" stroke="#f5c542" stroke-width="1.2" opacity=".8"/>';
+  s += '<path d="' + dS + '" fill="none" stroke="#f23645" stroke-width="1.5" opacity=".95"/>';
+  s += '<path d="' + dT + '" fill="none" stroke="var(--fg)" stroke-width="1.8"/>';
   for (const d of [0, Math.floor(n / 3), Math.floor(2 * n / 3), n - 1]) {
     s += '<text x="' + x(d) + '" y="' + (H - 4) + '" font-size="9" fill="#6b7c96" text-anchor="middle">' + rows[d][0].slice(5) + '</text>';
   }
