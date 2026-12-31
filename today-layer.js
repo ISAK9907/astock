@@ -116,6 +116,12 @@
     + '.tld-c .k:after{content:"›";margin-left:auto;font-size:12px;opacity:.7}'
     + '.tld-c .v{display:block;font-size:20px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums;letter-spacing:-.3px;margin-top:1px}'
     + '.tld-c .v .sl{font-weight:500;opacity:.55;margin:0 1px}'
+    + '.tld-cmp{display:block;font-size:9px;line-height:1.38;color:var(--dim,#7b8698);font-variant-numeric:tabular-nums;margin-top:1px;white-space:normal}'
+    + '.tld-cmp span{display:block;white-space:nowrap}'
+    + '.tld-cmp b{font-weight:600}'
+    + '.tld-dcmp{display:block;font-size:9px;line-height:1.4;color:var(--dim,#7b8698);font-variant-numeric:tabular-nums;margin-top:1px;white-space:normal}'
+    + '.tld-dcmp span{display:inline-block;margin-right:5px;white-space:nowrap}'
+    + '.tld-dcmp b{font-weight:600}'
     + '.tld-c.tld-z .v{font-size:18px}'
     + '.tld-c.tld-w{grid-column:span 3}'
     + '.tld-c.tld-w .v{font-size:18px}'
@@ -413,12 +419,136 @@
     if (elS) elS.innerHTML = vS.length ? spark(vS, TNC.white, null, 'none') : emptyPlot(miss);
   }
 
+  // ---------- 指标对比：较昨日 / 近 5 个交易日均值 ----------
+  function avgNums(a) { var v = (a || []).filter(isNum); return v.length ? v.reduce(function (s, x) { return s + x; }, 0) / v.length : null; }
+  function rowFieldVal(r, which) {
+    if (!r) return null;
+    switch (which) {
+      case 'T': return r[1];
+      case 'D': return r[2];
+      case 'RATE': return r[3];
+      case 'ZT': return r[4];
+      case 'DT': return r[5];
+      case 'AMT': return r[8];
+      case 'SH': return r[9];
+      case 'T1': return r[15];
+      case 'SENT': return isNum(r[15]) ? 100 - r[15] : null;
+      case 'COMP': return (isNum(r[1]) && isNum(r[15])) ? 0.65 * r[1] + 0.35 * r[15] : null;
+    }
+    return null;
+  }
+  function closeRefs(which, refIdx, rows) {
+    var y = refIdx > 0 ? rowFieldVal(rows[refIdx - 1], which) : null;
+    var arr = [];
+    for (var i = refIdx - 5; i < refIdx; i++) { if (i >= 0) { var v = rowFieldVal(rows[i], which); if (isNum(v)) arr.push(v); } }
+    return { y: isNum(y) ? y : null, w: arr.length >= 5 ? avgNums(arr) : null };
+  }
+  function posAt(i, rows) {
+    if (i < 0 || i >= rows.length) return null;
+    var cl = [];
+    for (var j = Math.max(0, i - 59); j <= i; j++) if (rows[j] && isNum(rows[j][9])) cl.push(rows[j][9]);
+    if (cl.length < 30 || !isNum(rows[i][9])) return null;
+    var mn = Math.min.apply(null, cl), mx = Math.max.apply(null, cl);
+    return mx > mn ? (rows[i][9] - mn) / (mx - mn) * 100 : null;
+  }
+  function posRefs(refIdx, rows) {
+    var y = posAt(refIdx - 1, rows), arr = [];
+    for (var i = refIdx - 5; i < refIdx; i++) { var v = posAt(i, rows); if (isNum(v)) arr.push(v); }
+    return { y: isNum(y) ? y : null, w: arr.length >= 5 ? avgNums(arr) : null };
+  }
+  function slotMin(t) {
+    var s = String(t == null ? '' : t).replace(':', '');
+    if (s.length < 4) return -1;
+    return (+s.slice(0, 2)) * 60 + (+s.slice(2, 4));
+  }
+  function nearestSlotIndex(slots, at) {
+    var t = slotMin(at);
+    if (t < 0) return -1;
+    var best = -1;
+    for (var i = 0; i < slots.length; i++) if (slotMin(slots[i]) <= t) best = i;
+    return best;
+  }
+  function sameSlotRefs(which, si, rows) {
+    var slots = liveSlotsFromSheet();
+    var prevDates = rows.slice(-5).map(function (r) { return r[0]; });
+    if (!prevDates.length) return { y: null, w: null };
+    var field = which === 'SH' ? 'sh' : which === 'AMT' ? 'amtYi' : which === 'D' ? 'D' : null;
+    if (!field) return { y: null, w: null };
+    var ys = daySource(prevDates[prevDates.length - 1], slots);
+    var yv = (ys[field] || [])[si];
+    var vals = [];
+    prevDates.forEach(function (d) {
+      var a = (daySource(d, slots) || {})[field] || [];
+      if (isNum(a[si])) vals.push(a[si]);
+    });
+    return { y: isNum(yv) ? yv : null, w: vals.length >= 5 ? avgNums(vals) : null };
+  }
+  function fmtDelta(which, d) {
+    if (!isNum(d)) return '—';
+    var sign = d > 0 ? '+' : '';
+    if (which === 'T' || which === 'COMP' || which === 'SENT') return sign + d.toFixed(1);
+    if (which === 'D' || which === 'RATE' || which === 'POS') return sign + d.toFixed(2) + 'pp';
+    if (which === 'AMT') return sign + (Math.abs(d) >= 10000 ? (d / 10000).toFixed(2) + '万亿' : Math.round(d) + '亿');
+    if (which === 'SH') return sign + d.toFixed(2);
+    return sign + Math.round(d);
+  }
+  function deltaB(which, d) {
+    var col = !isNum(d) ? DIM : d > 0 ? RED : d < 0 ? GREEN : DIM;
+    return '<b style="color:' + col + '">' + fmtDelta(which, d) + '</b>';
+  }
+  function cmpPiece(label, which, cur, ref) {
+    var d = (isNum(cur) && isNum(ref)) ? cur - ref : null;
+    return '<span>' + label + ' ' + deltaB(which, d) + '</span>';
+  }
+  function cmpLine(which, cur, yRef, wRef, ly, lw) {
+    return cmpPiece(ly || '较昨收', which, cur, yRef) + cmpPiece(lw || '较5日均', which, cur, wRef);
+  }
+  function closeCmpHtml(which, cur, refIdx, rows, ly, lw) {
+    var rf = closeRefs(which, refIdx, rows);
+    return cmpLine(which, cur, rf.y, rf.w, ly, lw);
+  }
+  function posCmpHtml(curPos, refIdx, rows) {
+    var rf = posRefs(refIdx, rows);
+    return cmpLine('POS', curPos, rf.y, rf.w, '较昨收', '较5日均');
+  }
+  function zCmpHtml(zt, dt, refIdx, rows) {
+    var y = rows[refIdx - 1] || null;
+    var p = rows.slice(Math.max(0, refIdx - 5), refIdx);
+    var az = avgNums(p.map(function (r) { return r[4]; })), ad = avgNums(p.map(function (r) { return r[5]; }));
+    function line(label, zRef, dRef) {
+      var dz = (isNum(zt) && isNum(zRef)) ? zt - zRef : null;
+      var dd = (isNum(dt) && isNum(dRef)) ? dt - dRef : null;
+      return '<span>' + label + ' 涨' + deltaB('ZT', dz) + ' 跌' + deltaB('DT', dd) + '</span>';
+    }
+    return line('较昨收', y ? y[4] : null, y ? y[5] : null) + line('5日均', az, ad);
+  }
+  function moduleCmpHtml(which, cur, refIdx, rows, live, liveAt) {
+    if (live && (which === 'D' || which === 'AMT' || which === 'SH')) {
+      var slots = liveSlotsFromSheet();
+      var si = nearestSlotIndex(slots, liveAt);
+      if (si >= 0) {
+        var ss = sameSlotRefs(which, si, rows);
+        if (isNum(ss.y) || isNum(ss.w)) return cmpLine(which, cur, ss.y, ss.w, '较昨同刻', '较5日同刻');
+      }
+    }
+    return closeCmpHtml(which, cur, refIdx, rows, '较昨收', '较5日均');
+  }
+  function fillModuleCmps(cur, refIdx, live, liveAt) {
+    var rows = window.TEMP_HIST || [];
+    function set(id, html) { var el = $('#' + id); if (el) el.innerHTML = html; }
+    set('tldCmpT', moduleCmpHtml('T', cur.T, refIdx, rows, false, liveAt));
+    set('tldCmpD', moduleCmpHtml('D', cur.D, refIdx, rows, live, liveAt));
+    set('tldCmpZ', zCmpHtml(cur.zt, cur.dt, refIdx, rows));
+    set('tldCmpA', moduleCmpHtml('AMT', cur.amt, refIdx, rows, live, liveAt));
+    set('tldCmpS', moduleCmpHtml('SH', cur.sh, refIdx, rows, live, liveAt));
+  }
+
   // ---------- 阶段卡：把注释文字改成图形（参照桃哥：环境/群体/位置/量能/修复） ----------
-  function dimCell(label, val, ratio, color, sub) {
+  function dimCell(label, val, ratio, color, sub, cmp) {
     var w = Math.max(0, Math.min(100, isNum(ratio) ? ratio * 100 : 0));
     return '<div class="tld-dim"><div class="dr"><span class="dn">' + esc(label) + '</span><span class="dv" style="color:' + color + '">' + esc(val) + '</span></div>'
       + '<span class="db"><i style="width:' + w.toFixed(1) + '%;background:' + color + '"></i></span>'
-      + '<span class="ds">' + esc(sub) + '</span></div>';
+      + '<span class="ds">' + esc(sub) + '</span>' + (cmp ? '<span class="tld-dcmp">' + cmp + '</span>' : '') + '</div>';
   }
   function barRowsHtml(items, opts) {
     var maxAbs = 0.01;
@@ -454,7 +584,7 @@
     }).join('');
     return '<div class="tld-bars"><div class="tld-bh"><span>与今天相似的历史环境 · 20日中证2000</span><span>均涨 / 上涨%</span></div>' + rows + '</div>';
   }
-  function sentGaugeHtml(val, live) {
+  function sentGaugeHtml(val, live, cmp) {
     if (!isNum(val)) return '';
     var p = Math.max(0, Math.min(100, val));
     var segs = [0, 20, 40, 60, 80].map(function (v, i) {
@@ -467,7 +597,8 @@
       + (live ? '<span class="tld-gauge-live">实时估算</span> ' : '')
       + '当前 <b>' + Number(val).toFixed(1) + '</b></span></div>'
       + '<div class="tld-gbar">' + segs + '<span class="tld-gmark" style="left:' + Math.max(0.5, Math.min(99.5, p)).toFixed(1) + '%"></span></div>'
-      + '<div class="tld-gscale">' + marks + '</div></div>';
+      + '<div class="tld-gscale">' + marks + '</div>'
+      + (cmp ? '<div class="tld-dcmp">' + cmp + '</div>' : '') + '</div>';
   }
 
   function phaseHtml(T, N, extra, label, live) {
@@ -484,6 +615,7 @@
     var rowsH = window.TEMP_HIST || [];
     var idx = rowsH.length - 1;
     if (extra.date) for (var ri = rowsH.length - 1; ri >= 0; ri--) if (rowsH[ri][0] === extra.date) { idx = ri; break; }
+    var cmpRef = live ? rowsH.length : idx;
     var isModelDate = !extra.date || (model && extra.date === model.date);
 
     var D = extra.D != null ? extra.D : (curM ? curM.D : null);
@@ -522,20 +654,21 @@
 
     // 六维里带分时的 T / 分化D / 涨跌停 / 量能 由下方 .tld-grid 模块替代；这里只保留无分时的两个维度
     h += '<div class="tld-dims">'
-      + dimCell('红盘率', rate == null ? '—' : rate + '%', rate == null ? 0 : rate / 100, rate == null ? DIM : (rate >= 50 ? RED : GREEN), '上涨覆盖面')
-      + dimCell('位置', pos == null ? '—' : pos.toFixed(0) + '%', pos == null ? 0 : pos / 100, pos == null ? DIM : (pos >= 70 ? RED : pos <= 30 ? GREEN : '#f5c542'), '上证60日 ' + posstate)
+      + dimCell('红盘率', rate == null ? '—' : rate + '%', rate == null ? 0 : rate / 100, rate == null ? DIM : (rate >= 50 ? RED : GREEN), '上涨覆盖面', closeCmpHtml('RATE', rate, cmpRef, rowsH, live ? '较昨收' : '较昨收', '较5日均'))
+      + dimCell('位置', pos == null ? '—' : pos.toFixed(0) + '%', pos == null ? 0 : pos / 100, pos == null ? DIM : (pos >= 70 ? RED : pos <= 30 ? GREEN : '#f5c542'), '上证60日 ' + posstate, posCmpHtml(pos, cmpRef, rowsH))
       + '</div>';
     h += '<div id="tldGridSlot"></div>';
     var t1v = rowsH[idx] && isNum(rowsH[idx][15]) ? rowsH[idx][15] : null;
     if (t1v != null && isNum(T)) {
       var compV = Math.round((0.65 * T + 0.35 * t1v) * 10) / 10;
-      h += '<div class="tld-comp">综合分 <b>' + compV.toFixed(1) + '</b><span class="tld-comp-f">' + (live ? '盘中估算（T1取最近收盘）' : '参考 · 65% 温度T + 35% 老温度T1') + '</span></div>';
+      h += '<div class="tld-comp">综合分 <b>' + compV.toFixed(1) + '</b><span class="tld-comp-f">' + (live ? '盘中估算（T1取最近收盘）' : '参考 · 65% 温度T + 35% 老温度T1') + '</span>'
+        + '<div class="tld-dcmp">' + closeCmpHtml('COMP', compV, cmpRef, rowsH, '较昨收', '较5日均') + '</div></div>';
     }
     var sentV = null, sentLive = false;
     if (extra.sent != null && isNum(extra.sent)) sentV = extra.sent;
     else if (live && live.sentEst != null && isNum(live.sentEst)) { sentV = live.sentEst; sentLive = true; }
     else if (rowsH[idx] && isNum(rowsH[idx][15])) sentV = 100 - rowsH[idx][15];
-    if (sentV != null) h += sentGaugeHtml(sentV, sentLive);
+    if (sentV != null) h += sentGaugeHtml(sentV, sentLive, closeCmpHtml('SENT', sentV, cmpRef, rowsH, '较昨收', '较5日均'));
 
     // 冰点：连续几天之后的历史博弈价值（图形化，不写长段）
     var streakItems = gs.map(function (x, i) {
@@ -645,6 +778,7 @@
       tS.textContent = shClose == null ? '—' : Number(shClose).toFixed(2);
       tS.style.color = shChg == null ? DIM : (shChg >= 0 ? RED : GREEN);
     }
+    fillModuleCmps({ T: T, D: D, zt: zt, dt: dt, amt: amt, sh: shClose }, idx, false, '');
     if (hLive) {
       if (isHist) {
         hLive.innerHTML = '<b>回看 ' + esc(viewDate) + ' 收盘</b> · 点日期条最近一天返回实时';
@@ -670,11 +804,11 @@
     // 五个小模块（同一张大卡）：温度 T / 分化 D / 涨停·跌停 / 两市成交额 / 上证指数
     var html = '<div id="tldPhase"></div>'
       + '<div class="tld-grid" id="tldGrid">'
-      + '<button type="button" class="tld-c" data-hist="T" aria-label="温度 T，查看图形历史"><span class="k">温度 T</span><span class="v" id="tldVT" style="color:' + toneForT(ti && ti.T) + '">—</span><span class="tld-plot" id="tldPlotT"></span></button>'
-      + '<button type="button" class="tld-c" data-hist="D" aria-label="分化 D，查看图形历史"><span class="k">分化 D</span><span class="v" id="tldVD" style="color:' + toneForD(ti && ti.D) + '">—</span><span class="tld-plot" id="tldPlotD"></span></button>'
-      + '<button type="button" class="tld-c tld-z" data-hist="ZT" aria-label="涨停跌停，查看图形历史"><span class="k">涨停 / 跌停</span><span class="v" id="tldVZ" style="color:' + DIM + '"><span id="tldVZt">—</span><span class="sl">/</span><span id="tldVDt">—</span></span><span class="tld-plot" id="tldPlotZ"></span></button>'
-      + '<button type="button" class="tld-c tld-w" data-hist="AMT" aria-label="两市成交额，查看图形历史"><span class="k">两市成交额</span><span class="v" id="tldVAmt" style="color:' + DIM + '">—</span><span class="tld-plot" id="tldPlotA"></span></button>'
-      + '<button type="button" class="tld-c tld-w" data-hist="SH" aria-label="上证指数，查看图形历史"><span class="k">上证指数</span><span class="v" id="tldVS" style="color:' + DIM + '">—</span><span class="tld-plot" id="tldPlotS"></span></button>'
+      + '<button type="button" class="tld-c" data-hist="T" aria-label="温度 T，查看图形历史"><span class="k">温度 T</span><span class="v" id="tldVT" style="color:' + toneForT(ti && ti.T) + '">—</span><span class="tld-cmp" id="tldCmpT"></span><span class="tld-plot" id="tldPlotT"></span></button>'
+      + '<button type="button" class="tld-c" data-hist="D" aria-label="分化 D，查看图形历史"><span class="k">分化 D</span><span class="v" id="tldVD" style="color:' + toneForD(ti && ti.D) + '">—</span><span class="tld-cmp" id="tldCmpD"></span><span class="tld-plot" id="tldPlotD"></span></button>'
+      + '<button type="button" class="tld-c tld-z" data-hist="ZT" aria-label="涨停跌停，查看图形历史"><span class="k">涨停 / 跌停</span><span class="v" id="tldVZ" style="color:' + DIM + '"><span id="tldVZt">—</span><span class="sl">/</span><span id="tldVDt">—</span></span><span class="tld-cmp" id="tldCmpZ"></span><span class="tld-plot" id="tldPlotZ"></span></button>'
+      + '<button type="button" class="tld-c tld-w" data-hist="AMT" aria-label="两市成交额，查看图形历史"><span class="k">两市成交额</span><span class="v" id="tldVAmt" style="color:' + DIM + '">—</span><span class="tld-cmp" id="tldCmpA"></span><span class="tld-plot" id="tldPlotA"></span></button>'
+      + '<button type="button" class="tld-c tld-w" data-hist="SH" aria-label="上证指数，查看图形历史"><span class="k">上证指数</span><span class="v" id="tldVS" style="color:' + DIM + '">—</span><span class="tld-cmp" id="tldCmpS"></span><span class="tld-plot" id="tldPlotS"></span></button>'
       + '</div>'
       + '<div class="tld-live" id="tldLive">数据截至 ' + esc(histLatest()) + ' 收盘 · 缩略为当日分时（09:30–15:00，成交额为5分钟柱）· 点模块看5日/20日/60日历史</div>';
 
@@ -725,6 +859,7 @@
         tA.style.color = prevAmt != null ? (live.amt >= prevAmt ? RED : GREEN) : DIM;
       }
     }
+    fillModuleCmps({ T: live.T, D: live.D, zt: live.zt, dt: live.dt, amt: live.amt, sh: live.sh }, rows.length, true, live.at || '');
     if (hLive) hLive.innerHTML = liveLine(live);
     // 分时点：同一天内追加/覆盖；页面是前一交易日 build 的话从空开始；持久化到 localStorage 防刷新丢失
     var today = ymdNow(), at = live.at || '';

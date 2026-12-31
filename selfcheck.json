@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T08:37:38.918Z",
+ "at": "2026-12-31T11:54:46.723Z",
  "expected": "2026-12-31",
  "ok": true,
  "checks": [
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-31T08:36:26.594Z（0.0h 前）"
+   "detail": "生成于 2026-12-31T11:53:20.071Z（0.0h 前）"
   },
   {
    "group": "看板",
@@ -73,7 +73,7 @@
    "group": "板块强度",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-31T08:29:16.262Z"
+   "detail": "generatedAt=2026-12-31T08:45:01.605Z"
   },
   {
    "group": "板块强度",
@@ -133,7 +133,7 @@
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 871234 B c5810add6cc8a514"
+   "detail": "index.html 878353 B aaf35d122daab658"
   },
   {
    "group": "线上",
@@ -151,7 +151,7 @@
    "group": "线上",
    "name": "板块强度 线上=本地",
    "ok": true,
-   "detail": "sector-strength.html 200070 B a19fba23acd3d92d"
+   "detail": "sector-strength.html 200069 B 597616a2af399e6e"
   },
   {
    "group": "线上",

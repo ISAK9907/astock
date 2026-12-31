@@ -20,14 +20,14 @@
     if (!byDate.has(e.date)) byDate.set(e.date, {});
     byDate.get(e.date)[e.kind] = e;
   }
-  const dates = [...byDate.keys()].sort(); // 升序，最新的在右边
-  // 阶段卡数据（温度）可能已经到最新交易日，而推送归档还停在前一天（手工补跑/推送缺失时）。
-  // 把最新交易日补进日期条，否则整张顶部卡会被锁在“历史回看”旧的一天。
+  // 日期条的候选日 = 推送归档日 ∪ 温度历史里的全部交易日。
+  // 之前只补了最新一天，手工补跑没有推送归档的 12-30 就从日期条里消失了（2026-12-31 用户反馈）。
+  // 取并集并按日期升序：每个有行情的交易日都能点，推送归档只决定当天有没有推送可看。
+  const dateSet = new Set(byDate.keys());
   try {
-    const th = (window.TEMP_HIST || []).map((r) => r[0]).filter(Boolean).sort();
-    const hl = th[th.length - 1];
-    if (hl && !dates.includes(hl)) { dates.push(hl); dates.sort(); }
+    for (const r of (window.TEMP_HIST || [])) { if (r && r[0]) dateSet.add(r[0]); }
   } catch (e) {}
+  const dates = [...dateSet].sort(); // 升序，最新的在右边
   let cur = dates[dates.length - 1];
   let shown = true;
 
