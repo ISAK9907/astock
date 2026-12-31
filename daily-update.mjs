@@ -1,5 +1,5 @@
 // 盘后日更：更新全部数据 → 重算统计 → 生成看板 → 推送手机
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, appendFileSync, unlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -63,14 +63,20 @@ const steps = [
   // ⚠️ 必须排在 fetch-daily-long 之后：它用 daily-long 的最后 5 个交易日当日期列表，
   //    排在前面时读到的还是上一交易日的旧 daily-long，当天永远回填不进来（2026-12-29 发现）。
   ['五日分时回填', 'fetch-intraday-5d.mjs'],
+  // 跌停三维/情绪/统计重算必须排在「温度」之前：compute-temperature 要用当天的
+  // sentiment.json（恐慌分位/T1）和 dt-counts.json。原先它们排在温度之后，
+  // 导致日更当天温度里 T1 仍是前一天的恐慌分位（2026-12-31 发现）。
+  ['跌停三维', 'update-dt-daily.mjs'],
+  ['跌停补缺', 'check-dt-gap.mjs'],
+  ['盘中跌停补', 'sync-dt-touch.mjs'],
+  ['情绪/回测', 'sentiment-backtest.mjs'],
+  ['统计重算', 'analyze-dt.mjs'],
   // 事件触发：重大会议/政策通稿落地后的市场反应（读 policy 台账 + 指数日线，不联网）
   ['事件分时', 'fetch-event-intraday.mjs'],
   ['事件触发', 'event-triggers.mjs'],
   ['事件触发页', 'build-events.mjs'],
   // 速查卡（外部冲击 × A 股反应）：刷指数 → 重算 → 重出 shock-card.html（App 也从线上同步）
   ['速查卡', 'refresh-card.mjs'],
-  // 板块强度（同花顺概念指数 三年线 → 三因子 → sector-strength.html）
-  ['板块强度', 'refresh-sectors.mjs'],
   // 盘感（寒武纪 5 分钟：历史 113 天 + 当日实时合并 → intuition.html；抓取失败沿用旧数据）
   ['广度', 'fetch-breadth.mjs'],
   ['温度', 'compute-temperature.mjs'],
@@ -79,17 +85,6 @@ const steps = [
   ['盘感页', 'build-intuition.mjs'],
   ['温度页', 'build-temperature.mjs'],
   ['直觉训练页', 'build-guess.mjs'],
-  ['跌停三维', 'update-dt-daily.mjs'],
-  // 2026-11-23 补：跌停三维每步只写「最新一个交易日」，前一步挂了或目标日取错，
-  // 就会整段漏天而日更仍然 rc=0（9-25~11-19 漏了 34 天，散点图右端空了两个月）。
-  ['跌停补缺', 'check-dt-gap.mjs'],
-  // 情绪/回测 必须排在 统计重算 之前：它写 sentiment.json，而 analyze-dt 的一致性自检
-  // 就是拿自己算的 sent 去比 sentiment.json。反过来的话比的是上一版文件（窗口差一天），
-  // 每天都报一堆假不一致。sentiment-backtest 只读 dt-counts + daily-long，不依赖 dt-stats，所以能安全前移。
-  // 盘中能否触及跌停（半透明大圈）：baostock 断供后改抓新浪日线，只补缺口
-  ['盘中跌停补', 'sync-dt-touch.mjs'],
-  ['情绪/回测', 'sentiment-backtest.mjs'],
-  ['统计重算', 'analyze-dt.mjs'],
   // 开盘跳空情景统计：只依赖 daily-long，排在它之后、生成看板之前即可
   // 自动化健康度：读本机日志判断两个定时任务是否落后/被中断。
   // 必须排在生成看板之前（看板顶部那条状态带要用它）。
@@ -238,6 +233,21 @@ console.log(`\n完成 ${results.length - failed.length - softFailed.length}/${re
       console.log(`  ! 源码同步失败 exit=${e.status ?? '?'}（本次线上页面不受影响；云端下次重建前需手动 node push-source.mjs）`);
       results.push({ name: '源码同步', ok: true, soft: true, ms: Date.now() - t0 });
     }
+  }
+}
+
+// ---------- 板块强度：慢任务放到发布之后后台跑，不阻塞看板 ----------
+// 2026-12-31：refresh-sectors 曾把整个日更拖在中间（轮到它已 15:35）。
+// 现在拆成后台任务，先让看板/温度/盘感按时上线；它完成后再单独部署一次板块页。
+if (!process.env.GITHUB_ACTIONS) {
+  try {
+    const child = spawn(process.execPath, ['refresh-sectors-deploy.mjs'], {
+      cwd: HERE, detached: true, stdio: 'ignore', windowsHide: true,
+    });
+    child.unref();
+    console.log(`  → 板块强度后台刷新 pid=${child.pid}（日志 sector-post.log）`);
+  } catch (e) {
+    console.log(`  ! 板块强度后台任务启动失败（忽略）：${e.message}`);
   }
 }
 

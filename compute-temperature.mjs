@@ -14,6 +14,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const S = JSON.parse(readFileSync('dt-stats.json', 'utf8'));
 const DL = JSON.parse(readFileSync('daily-long.json', 'utf8'));
 const BR = JSON.parse(readFileSync('breadth.json', 'utf8'));
+// 中证2000 官方日线（csindex）收盘后常滞后到晚上才更新；当天盘中/收盘先用五日分时里
+// 中证2000ETF 代理的最终 D 补上（只在官方日线缺失该日时兜底，官方到位后自动覆盖）。
+let I5 = {};
+try { I5 = JSON.parse(readFileSync('intraday-5d.json', 'utf8')).days || {}; } catch (e) {}
 const daily = S.daily;
 const dates = Object.keys(daily).sort();
 
@@ -31,7 +35,11 @@ for (let i = 0; i < bkeys.length; i++) {
   const p = i ? isoOf(bkeys[i - 1]) : null;
   const csiChg = p ? ret(CSI, d, p) : null, hsChg = p ? ret(HS, d, p) : null;
   const shChg = p ? ret(SH, d, p) : null, cybChg = p ? ret(CYB, d, p) : null;
-  const D = (csiChg != null && hsChg != null) ? Math.round((csiChg - hsChg) * 100) / 100 : null;
+  let D = (csiChg != null && hsChg != null) ? Math.round((csiChg - hsChg) * 100) / 100 : null;
+  if (D == null && I5[d] && Array.isArray(I5[d].D) && I5[d].D.length) {
+    const dv = +I5[d].D[I5[d].D.length - 1];
+    if (Number.isFinite(dv)) D = Math.round(dv * 100) / 100;
+  }
   rows.push({ d, rate: b.rate, zt: b.zt, dt: b.dt, zb: b.zb, zbRate: b.zbRate, maxLb: b.maxLb, lb2: b.lb2, yizi: b.yizi || 0,
     sent: v.sent == null ? null : v.sent, T1: v.sent == null ? null : Math.round((100 - v.sent) * 10) / 10,
     D, shChg, csiChg, hsChg, cybChg, up: b.up, dn: b.dn, fl: b.fl, tot: b.tot });
