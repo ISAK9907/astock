@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T08:30:15.775Z",
+ "at": "2026-12-31T08:37:38.918Z",
  "expected": "2026-12-31",
  "ok": true,
  "checks": [
@@ -19,19 +19,19 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-31T08:29:18.550Z（0.0h 前）"
+   "detail": "生成于 2026-12-31T08:36:26.594Z（0.0h 前）"
   },
   {
    "group": "看板",
    "name": "日更任务已跑且成功",
    "ok": true,
-   "detail": "at=2026-12-31T08:29:18.393Z rc=0 source=manual"
+   "detail": "at=2026-12-31T08:36:17.678Z rc=0 source=scheduled"
   },
   {
    "group": "看板",
    "name": "automation.json 可读",
    "ok": true,
-   "detail": "lastOk=2026-12-31 16:29"
+   "detail": "lastOk=2026-12-31 16:36"
   },
   {
    "group": "速查卡",
@@ -49,25 +49,25 @@
    "group": "速查卡",
    "name": "今日已重出",
    "ok": true,
-   "detail": "mtime 2026/12/31 15:43:48"
+   "detail": "mtime 2026/12/31 16:32:54"
   },
   {
    "group": "事件触发",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-31T08:29:18.222Z"
+   "detail": "generatedAt=2026-12-31T08:32:51.782Z"
   },
   {
    "group": "事件触发",
    "name": "事件与台账",
    "ok": true,
-   "detail": "124 起 · 最新事件 2026-12-25"
+   "detail": "125 起 · 最新事件 2026-12-31"
   },
   {
    "group": "事件触发",
    "name": "event-triggers.html 存在",
    "ok": true,
-   "detail": "430 KB"
+   "detail": "431 KB"
   },
   {
    "group": "板块强度",
@@ -91,7 +91,7 @@
    "group": "盘感",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-31T07:43:41.042Z"
+   "detail": "generatedAt=2026-12-31T08:34:07.080Z"
   },
   {
    "group": "盘感",
@@ -109,7 +109,7 @@
    "group": "温度",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-31T07:42:01.638Z"
+   "detail": "generatedAt=2026-12-31T08:34:06.550Z"
   },
   {
    "group": "温度",
@@ -133,19 +133,19 @@
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 869260 B fe849380586431bf"
+   "detail": "index.html 871234 B c5810add6cc8a514"
   },
   {
    "group": "线上",
    "name": "速查卡 线上=本地",
    "ok": true,
-   "detail": "shock-card.html 514454 B 9c9405d77d7d6ecb"
+   "detail": "shock-card.html 515040 B a291a910207d139f"
   },
   {
    "group": "线上",
    "name": "事件触发 线上=本地",
    "ok": true,
-   "detail": "event-triggers.html 254256 B 8acab73eb200d936"
+   "detail": "event-triggers.html 254686 B 0f0d925333888909"
   },
   {
    "group": "线上",
@@ -157,19 +157,19 @@
    "group": "线上",
    "name": "盘感 线上=本地",
    "ok": true,
-   "detail": "intuition.html 684434 B 1809875ef5092064"
+   "detail": "intuition.html 684438 B a55dafbeb8b48ace"
   },
   {
    "group": "线上",
    "name": "温度 线上=本地",
    "ok": true,
-   "detail": "temperature.html 35164 B dd2d23b2a8c73304"
+   "detail": "temperature.html 35169 B c4315533b8677718"
   },
   {
    "group": "线上",
    "name": "直觉训练 线上=本地",
    "ok": true,
-   "detail": "guess.html 23507 B 15ba5190d0d7d269"
+   "detail": "guess.html 23511 B 401e8acda63f4c05"
   }
  ]
 }
