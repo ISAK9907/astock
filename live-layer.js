@@ -16,7 +16,7 @@
     return m >= 9 * 60 + 20 && m <= 15 * 60 + 5;
   }
 
-  var st = { ok: false, up: 0, dn: 0, fl: 0, rate: 0, zt: 0, dt: 0, zb: 0, maxLb: 0, sh: 0, shPct: 0, csiPct: 0, hsPct: 0, amt: null, T: null, D: null, at: '' };
+  var st = { ok: false, up: 0, dn: 0, fl: 0, rate: 0, zt: 0, dt: 0, dtOk: false, zb: 0, maxLb: 0, sh: 0, shPct: 0, csiPct: 0, hsPct: 0, amt: null, T: null, D: null, sentEst: null, at: '' };
   var seq = 0;
 
   function jsonp(url, name) {
@@ -55,6 +55,7 @@
   function tick() {
     var my = ++seq, d = new Date(), today = ymd(d);
     var jobs = [];
+    st.dtOk = false;
     jobs.push(jsonp('https://push2ex.eastmoney.com/getTopicZDFenBu?' + UT, '__lvFen' + my).then(function (j) {
       if (my !== seq) return;
       if (j && j.data && String(j.data.qdate) === today && j.data.fenbu) {
@@ -81,7 +82,7 @@
     }));
     jobs.push(jsonp('https://push2ex.eastmoney.com/getTopicDTPool?' + UT + '&Pageindex=0&pagesize=500&sort=fund%3Aasc&date=' + today, '__lvDt' + my).then(function (j) {
       if (my !== seq) return;
-      if (j && j.data) st.dt = +(j.data.tc != null ? j.data.tc : (j.data.pool ? j.data.pool.length : 0));
+      if (j && j.data) { st.dt = +(j.data.tc != null ? j.data.tc : (j.data.pool ? j.data.pool.length : 0)); st.dtOk = true; }
     }));
     jobs.push(loadScript('https://qt.gtimg.cn/q=s_sh000001,s_sz399001,s_sh000300', '__lvTx' + my).then(function () {
       if (my !== seq) return;
@@ -104,6 +105,15 @@
       var P_lb = pctRank(CFG.maxLb, st.maxLb), P_zb = pctRank(CFG.zbRate, st.zt + st.zb > 0 ? Math.round(1000 * st.zb / (st.zt + st.zb)) / 10 : 0);
       st.T = Math.round(10 * (0.40 * P_rate + 0.25 * P_zt + 0.15 * P_lb + 0.20 * (100 - P_zb))) / 10;
       st.D = Math.round(100 * (st.csiPct - st.hsPct)) / 100;
+      // 盘后恐慌分位 sent = 日度严重度分的经验分位；盘中只有跌停家数这一维实时可得，
+      // 用「当前跌停家数」在历史日度跌停家数中的分位做实时估算（与收盘口径区分标注）。
+      var LS = window.LIVE_SENT;
+      st.sentEst = null;
+      if (st.dtOk && LS && Array.isArray(LS.dts) && LS.dts.length) {
+        var dts = LS.dts, n = dts.length, less = 0, eq = 0;
+        for (var ii = 0; ii < n; ii++) { if (dts[ii] < st.dt) less++; else if (dts[ii] === st.dt) eq++; }
+        st.sentEst = Math.round((less + 0.5 * eq) / n * 1000) / 10;
+      }
       st.at = hm(new Date());
       st.ok = true;
       apply();

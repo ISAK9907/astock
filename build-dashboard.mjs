@@ -770,15 +770,6 @@ const statePanel = senti
       <span class="hint">只做状态刻画，不输出预测概率</span></h2>
   <div class="sgrid">
     <div>
-      <div class="sect">恐惧–贪婪刻度（0 = 平静，100 = 极端恐慌）</div>
-      <div class="gauge">
-        <div class="gbar">${[0, 20, 40, 60, 80].map((v, i) => `<div class="gseg" style="left:${v}%;width:20%;background:${['#2f3b52', '#3b4a66', '#5b4a7a', '#8a4a8a', '#c25a3a'][i]}"></div>`).join('')}
-          <div class="gmark" style="left:${Math.min(99, lastState ? senti.daily[lastState[0]]?.sent ?? 0 : 0)}%"></div>
-        </div>
-        <div class="gscale">${[0, 20, 40, 60, 80, 100].map((v) => `<span style="left:${v}%">${v}</span>`).join('')}</div>
-      </div>
-      <div class="bignum">当前恐慌分位 <b>${senti?.daily?.[lsDate]?.sent != null ? senti.daily[lsDate].sent.toFixed(1) : '—'}</b>
-        <span class="tiny">（${lsDate ?? '—'}）</span></div>
       <table class="stbl" style="margin-top:8px">
         <tr><th>指标</th><th>数值</th></tr>
         <tr><td>跌停家数</td><td>${ls?.dt ?? '—'}</td></tr>
@@ -790,7 +781,7 @@ const statePanel = senti
       </table>
       <div class="sect" style="margin-top:14px">恐慌分位 · 每日散点</div>
       <div id="sentChart"></div>
-      <div class="tiny" style="margin-top:4px">左轴 = <b>情绪分</b>（0~100，与上方刻度同一量纲，越高越恐慌），右轴 = <b>乐观指数</b>（= 100 − 情绪分，镜像，越高越乐观），横轴 = 交易日；两侧是同一个分布（都是 N(50, 15²)）的两种读法，共用网格线。滚轮缩放 · 拖拽平移（与 K 线图联动）；悬停/点按看该日跌停家数。<br>
+      <div class="tiny" style="margin-top:4px">左轴 = <b>情绪分</b>（0~100，与顶部阶段卡刻度同一量纲，越高越恐慌），右轴 = <b>乐观指数</b>（= 100 − 情绪分，镜像，越高越乐观），横轴 = 交易日；两侧是同一个分布（都是 N(50, 15²)）的两种读法，共用网格线。滚轮缩放 · 拖拽平移（与 K 线图联动）；悬停/点按看该日跌停家数。<br>
         彩点：<i class="mk" style="background:#ec4899"></i><i class="mk" style="background:#ef4444"></i><i class="mk" style="background:#f59e0b"></i>恐慌侧（粉/紫/橙，情绪分前 5%/3%/1%）；
         <i class="mk" style="background:#22d3ee"></i><i class="mk" style="background:#2dd4bf"></i><i class="mk" style="background:#22c55e"></i>乐观侧（青/碧/绿，乐观指数前 5%/3%/1%，即情绪分最<b>低</b>的那部分）。两侧同一分位、不同色相，一个点只会命中一侧。<br>
         叠加两条指数线（<b>以显示区间第一个点为 0%，且 0% 就落在 50 中位线上</b>；百分比刻度在最右侧，围绕 0 对称）：<span style="color:#f0a24b">━</span> 上证指数
@@ -973,10 +964,29 @@ const PDESC = {
 
 const panelsJs = readFileSync('panels.js', 'utf8');
 const todayLayerJs = readFileSync('today-layer.js', 'utf8'); const liveLayerJs = readFileSync('live-layer.js', 'utf8');
-let tempToday = null, tempHist = null, tempMeta = null, stageModel = null, intradayToday = null, intradayHist = null;
+let tempToday = null, tempHist = null, tempMeta = null, stageModel = null, intradayToday = null, intradayHist = null, tempAll = null, tempIntra = null;
 try {
   const _t = JSON.parse(readFileSync('temperature.json', 'utf8'));
   tempToday = _t.today;
+  // 日 K 上「温度叠加」用的全量日线温度（0~100）；盘中极值来自 daily collector
+  tempAll = {};
+  tempIntra = {};
+  _t.daily.forEach((r) => { if (r.T != null) tempAll[r.d] = +r.T; });
+  try {
+    const _imT = JSON.parse(readFileSync('intraday-metrics.json', 'utf8')) || {};
+    Object.keys(_imT).forEach((dk) => {
+      const pts = (_imT[dk] && _imT[dk].points) || [];
+      let mx = -Infinity, mn = Infinity;
+      pts.forEach((q) => {
+        if (!q || q[1] == null) return;
+        const tv = +q[1];
+        if (!isFinite(tv)) return;
+        if (tv > mx) mx = tv;
+        if (tv < mn) mn = tv;
+      });
+      if (mx > -Infinity && (mx >= 80 || mn <= 20)) tempIntra[dk] = { peak: mx, trough: mn };
+    });
+  } catch (e) {}
   // 顶部模块的 30 日历史：追加 两市成交额 / 上证收盘 / 上证·中证2000·沪深300 涨跌，供近 20 日历史子层使用
   const _dl = (() => { try { return JSON.parse(readFileSync('daily-long.json', 'utf8')).series || {}; } catch (e) { return {}; } })();
   const _shByD = new Map(((_dl.sh && _dl.sh.bars) || []).map((b) => [b.d, b]));
@@ -1099,6 +1109,7 @@ try {
   } catch (e) {}
 } catch (e) {}
 let liveTemp = null; try { const _lt = JSON.parse(readFileSync('temperature.json', 'utf8')); const _ds = _lt.daily.filter((r) => r.T != null); const _p = _ds.slice(-121, -1); liveTemp = { base: _ds[_ds.length - 1].d, rate: _p.map((r) => r.rate), zt: _p.map((r) => r.zt), maxLb: _p.map((r) => r.maxLb), zbRate: _p.map((r) => r.zbRate) }; } catch (e) {}
+let liveSent = null; try { if (senti && senti.daily) { const _dts = Object.values(senti.daily).map((v) => +v.dt).filter((x) => Number.isFinite(x)).sort((a, b) => a - b); if (_dts.length) liveSent = { dts: _dts }; } } catch (e) {}
 
 const themeJs = readFileSync('theme.js', 'utf8');
 const pwaJs = readFileSync('pwa.js', 'utf8');
@@ -1565,7 +1576,10 @@ ${autoHtml}
   )};</script>
 <script>window.TEMPERATURE = ${JSON.stringify(tempToday)};</script>
 <script>window.TEMP_HIST = ${JSON.stringify(tempHist)};</script>
+<script>window.TEMP_ALL = ${JSON.stringify(tempAll)};</script>
+<script>window.TEMP_INTRA = ${JSON.stringify(tempIntra)};</script>
 <script>window.LIVE_TEMP = ${JSON.stringify(liveTemp)};</script>
+<script>window.LIVE_SENT = ${JSON.stringify(liveSent)};</script>
 <script>window.TEMP_META = ${JSON.stringify(tempMeta)};</script>
 <script>window.STAGE_MODEL = ${JSON.stringify(stageModel)};</script>
 <script>window.INTRADAY = ${JSON.stringify(intradayToday)};</script>

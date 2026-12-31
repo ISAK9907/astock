@@ -67,6 +67,15 @@
     + '.tld-comp{font-size:12px;line-height:1.6;color:var(--fg,#e6ebf5);margin-top:5px;font-variant-numeric:tabular-nums}'
     + '.tld-comp b{font-weight:800}'
     + '.tld-comp-f{font-size:10.5px;color:var(--dim,#7b8698);margin-left:4px}'
+    + '.tld-gauge{margin-top:6px}'
+    + '.tld-gauge-h{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:10.5px;line-height:1.4;color:var(--dim,#7b8698)}'
+    + '.tld-gauge-h b{font-size:12.5px;font-weight:800;color:var(--fg,#e6ebf5);font-variant-numeric:tabular-nums}'
+    + '.tld-gauge-live{color:#f5c542;font-weight:700}'
+    + '.tld-gbar{position:relative;height:10px;border-radius:3px;overflow:hidden;background:#1a2030;margin-top:3px}'
+    + '.tld-gseg{position:absolute;top:0;height:10px}'
+    + '.tld-gmark{position:absolute;top:-2px;width:2px;height:14px;background:#fff;border-radius:1px;box-shadow:0 0 4px rgba(255,255,255,.8)}'
+    + '.tld-gscale{position:relative;height:12px;margin-top:1px}'
+    + '.tld-gscale span{position:absolute;transform:translateX(-50%);font-size:8.5px;line-height:1.2;color:var(--dim,#7b8698)}'
     + '.tld-bars{margin-top:7px;border-top:1px solid var(--line,#2a3140);padding-top:5px}'
     + '.tld-bh{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;line-height:1.4;color:var(--dim,#7b8698);margin-bottom:2px}'
     + '.tld-brow{display:flex;align-items:center;gap:5px;font-size:11px;line-height:1.75;font-variant-numeric:tabular-nums}'
@@ -445,6 +454,22 @@
     }).join('');
     return '<div class="tld-bars"><div class="tld-bh"><span>与今天相似的历史环境 · 20日中证2000</span><span>均涨 / 上涨%</span></div>' + rows + '</div>';
   }
+  function sentGaugeHtml(val, live) {
+    if (!isNum(val)) return '';
+    var p = Math.max(0, Math.min(100, val));
+    var segs = [0, 20, 40, 60, 80].map(function (v, i) {
+      return '<span class="tld-gseg" style="left:' + v + '%;width:20%;background:' + ['#2f3b52', '#3b4a66', '#5b4a7a', '#8a4a8a', '#c25a3a'][i] + '"></span>';
+    }).join('');
+    var marks = [0, 20, 40, 60, 80, 100].map(function (v) {
+      return '<span style="left:' + v + '%">' + v + '</span>';
+    }).join('');
+    return '<div class="tld-gauge"><div class="tld-gauge-h"><span>恐慌刻度（0 平静 · 100 极端恐慌）</span><span>'
+      + (live ? '<span class="tld-gauge-live">实时估算</span> ' : '')
+      + '当前 <b>' + Number(val).toFixed(1) + '</b></span></div>'
+      + '<div class="tld-gbar">' + segs + '<span class="tld-gmark" style="left:' + Math.max(0.5, Math.min(99.5, p)).toFixed(1) + '%"></span></div>'
+      + '<div class="tld-gscale">' + marks + '</div></div>';
+  }
+
   function phaseHtml(T, N, extra, label, live) {
     extra = extra || {};
     var z = zoneOf(T);
@@ -506,6 +531,11 @@
       var compV = Math.round((0.65 * T + 0.35 * t1v) * 10) / 10;
       h += '<div class="tld-comp">综合分 <b>' + compV.toFixed(1) + '</b><span class="tld-comp-f">' + (live ? '盘中估算（T1取最近收盘）' : '参考 · 65% 温度T + 35% 老温度T1') + '</span></div>';
     }
+    var sentV = null, sentLive = false;
+    if (extra.sent != null && isNum(extra.sent)) sentV = extra.sent;
+    else if (live && live.sentEst != null && isNum(live.sentEst)) { sentV = live.sentEst; sentLive = true; }
+    else if (rowsH[idx] && isNum(rowsH[idx][15])) sentV = 100 - rowsH[idx][15];
+    if (sentV != null) h += sentGaugeHtml(sentV, sentLive);
 
     // 冰点：连续几天之后的历史博弈价值（图形化，不写长段）
     var streakItems = gs.map(function (x, i) {

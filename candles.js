@@ -18,6 +18,8 @@
   // drawCross() 生成悬停卡片时也要看它。此前它们被定义在 render() 内部，
   // 导致 drawCross() 一旦真的悬停就抛 ReferenceError（准线画了但卡片不出现、联动也发不出去）。
   const DT = window.DTDATA || {};
+  const TDATA = window.TEMP_ALL || {};
+  const TINTRA = window.TEMP_INTRA || {};
   const TIERS = window.DTTIERS || [];
   // 档位门槛挂在**恐慌分位 sent** 上（前 5%/3%/1%），不是绝对严重度分 score ——
   // score 无上界，三年窗口里最惨的一天能到 46.9，会把档位撑变形。
@@ -57,7 +59,7 @@
         on = !!v;
         try { localStorage.setItem('astock.sentOverlay.v1', on ? '1' : '0'); } catch (_) {}
         for (const f of subs) { try { f(on); } catch (_) {} }
-        for (const b of document.querySelectorAll('.ovbtn')) b.classList.toggle('on', on);
+        for (const b of document.querySelectorAll('.ovbtn-sent')) b.classList.toggle('on', on);
       },
       subs,
     };
@@ -69,6 +71,25 @@
     return null;
   };
   const dotCol = (sent) => tierColor(sent) || optCol(sent) || '#4c9aff';
+  const tempCol = (t) => (t == null ? null : t < 60 ? (t < 40 ? '#5aaaff' : '#9fb0c8') : t < 80 ? '#ffb020' : '#ff5a5a');
+  const tempTierCol = (t) => (t == null ? null : (t < 20 || t >= 80) ? tempCol(t) : null);
+
+  // ===== 温度叠加（三张日 K 统一开关；与恐慌叠加同口径：0~100 映射到价格窗格）=====
+  const TOVERLAY = (window.__TEMP_OV__ = window.__TEMP_OV__ || (() => {
+    let on = false;
+    try { on = localStorage.getItem('astock.tempOverlay.v1') === '1'; } catch (_) {}
+    const subs = [];
+    return {
+      get on() { return on; },
+      set(v) {
+        on = !!v;
+        try { localStorage.setItem('astock.tempOverlay.v1', on ? '1' : '0'); } catch (_) {}
+        for (const f of subs) { try { f(on); } catch (_) {} }
+        for (const b of document.querySelectorAll('.ovbtn-temp')) b.classList.toggle('on', on);
+      },
+      subs,
+    };
+  })());
 
   // 48 档 → 时刻（09:35-11:30 / 13:05-15:00）
   const slotTime = (i) => {
@@ -308,22 +329,37 @@
       }
       s += `<g clip-path="url(#${clipId})">${marks}</g>`;
 
-      // 恐慌分位叠加：每天一个点，0~100 映射到价格窗格（0 在底、100 在顶）
-      if (OVERLAY.on) {
+      // 0~100 叠加：恐慌分位 / 温度 T（各自独立开关，共用 0-100 坐标，0 在底、100 在顶）
+      if (OVERLAY.on || TOVERLAY.on) {
         let ov = '';
         const sy = (v) => P.t + priceH * (1 - v / 100);
         const rDot = C.H > 200 ? 2.1 : 1.8, rTier = C.H > 200 ? 3.1 : 2.6, rHalo = C.H > 200 ? 5.4 : 4.4;
         ov += `<line x1="${P.l}" y1="${sy(50).toFixed(1)}" x2="${W - P.r}" y2="${sy(50).toFixed(1)}" stroke="#7c8aa0" stroke-dasharray="2 3" opacity="0.42"/>`;
-        for (let i = a; i <= b; i++) {
-          const r = B[i];
-          const sv = daySent(r.d);
-          if (sv == null) continue;
-          const cx = xOf(i);
-          if (cx < P.l - 2 || cx > W - P.r + 2) continue;
-          const cy = sy(sv);
-          const col = dotCol(sv);
-          if (INTRADAY[r.d]) ov += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rHalo}" fill="${col}" fill-opacity="0.26" stroke="${col}" stroke-opacity="0.7" stroke-width="0.8"/>`;
-          ov += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${tierColor(sv) ? rTier : rDot}" fill="${col}" fill-opacity="0.95"/>`;
+        if (OVERLAY.on) {
+          for (let i = a; i <= b; i++) {
+            const r = B[i];
+            const sv = daySent(r.d);
+            if (sv == null) continue;
+            const cx = xOf(i);
+            if (cx < P.l - 2 || cx > W - P.r + 2) continue;
+            const cy = sy(sv);
+            const col = dotCol(sv);
+            if (INTRADAY[r.d]) ov += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rHalo}" fill="${col}" fill-opacity="0.26" stroke="${col}" stroke-opacity="0.7" stroke-width="0.8"/>`;
+            ov += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${tierColor(sv) ? rTier : rDot}" fill="${col}" fill-opacity="0.95"/>`;
+          }
+        }
+        if (TOVERLAY.on) {
+          for (let i = a; i <= b; i++) {
+            const r = B[i];
+            const tv = TDATA[r.d];
+            if (tv == null) continue;
+            const cx = xOf(i);
+            if (cx < P.l - 2 || cx > W - P.r + 2) continue;
+            const cy = sy(tv);
+            const col = tempCol(tv);
+            if (TINTRA[r.d]) ov += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rHalo}" fill="${col}" fill-opacity="0.26" stroke="${col}" stroke-opacity="0.7" stroke-width="0.8"/>`;
+            ov += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${tempTierCol(tv) ? rTier : rDot}" fill="${col}" fill-opacity="0.95"/>`;
+          }
         }
         s += `<g clip-path="url(#${clipId})">${ov}</g>`;
         for (const v of [0, 50, 100]) {
@@ -356,7 +392,7 @@
         s += `<text x="${xOf(i).toFixed(1)}" y="${H - P.b + (C.H > 200 ? 14 : 12)}" fill="#7b8698" font-size="${C.fs}" text-anchor="middle">${mmdd(B[i].d)}</text>`;
       }
       s += `<line x1="${P.l}" y1="${P.t + ih}" x2="${W - P.r}" y2="${P.t + ih}" stroke="#39414f"/>`;
-      const cap = headText || `${span >= N - 0.5 ? `全部 ${N} 根` : `${span.toFixed(0)} 根`} · 滚轮缩放 · 拖拽平移${OVERLAY.on ? ' · 叠加恐慌分位 0–100' : ''}`;
+      const cap = headText || `${span >= N - 0.5 ? `全部 ${N} 根` : `${span.toFixed(0)} 根`} · 滚轮缩放 · 拖拽平移${OVERLAY.on ? ' · 叠加恐慌分位 0–100' : ''}${TOVERLAY.on ? ' · 叠加温度 T 0–100' : ''}`;
       s += `<text x="${P.l}" y="${P.t - 4}" fill="${headText ? '#9fb0c8' : '#5b6478'}" font-size="9.5">${cap}</text>`;
 
       svg.innerHTML = s;
@@ -427,6 +463,8 @@
       const up = r.c >= r.o;
       const dv = DT[r.d];
       const col2 = tierColor(dv && dv.sent != null ? dv.sent : null);
+      const tv = TDATA[r.d];
+      const tcol = tempCol(tv);
 
       // 悬停到粉/紫/橙标记日时，把底部那条标记加粗高亮，提示"这里可以看详情"
       if (col2) {
@@ -453,6 +491,10 @@
             `<div><i style="background:${col2}"></i><span class="n">市值占比</span><b>${dv.cap.toFixed(2)}%</b></div>` +
             `<div><i style="background:${col2}"></i><span class="n">权重股跌停</span><b>${dv.mem}</b></div>` +
             `<div><i style="background:${col2}"></i><span class="n">大/中/小</span><b>${dv.big}/${dv.mid}/${dv.small}</b></div>`
+          : '') +
+        (tv != null
+          ? `<div><i style="background:${tcol}"></i><span class="n">温度 T</span><b>${Number(tv).toFixed(1)}</b></div>` +
+            (TINTRA[r.d] ? `<div><i style="background:${tcol}"></i><span class="n">盘中温度极值</span><b>${Number(TINTRA[r.d].trough).toFixed(1)}~${Number(TINTRA[r.d].peak).toFixed(1)}</b></div>` : '')
           : '') +
         // 粉/紫/橙标记日：附加当日跌停家数的时间曲线
         (col2 && INTRA[r.d] ? miniCurve(r.d, col2) : '');
@@ -615,8 +657,9 @@
       },
     };
     LINK.add(me);
-    // 恐慌叠加开关变化 → 重绘本图
+    // 恐慌/温度叠加开关变化 → 重绘本图
     OVERLAY.subs.push(() => render());
+    TOVERLAY.subs.push(() => render());
 
     bus.on((label, src) => {
       if (src === C.id) return;
@@ -632,7 +675,7 @@
     render();
   }
 
-  // ---- 「恐慌叠加」按钮：两张日 K 面板的工具条里各放一个，同一开关（三张日 K 统一） ----
+  // ---- 「恐慌叠加」「温度叠加」按钮：两张日 K 面板的工具条里各放一套，同一开关（三张日 K 统一） ----
   function buildOvBtn() {
     if (window.__ovBtnDone) return;
     window.__ovBtnDone = true;
@@ -643,11 +686,18 @@
       if (!tools) continue;
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'pbtn ovbtn' + (OVERLAY.on ? ' on' : '');
+      b.className = 'pbtn ovbtn ovbtn-sent' + (OVERLAY.on ? ' on' : '');
       b.textContent = '恐慌叠加';
       b.title = '在日K上叠加恐慌分位（0–100）每日散点，三张日K统一开关';
       b.addEventListener('click', () => OVERLAY.set(!OVERLAY.on));
       tools.insertBefore(b, tools.firstChild);
+      const t = document.createElement('button');
+      t.type = 'button';
+      t.className = 'pbtn ovbtn ovbtn-temp' + (TOVERLAY.on ? ' on' : '');
+      t.textContent = '温度叠加';
+      t.title = '在日K上叠加温度 T（0–100）每日散点，颜色按温度档位，盘中极值画半透明大圈；三张日K统一开关';
+      t.addEventListener('click', () => TOVERLAY.set(!TOVERLAY.on));
+      tools.insertBefore(t, b.nextSibling);
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', buildOvBtn);
