@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T14:39:16.096Z",
+ "at": "2026-12-31T02:32:57.068Z",
  "expected": "2026-12-30",
  "ok": true,
  "checks": [
@@ -7,7 +7,7 @@
    "group": "看板",
    "name": "version.json 可读",
    "ok": true,
-   "detail": "date=2026-12-30 kind=daily"
+   "detail": "date=2026-12-30 kind=premarket"
   },
   {
    "group": "看板",
@@ -19,7 +19,7 @@
    "group": "看板",
    "name": "24h 内生成",
    "ok": true,
-   "detail": "生成于 2026-12-30T14:37:02.735Z（0.0h 前）"
+   "detail": "生成于 2026-12-31T01:28:07.012Z（1.1h 前）"
   },
   {
    "group": "看板",
@@ -91,7 +91,7 @@
    "group": "盘感",
    "name": "今日已重算",
    "ok": true,
-   "detail": "generatedAt=2026-12-30T11:20:23.258Z"
+   "detail": "generatedAt=2026-12-31T02:28:07.871Z"
   },
   {
    "group": "盘感",
@@ -103,7 +103,7 @@
    "group": "盘感",
    "name": "intuition.html 存在",
    "ok": true,
-   "detail": "399 KB"
+   "detail": "672 KB"
   },
   {
    "group": "温度",
@@ -133,7 +133,7 @@
    "group": "线上",
    "name": "看板 线上=本地",
    "ok": true,
-   "detail": "index.html 844878 B b0fd7fb6712bcd22"
+   "detail": "index.html 844888 B 326803815a735bc5"
   },
   {
    "group": "线上",
@@ -157,7 +157,7 @@
    "group": "线上",
    "name": "盘感 线上=本地",
    "ok": true,
-   "detail": "intuition.html 401577 B ee9723d90d6a30c0"
+   "detail": "intuition.html 679372 B 97916906268b2e6d"
   },
   {
    "group": "线上",

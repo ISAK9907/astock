@@ -107,6 +107,76 @@ casesIdx.forEach((c) => { c.sum = CASE_SUM[c.name] || c.desc; });
 
 for (const c of casesIdx) if (c.i < 0) throw new Error('case day not found: ' + c.d);
 
+// ---------- 比亚迪：自动案例（按自身历史挑极端日，文案由当日数据生成） ----------
+function autoCasesB(daysB, timesB) {
+  const used = new Set();
+  const list = [];
+  const fmtD = (d) => d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6, 8);
+  const add = (idx, kmode, name, lesson) => {
+    if (idx == null || idx < 0 || used.has(idx)) return;
+    used.add(idx);
+    const d = daysB[idx], y = d.y, hi = Math.max(...y), lo = Math.min(...y), close = y[47];
+    const peak = y.indexOf(hi), trough = y.indexOf(lo);
+    let k = kmode === 'trough' ? trough : peak;
+    if (kmode === 'vol') { let mv = -1; k = 0; for (let t = 0; t < 48; t++) if (d.v[t] > mv) { mv = d.v[t]; k = t; } }
+    if (kmode === 'late') k = 40;
+    if (kmode === 'close') k = 47;
+    k = Math.max(0, Math.min(47, k));
+    const desc = fmtD(d.d) + ' 收盘 ' + (close >= 0 ? '+' : '') + close.toFixed(2) + '%，盘中最高 ' + hi.toFixed(2) + '%（' + timesB[peak] + '）、最低 ' + lo.toFixed(2) + '%（' + timesB[trough] + '），日内振幅 ' + (hi - lo).toFixed(2) + ' 个百分点；' + timesB[k] + ' 时相对昨收 ' + (y[k] >= 0 ? '+' : '') + y[k].toFixed(2) + '%。';
+    list.push({ d: d.d, k, name, desc, lesson, sum: desc, i: idx });
+  };
+  const byClose = daysB.map((d, i) => ({ i, v: d.y[47] })).sort((a, b) => b.v - a.v);
+  const bySwing = daysB.map((d, i) => ({ i, v: Math.max(...d.y) - Math.min(...d.y) })).sort((a, b) => b.v - a.v);
+  const byVol = daysB.map((d, i) => ({ i, v: d.v.reduce((s, v) => s + v, 0) })).sort((a, b) => b.v - a.v);
+  const byLate = daysB.map((d, i) => ({ i, v: d.y[47] - d.y[40] })).sort((a, b) => b.v - a.v);
+  add(byClose[0]?.i, 'peak', '强势收高', '收盘涨幅居前；盘中冲高后的回落幅度、以及午后能否守住均价线，是次日强弱的关键。');
+  add(byClose.at(-1)?.i, 'trough', '弱势收低', '收盘跌幅居前；急跌后先看有没有放量止跌和站回均价线，再谈反弹。');
+  add(bySwing[0]?.i, 'peak', '日内大振幅', '日内振幅最大：波动大时，追涨杀跌的代价也最大，等确认信号更稳。');
+  add(byVol[0]?.i, 'vol', '成交最活跃', '全天成交量最大：放量说明分歧大，方向要结合价格位置和尾盘走势看。');
+  add(byLate[0]?.i, 'late', '尾盘拉升', '尾盘明显走强：注意是否只是隔日情绪，次日开盘与量能能否延续更关键。');
+  add(byLate.at(-1)?.i, 'late', '尾盘跳水', '尾盘明显走弱：次日容易出现惯性低开，先观察能否快速收复均价线。');
+  add(byClose[1]?.i, 'peak', '强势收高（二）', '又一个收盘强势日：对照当天高点与收盘的位置，区分强势整理与冲高回落。');
+  add(byClose.at(-2)?.i, 'trough', '弱势收低（二）', '又一个收盘弱势日：观察次日低开后的资金承接与量能变化。');
+  return list;
+}
+
+// ---------- 比亚迪数据（5 分钟 + 1 分钟 MACD + 日 K） ----------
+const BYD_RAW = existsSync('intuition-m5-byd.json') ? JSON.parse(readFileSync('intuition-m5-byd.json', 'utf8')) : null;
+let BYD_STOCK = null;
+if (BYD_RAW && Array.isArray(BYD_RAW.days)) {
+  const daysB = BYD_RAW.days.map((x) => ({ d: x.d, prev: x.prev, y: x.y, v: x.v, hi: x.hi, lo: x.lo }));
+  for (const d of daysB) d.vw = vwapSeries(d.y, d.hi || d.y, d.lo || d.y, d.v);
+  const M1B = existsSync('intuition-m1-byd.json') ? JSON.parse(readFileSync('intuition-m1-byd.json', 'utf8')) : { days: {} };
+  for (const d of daysB) {
+    const real = M1B.days && M1B.days[d.d];
+    let m, idxs = [];
+    if (real && real.c && real.c.length >= 200 && real.t) {
+      m = macdFromMinute(real.c);
+      for (const slot of BYD_RAW.times) { let j = 0; for (let q = 0; q < real.t.length; q++) { if (real.t[q] <= slot) j = q; else break; } idxs.push(j); }
+    } else {
+      const cl = interpMinute(d.y, d.prev);
+      m = macdFromMinute(cl);
+      for (let i = 0; i < 48; i++) idxs.push(5 * i + 4);
+    }
+    d.df = idxs.map((j) => +m.dif[j].toFixed(2));
+    d.de = idxs.map((j) => +m.dea[j].toFixed(2));
+    d.h = idxs.map((j) => +m.h[j].toFixed(2));
+    d.m1 = real ? (real.src || 'real') : 'interp';
+    let mmx = 1e-6, hmx = 1e-6;
+    for (let j = 0; j < m.h.length; j++) { mmx = Math.max(mmx, Math.abs(m.dif[j]), Math.abs(m.dea[j]), Math.abs(m.h[j])); hmx = Math.max(hmx, Math.abs(m.h[j])); }
+    d.msc = +mmx.toFixed(2);
+    d.hmx = +hmx.toFixed(2);
+  }
+  const KLB = existsSync('intuition-kline-byd.json') ? (JSON.parse(readFileSync('intuition-kline-byd.json', 'utf8')).bars || []) : [];
+  const casesB = autoCasesB(daysB, BYD_RAW.times);
+  BYD_STOCK = { data: { code: BYD_RAW.code || 'sz002594', name: BYD_RAW.name || '比亚迪', times: BYD_RAW.times, generatedAt: BYD_RAW.generatedAt, days: daysB }, cases: casesB, kl: KLB };
+  console.log('比亚迪 MACD days real:', daysB.filter((d) => d.m1 !== 'interp').length, 'interp:', daysB.filter((d) => d.m1 === 'interp').length);
+}
+
+const STOCKS = {};
+STOCKS['688256'] = { key: '688256', symbol: DATA.code || 'sh688256', code: (DATA.code || 'sh688256').slice(2), name: DATA.name || '寒武纪', data: DATA, cases: casesIdx, kl: KLINE };
+if (BYD_STOCK) STOCKS['002594'] = { key: '002594', symbol: BYD_STOCK.data.code || 'sz002594', code: (BYD_STOCK.data.code || 'sz002594').slice(2), name: BYD_STOCK.data.name || '比亚迪', data: BYD_STOCK.data, cases: BYD_STOCK.cases, kl: BYD_STOCK.kl };
+
 
 // ---------- 词典示意图（内联 SVG，build 时生成） ----------
 function dLine(pts, col, w = 1.6, dash = '') {
@@ -201,7 +271,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>盘感 · 寒武纪</title>
+<title>盘感 · ${DATA.name}</title>
 <style>
 :root{--bg:#0b1018;--card:#151d2c;--line:#26324a;--fg:#e6ecf6;--fg2:#9fb0c8;--fg3:#6b7c96;--red:#f23645;--green:#00b578;--blue:#5aaaff;--amber:#ffb020;--purple:#5aaaff}
 html[data-theme=light]{--bg:#f4f6fb;--card:#ffffff;--line:#dfe6f2;--fg:#0f1a2b;--fg2:#5a6b82;--fg3:#8a9ab0;--red:#f23645;--green:#00b578;--blue:#2463c9;--amber:#b97000;--purple:#5aaaff}
@@ -230,6 +300,7 @@ select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-
 .swb{background:var(--bg);border:1px solid var(--line);color:var(--fg2);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
 .swb.on{background:#2a3a55;color:var(--fg);border-color:#3b527a}
 .swbar .swhint{margin-left:auto;font-size:11px}
+.stocksel{margin-left:auto;max-width:112px;padding:4px 6px;font-size:12px;background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:8px}
 .swbody{overflow:hidden;transition:height .22s ease}
 .krow{flex-wrap:nowrap;width:100%;gap:8px;margin:4px 0 2px}
 #kSlider.kslider{flex:1 1 auto;width:auto;min-width:0;margin:0;height:28px}
@@ -314,7 +385,7 @@ html[data-theme=light] .gtr .save{color:#1a4f9c}
 <div class="wrap">
   <div class="row" style="justify-content:space-between">
     <div>
-      <h1>盘感 · 寒武纪 <span style="font-size:13px;color:var(--fg3);font-weight:400">688256</span></h1>
+      <h1>盘感 · <span id="stockName">${DATA.name}</span> <span style="font-size:13px;color:var(--fg3);font-weight:400" id="stockCode">${DATA.code.slice(2)}</span></h1>
       <div class="sub mhelp" id="subline">5 分钟 · 相似分时回看 · 1 分钟 MACD · 经典案例<span id="liveTag"></span></div>
     </div>
     <div class="row">
@@ -337,7 +408,7 @@ html[data-theme=light] .gtr .save{color:#1a4f9c}
     <div class="swbar">
       <button class="swb on" data-i="0">相似分时 · 之后</button>
       <button class="swb" data-i="1">次日与之后</button>
-      <span class="swhint muted mhelp">左右滑动切换</span>
+      <select id="stockSel" class="stocksel" title="切换个股" aria-label="切换个股"></select>
     </div>
     <div class="swbody" id="swBody">
       <div class="swtrack" id="swTrack">
@@ -383,7 +454,7 @@ html[data-theme=light] .gtr .save{color:#1a4f9c}
     <details><summary>金叉 / 死叉 / 零轴</summary>DIF 上穿 DEA = 金叉（柱翻红），下穿 = 死叉（柱翻绿）。零轴以上金叉通常是强势中的二次进攻；零轴以下的金叉多是弱反弹，「反弹不是反转」。<div class="dfig">${DFIG.cross}</div></details>
     <details><summary>均价线 / 放量滞涨 / 缩量止跌 / 脉冲量</summary><b>均价线</b>（VWAP）：当天累计成交额 ÷ 累计成交量，分时上的「多空成本线」。<br><b>放量滞涨</b>：量大但价格不涨，有人在卖。<br><b>缩量止跌</b>：量缩、价不再创新低，抛压衰竭。<br><b>脉冲量</b>：单根巨量拉一下、后面量跟不上，多为诱多。<div class="dgrid"><div>${DFIG.vwap}</div><div>${DFIG.surge}</div><div>${DFIG.shrink}</div><div>${DFIG.pulse}</div></div></details>
   </div>
-  <div class="note">口径：5 分钟 K 线（09:35–11:30、13:05–15:00 共 48 根），涨跌幅相对昨收；MACD 按 1 分钟收盘价、每日重置（同花顺分时 MACD 口径），最近几天用真实 1 分钟数据、更早的日子由 5 分钟收盘插值近似；相似日是「时点之前走势最接近的 5 个历史交易日」，用它们的「之后」做参考。历史相似不代表未来会重演；样本 113 天，仅供参考，不构成投资建议。</div>
+  <div class="note">口径：5 分钟 K 线（09:35–11:30、13:05–15:00 共 48 根），涨跌幅相对昨收；MACD 按 1 分钟收盘价、每日重置（同花顺分时 MACD 口径），最近几天用真实 1 分钟数据、更早的日子由 5 分钟收盘插值近似；相似日是「时点之前走势最接近的 5 个历史交易日」，用它们的「之后」做参考。历史相似不代表未来会重演；样本 <span id="sampleDays">${days.length}</span> 天，仅供参考，不构成投资建议。</div>
   <div class="gtr" id="trainBlock">
     <div class="gtr-head">直觉训练 <span class="muted mhelp">盘前写下判断 → 收盘自动对答案 · 只存在这台手机（localStorage），不上传</span></div>
 
@@ -418,10 +489,17 @@ html[data-theme=light] .gtr .save{color:#1a4f9c}
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 
 <script>
-const DATA = ${JSON.stringify(DATA)};
-const CASES = ${JSON.stringify(casesIdx)};
-const KL = ${JSON.stringify(KLINE)};
-const TIMES = DATA.times, DAYS = DATA.days, G = 48;
+const STOCKS = ${JSON.stringify(STOCKS)};
+const STOCK_KEYS = Object.keys(STOCKS);
+let STOCK_KEY = (location.hash || '').replace(/^#/, '');
+if (!STOCKS[STOCK_KEY]) { try { STOCK_KEY = localStorage.getItem('astock.intuition.stock') || ''; } catch (e) {} }
+if (!STOCKS[STOCK_KEY]) STOCK_KEY = '688256';
+let STOCK = STOCKS[STOCK_KEY] || STOCKS[STOCK_KEYS[0]];
+let DATA = STOCK.data;
+let CASES = STOCK.cases;
+let KL = STOCK.kl;
+let SYM = STOCK.symbol;
+let TIMES = DATA.times, DAYS = DATA.days, G = 48;
 let N = DAYS.length;
 
 // ---------- MACD(12,26,9)：1 分钟收盘价、按日重置（同花顺分时 MACD 口径）；历史日缺 1 分钟数据时由 5 分钟插值近似 ----------
@@ -476,8 +554,12 @@ function similar(di, k) {
 }
 
 // 相似日的「次日 / 之后」：用日 K 线（KL = 新浪日K 300 根）算 次日涨跌、次日高/低、后 5 日累计与区间
-const KLIDX = {};
-for (let i = 0; i < KL.length; i++) KLIDX[KL[i].d] = i;
+let KLIDX = {};
+function rebuildKL() {
+  for (const k in KLIDX) delete KLIDX[k];
+  for (let i = 0; i < KL.length; i++) KLIDX[KL[i].d] = i;
+}
+rebuildKL();
 function afterSim(j) {
   const d = DAYS[j].d, i = KLIDX[d];
   if (i == null) return null;
@@ -738,7 +820,7 @@ el('kSlider').addEventListener('input', () => { window.__kDrag = true; curK = +e
 el('kSlider').addEventListener('change', () => { window.__kDrag = false; if (typeof renderCases === 'function') renderCases(); if (typeof syncSwHeight === 'function') syncSwHeight(); });
 
 // ---------- 盘中实时：新浪 5 分钟 JSONP（与归档同源，数据口径一致） ----------
-// http://quotes.sina.cn/cn/api/jsonp_v2.php/<cb>/CN_MarketDataService.getKLineData?symbol=sh688256&scale=5&datalen=60
+// http://quotes.sina.cn/cn/api/jsonp_v2.php/<cb>/CN_MarketDataService.getKLineData?symbol=<当前个股>&scale=5&datalen=60
 let liveSeq = 0, liveBusy = false, lastLive = null;
 function sinaJsonp(cb, scale, datalen) {
   const name = 'sinaK' + (++liveSeq);
@@ -746,7 +828,7 @@ function sinaJsonp(cb, scale, datalen) {
   const finish = () => { if (done) return; done = true; try { delete window[name]; } catch (e) {} if (s && s.parentNode) s.parentNode.removeChild(s); };
   const s = document.createElement('script');
   window[name] = function (arr) { finish(); cb(arr); };
-  s.src = 'https://quotes.sina.cn/cn/api/jsonp_v2.php/' + name + '/CN_MarketDataService.getKLineData?symbol=sh688256&scale=' + (scale || 5) + '&ma=no&datalen=' + (datalen || 60) + '&_=' + Date.now();
+  s.src = 'https://quotes.sina.cn/cn/api/jsonp_v2.php/' + name + '/CN_MarketDataService.getKLineData?symbol=' + SYM + '&scale=' + (scale || 5) + '&ma=no&datalen=' + (datalen || 60) + '&_=' + Date.now();
   s.onerror = function () { finish(); cb(null); };
   document.head.appendChild(s);
   setTimeout(function () { if (!done) { finish(); cb(null); } }, 9000);
@@ -799,7 +881,11 @@ function mergeLive(arr) {
     delete cur.df; delete cur.de; delete cur.h; // 实时变动 → 按 5 分钟插值重算
   }
   calcMacd();
-  if (isNew) fillDaySel();
+  if (isNew) {
+    fillDaySel();
+    const sd = el('sampleDays'); if (sd) sd.textContent = N;
+    const sc = el('stockSel'); if (sc) sc.value = STOCK_KEY;
+  }
   const wasLatest = curDi === N - 1;
   curDi = N - 1;
   if (wasLatest || isNew) { curK = Math.min(G - 1, lastSlot); el('kSlider').value = curK; }
@@ -839,11 +925,18 @@ function liveTagText(lastSlot, lastD) {
   if (lastD === bjDayStr() && inSession && lastSlot < G - 1) elT.textContent = ' · 实时 ' + fmtT(lastSlot);
   else elT.textContent = ' · 已收盘';
 }
+let liveGen = 0;
 function liveTick() {
   if (liveBusy) return;
   liveBusy = true;
-  sinaJsonp(function (arr) { liveBusy = false; if (arr) { try { mergeLive(arr); } catch (e) {} } sinaJsonp(function (a1) { if (a1) { try { mergeLiveM1(a1); } catch (e) {} } }, 1, 300); });
-  setTimeout(function () { liveBusy = false; }, 10000);
+  const g = liveGen;
+  sinaJsonp(function (arr) {
+    if (g !== liveGen) return;
+    liveBusy = false;
+    if (arr) { try { mergeLive(arr); } catch (e) {} }
+    sinaJsonp(function (a1) { if (g !== liveGen) return; if (a1) { try { mergeLiveM1(a1); } catch (e) {} } }, 1, 300);
+  });
+  setTimeout(function () { if (g === liveGen) liveBusy = false; }, 10000);
 }
 liveTick();
 setInterval(function () {
@@ -862,14 +955,16 @@ function isTradingNow() {
 function kRefresh() {
   const btn = el('kRef'); if (!btn || liveBusy) return;
   liveBusy = true; btn.classList.add('busy');
+  const g = liveGen;
   let done = false;
-  const finish = function () { if (done) return; done = true; liveBusy = false; btn.classList.remove('busy'); };
+  const finish = function () { if (done) return; done = true; if (g === liveGen) { liveBusy = false; btn.classList.remove('busy'); } };
   setTimeout(function () { finish(); }, 12000);
   sinaJsonp(function (arr) {
     finish();
+    if (g !== liveGen) return;
     if (!arr) { btn.classList.add('ok'); btn.title = '刷新失败，稍后再试'; setTimeout(function () { btn.classList.remove('ok'); }, 1500); return; }
     try { mergeLive(arr); } catch (e) {}
-    sinaJsonp(function (a1) { if (a1) { try { mergeLiveM1(a1); } catch (e) {} } }, 1, 300);
+    sinaJsonp(function (a1) { if (g !== liveGen) return; if (a1) { try { mergeLiveM1(a1); } catch (e) {} } }, 1, 300);
     if (isTradingNow() && lastLive && lastLive.d === bjDayStr()) {
       curDi = N - 1;
       curK = Math.max(0, Math.min(G - 1, lastLive.slot));
@@ -1009,7 +1104,40 @@ window.__astockBackPage = function () {
 
 el('modal').addEventListener('click', (e) => { if (e.target === el('modal')) closeModal(); });
 
-render();
+// ---------- 个股切换（右上角下拉）----------
+function applyStock(key, save) {
+  if (!STOCKS[key]) return;
+  STOCK_KEY = key;
+  STOCK = STOCKS[key];
+  DATA = STOCK.data; CASES = STOCK.cases; KL = STOCK.kl; SYM = STOCK.symbol;
+  TIMES = DATA.times; DAYS = DATA.days; G = 48; N = DAYS.length;
+  curDi = N - 1; curK = 47;
+  const ks = el('kSlider'); if (ks) ks.value = 47;
+  DIF = []; DEA = []; HIST = [];
+  calcMacd();
+  rebuildKL();
+  _caseSig = '';
+  if (save) { try { localStorage.setItem('astock.intuition.stock', key); } catch (e) {} try { history.replaceState(null, '', '#' + key); } catch (e) {} }
+  const sn = el('stockName'); if (sn) sn.textContent = STOCK.name;
+  const sc = el('stockCode'); if (sc) sc.textContent = STOCK.code;
+  document.title = '盘感 · ' + STOCK.name;
+  const sd = el('sampleDays'); if (sd) sd.textContent = N;
+  const ss = el('stockSel'); if (ss) ss.value = key;
+  fillDaySel();
+  liveGen++; liveBusy = false; lastLive = null;
+  const lt = el('liveTag'); if (lt) lt.textContent = '';
+  render();
+  renderCases();
+  liveTick();
+  syncSwHeight();
+}
+const stockSelEl = el('stockSel');
+if (stockSelEl) {
+  stockSelEl.innerHTML = STOCK_KEYS.map((k) => '<option value="' + k + '">' + STOCKS[k].name + '</option>').join('');
+  stockSelEl.value = STOCK_KEY;
+  stockSelEl.addEventListener('change', function () { applyStock(stockSelEl.value, true); });
+}
+applyStock(STOCK_KEY, false);
 setSw(0);
 </script>
 <script>
