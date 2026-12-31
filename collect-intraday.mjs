@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import https from 'node:https';
+import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -23,7 +24,14 @@ const OUT_FILE = path.join(HERE, 'intraday-metrics.json');
 const TEMP_FILE = path.join(HERE, 'temperature.json');
 const UT = 'ut=7eea3edcaed734bea9cbfc24409ed989&dpt=wz.ztzt';
 const DRY = process.argv.includes('--dry-run');
+const FORCE = process.argv.includes('--force');
+const TIDX = process.argv.indexOf('--time');
+const TIME_OVERRIDE = TIDX >= 0 ? String(process.argv[TIDX + 1] || '') : '';
 const KEEP_DAYS = 60;
+const LOG_FILE = path.join(HERE, 'intraday-collect.log');
+function clog(s) {
+  try { appendFileSync(LOG_FILE, new Date().toISOString() + ' ' + s + '\n'); } catch (e) {}
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -95,9 +103,10 @@ async function main() {
   const n = shNow();
   const ymd = `${n.y}${pad(n.mo)}${pad(n.d)}`;
   const todayIso = `${n.y}-${pad(n.mo)}-${pad(n.d)}`;
-  const hhmm = `${pad(n.hh)}:${pad(n.mi)}`;
+  const hhmm = /^\d{2}:\d{2}$/.test(TIME_OVERRIDE) ? TIME_OVERRIDE : `${pad(n.hh)}:${pad(n.mi)}`;
 
-  if (!DRY && !inSession(n)) {
+  if (!DRY && !FORCE && !inSession(n)) {
+    clog(`skip outside session ${todayIso} ${hhmm}`);
     console.log(`[collect-intraday] ${todayIso} ${hhmm} 非交易时段，跳过`);
     return;
   }
@@ -115,22 +124,23 @@ async function main() {
 
   // 1) 涨跌分布
   if (!fb || !fb.data || String(fb.data.qdate) !== ymd || !fb.data.fenbu) {
+    clog(`skip fenbu date mismatch got=${fb && fb.data && fb.data.qdate} want=${ymd}`);
     console.log(`[collect-intraday] 涨跌分布数据日期不匹配（got ${fb && fb.data && fb.data.qdate}，want ${ymd}），跳过`);
     return;
   }
   let up = 0, dn = 0, fl = 0;
   for (const b of fb.data.fenbu) for (const k in b) { const v = +k; if (v > 0) up += b[k]; else if (v < 0) dn += b[k]; else fl += b[k]; }
-  if (up + dn + fl <= 100) { console.log('[collect-intraday] 涨跌分布家数异常，跳过'); return; }
+  if (up + dn + fl <= 100) { clog('skip fenbu count abnormal'); console.log('[collect-intraday] 涨跌分布家数异常，跳过'); return; }
   const rate = Math.round(1000 * up / (up + dn + fl)) / 10;
 
   // 2) 涨停 / 炸板 / 跌停
-  if (!ztJ || !ztJ.data || !ztJ.data.pool) { console.log('[collect-intraday] 涨停池缺数据，跳过'); return; }
+  if (!ztJ || !ztJ.data || !ztJ.data.pool) { clog(`skip zt pool missing date=${ymd}`); console.log('[collect-intraday] 涨停池缺数据，跳过'); return; }
   let maxLb = 0; for (const p of ztJ.data.pool) { const k = +p.lbc || 0; if (k > maxLb) maxLb = k; }
   const zt = ztJ.data.tc != null ? +ztJ.data.tc : ztJ.data.pool.length;
   const zbJd = (zbJ && zbJ.data) || {};
   const zb = +(zbJd.tc != null ? zbJd.tc : (zbJd.pool ? zbJd.pool.length : 0));
   const dtJd = (dtJ && dtJ.data) || {};
-  if (dtJd.tc == null && !dtJd.pool) { console.log('[collect-intraday] 跌停池缺数据，跳过'); return; }
+  if (dtJd.tc == null && !dtJd.pool) { clog(`skip dt pool missing date=${ymd}`); console.log('[collect-intraday] 跌停池缺数据，跳过'); return; }
   const dt = +(dtJd.tc != null ? dtJd.tc : dtJd.pool.length);
 
   // 3) 上证 / 沪深300（腾讯 GBK）
@@ -142,11 +152,11 @@ async function main() {
     return { v: +p[3], pct: +p[5], amt: +p[7] };
   }
   const sh = parseTx('s_sh000001'), sz = parseTx('s_sz399001'), hs = parseTx('s_sh000300');
-  if (!sh || !sz || !hs || !(sh.v > 0) || !(sz.v > 0) || !(hs.v > 0)) { console.log('[collect-intraday] 腾讯指数行情异常，跳过'); return; }
+  if (!sh || !sz || !hs || !(sh.v > 0) || !(sz.v > 0) || !(hs.v > 0)) { clog('skip tencent quote abnormal'); console.log('[collect-intraday] 腾讯指数行情异常，跳过'); return; }
   const amtYi = (sh.amt > 0 && sz.amt > 0) ? Math.round((sh.amt + sz.amt) / 10) / 1000 : null;
 
   // 4) 中证2000
-  if (!csiJ || !csiJ.data || !(csiJ.data.f43 > 0)) { console.log('[collect-intraday] 中证2000 行情异常，跳过'); return; }
+  if (!csiJ || !csiJ.data || !(csiJ.data.f43 > 0)) { clog('skip csi2000 quote abnormal'); console.log('[collect-intraday] 中证2000 行情异常，跳过'); return; }
   const csiPct = (+csiJ.data.f170) / 100;
 
   // 5) 温度 / 分化
@@ -161,6 +171,7 @@ async function main() {
   const summary = `[collect-intraday] ${todayIso} ${hhmm} T=${T} D=${D} zt=${zt} dt=${dt} zb=${zb} maxLb=${maxLb} rate=${rate}% 上证=${sh.v}(${sh.pct}%) 成交额=${amtYi}亿 沪深300=${hs.v}(${hs.pct}%) 中证2000=${csiPct}% base=${cfg.base}`;
 
   if (DRY) {
+    clog(summary + ' [dry-run]');
     console.log(summary + '  [dry-run 不写文件]');
     console.log(JSON.stringify({ date: todayIso, point }));
     return;
@@ -188,7 +199,8 @@ async function main() {
   const tmp = OUT_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(data), 'utf8');
   fs.renameSync(tmp, OUT_FILE);
+  clog(summary + ` → wrote point ${pts.length}`);
   console.log(summary + `  → 已写入第 ${pts.length} 个点`);
 }
 
-main().catch((e) => { console.error('[collect-intraday] 失败：' + (e && e.message ? e.message : e)); process.exitCode = 1; });
+main().catch((e) => { clog('ERROR ' + (e && e.stack ? e.stack.split('\n').slice(0, 2).join(' | ') : e)); console.error('[collect-intraday] 失败：' + (e && e.message ? e.message : e)); process.exitCode = 1; });

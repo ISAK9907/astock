@@ -199,7 +199,7 @@
       var n = arr.length; if (!n) return null;
       if (n === 1) {
         var y0 = Math.round((top + (mx - arr[0]) / (mx - mn) * (H - top - bot)) * 10) / 10;
-        return [[0, y0], [100, y0]];
+        return [[96, y0], [100, y0]];
       }
       return arr.map(function (v, i) {
         var x = (i / (n - 1)) * 100;
@@ -287,37 +287,40 @@
     return a;
   })();
 
-  // 围绕 date（默认最新）的最近 5 个交易日分时数据；date 为最新且盘中时，自动把今天（liveDate）并入窗口
-  function fiveDayBlock(date) {
-    var rows = window.TEMP_HIST || [];
-    var latest = rows.length ? rows[rows.length - 1][0] : '';
-    var dateIdx = histIndex(date);
-    if (dateIdx < 0) dateIdx = rows.length - 1;
+  // 当日分时数据源：历史 min 文件 + byDay + 今日实时（页面累加 / localStorage 持久化）
+  var LIVE_PTS_KEY = 'astock.livepts.v1';
+  function loadStoredLive(date) {
+    try {
+      var o = JSON.parse(localStorage.getItem(LIVE_PTS_KEY) || '{}') || {};
+      return Array.isArray(o[date]) ? o[date] : [];
+    } catch (e) { return []; }
+  }
+  function saveStoredLive(date, pts) {
+    try {
+      var o = {};
+      try { o = JSON.parse(localStorage.getItem(LIVE_PTS_KEY) || '{}') || {}; } catch (e2) {}
+      o[date] = (pts || []).slice(-260).map(function (q) { return q.slice(0, 7); });
+      var keys = Object.keys(o).sort().slice(-12), out = {};
+      keys.forEach(function (k) { out[k] = o[k]; });
+      localStorage.setItem(LIVE_PTS_KEY, JSON.stringify(out));
+    } catch (e) {}
+  }
+  function liveSlotsFromSheet() { var H = window.INTRADAY_HIST || {}; return (Array.isArray(H.slots) && H.slots.length) ? H.slots.slice() : DEF_SLOTS.slice(); }
+  function daySource(date, slots) {
     var H = window.INTRADAY_HIST || {};
-    var slots = (Array.isArray(H.slots) && H.slots.length) ? H.slots.slice() : DEF_SLOTS.slice();
-    var liveExtra = (date === latest && liveDate && liveDate > latest && rows.length && rows[rows.length - 1][0] < liveDate);
-    var base = rows.slice(0, dateIdx + 1);
-    if (liveExtra) base = base.concat([[liveDate]]);
-    var d5 = base.slice(-5).map(function (r) { return r[0]; });
     var si = {};
     slots.forEach(function (t, i) { si[String(t).replace(':', '')] = i; });
-    var byDay = {};
-    d5.forEach(function (d) {
-      var src = (H.byDay && H.byDay[d]) || {};
-      var o = {};
-      ['sh', 'amtYi', 'D', 'T', 'zt', 'dt'].forEach(function (k) {
-        var arr = Array.isArray(src[k]) ? src[k] : [];
-        o[k] = slots.map(function (_, i) { return isNum(arr[i]) ? arr[i] : null; });
-      });
-      byDay[d] = o;
+    var src = (H.byDay && H.byDay[date]) || {};
+    var o = {};
+    ['sh', 'amtYi', 'D', 'T', 'zt', 'dt'].forEach(function (k) {
+      var arr = Array.isArray(src[k]) ? src[k] : [];
+      o[k] = slots.map(function (_, i) { return isNum(arr[i]) ? arr[i] : null; });
     });
-    // 实时点（7 列：hhmm,T,D,zt,dt,amt,sh）合并到最新可用的一天
-    if (date === latest && liveDate && livePts.length && byDay[liveDate]) {
-      livePts.forEach(function (q) {
+    function applyPts(pts) {
+      (pts || []).forEach(function (q) {
         if (!q) return;
         var i = si[String(q[0] || '').replace(':', '')];
         if (i == null) return;
-        var o = byDay[liveDate];
         if (isNum(q[1])) o.T[i] = q[1];
         if (isNum(q[2])) o.D[i] = q[2];
         if (isNum(q[3])) o.zt[i] = q[3];
@@ -326,41 +329,79 @@
         if (isNum(q[6])) o.sh[i] = q[6];
       });
     }
-    return { d5: d5, slots: slots, byDay: byDay, latest: latest, liveDate: liveExtra ? liveDate : '' };
+    if (H.metrics && H.metrics[date]) applyPts(H.metrics[date]);
+    applyPts(loadStoredLive(date));
+    if (window.INTRADAY && window.INTRADAY.date === date) applyPts(window.INTRADAY.points);
+    if (liveDate === date) applyPts(livePts);
+    return o;
   }
 
+  // 围绕 date（默认最新）的最近 5 个交易日分时数据；date 为最新且盘中时，自动把今天（liveDate）并入窗口
+  function fiveDayBlock(date) {
+    var rows = window.TEMP_HIST || [];
+    var latest = rows.length ? rows[rows.length - 1][0] : '';
+    var dates = rows.map(function (r) { return r[0]; });
+    if (liveDate && liveDate > latest) dates.push(liveDate);
+    var dateIdx = dates.lastIndexOf(date);
+    if (dateIdx < 0) dateIdx = dates.length - 1;
+    var slots = liveSlotsFromSheet();
+    var d5 = dates.slice(Math.max(0, dateIdx - 4), dateIdx + 1);
+    var byDay = {};
+    d5.forEach(function (d) { byDay[d] = daySource(d, slots); });
+    return { d5: d5, slots: slots, byDay: byDay, latest: latest, liveDate: (liveDate && liveDate > latest) ? liveDate : '' };
+  }
+  function oneDayBlock(date) {
+    var slots = liveSlotsFromSheet();
+    return { date: date, slots: slots, y: daySource(date, slots) };
+  }
+  // 当日成交额（累计→每 5 分钟增量）
+  function amtBarsFromDay(B) {
+    var a = (B.y && B.y.amtYi) || [], out = [], prev = null;
+    for (var i = 0; i < B.slots.length; i++) {
+      var v = a[i];
+      if (!isNum(v)) { out.push(null); continue; }
+      var dv = prev == null ? v : (v - prev);
+      if (dv < 0) dv = 0;
+      out.push(dv); prev = v;
+    }
+    return out;
+  }
+  // 当日成交额柱色：较上一时点涨=红、跌=绿、平=灰白；当天首档对比前一交易日收盘
+  function shBarColorsDay(date, slots, arr) {
+    var rows = window.TEMP_HIST || [];
+    var ri = histIndex(date);
+    var last = null;
+    if (ri > 0) last = rows[ri - 1][9];
+    else if (ri < 0 && rows.length) last = rows[rows.length - 1][9];
+    var out = [];
+    slots.forEach(function (_, i) {
+      var v = arr[i];
+      if (!isNum(v)) { out.push(null); return; }
+      out.push(!isNum(last) ? TNC.flat : (v > last ? TNC.red : v < last ? TNC.green : TNC.flat));
+      last = v;
+    });
+    return out;
+  }
+
+  // 缩略图：只画所选日期（默认当日）的分时，不把 5 天拼在一起
   function paintSparks(pts, date) {
     var elT = $('#tldPlotT'), elD = $('#tldPlotD'), elZ = $('#tldPlotZ'), elA = $('#tldPlotA'), elS = $('#tldPlotS');
     if (!elT) return;
     var rows = window.TEMP_HIST || [];
     var latest = rows.length ? rows[rows.length - 1][0] : '';
-    date = date || latest;
-    var F = fiveDayBlock(date);
-    var isLatest = date === latest;
-    function cat(key) {
-      var out = [];
-      F.d5.forEach(function (d) {
-        var a = (F.byDay[d] && F.byDay[d][key]) || [];
-        a.forEach(function (v) { if (isNum(v)) out.push(v); });
-      });
-      return out;
-    }
-    var vT = cat('T'), vD = cat('D'), vZt = cat('zt'), vDt = cat('dt'), vA = cat('amtYi'), vS = cat('sh');
-    var vBars = amtBarsFromDays(F);
-    var vBarColors = shBarColors(F);
-    // 旧数据兼容：没有回填文件时上证退回收盘点位
-    var currIdx = histIndex(date); if (currIdx < 0) currIdx = rows.length - 1;
-    var lastShChg = isLatest && isNum(liveShPct) ? liveShPct : (currIdx >= 0 ? rows[currIdx][10] : null);
-    var sTone = lastShChg == null ? DIM : (lastShChg >= 0 ? RED : GREEN);
-    var prevAmt = currIdx > 0 ? rows[currIdx - 1][8] : null;
-    var lastAmt = currIdx >= 0 ? rows[currIdx][8] : null;
-    var aTone = (lastAmt != null && prevAmt != null) ? (lastAmt >= prevAmt ? RED : GREEN) : DIM;
-    var miss = '分时明起记录';
+    var d = date || latest;
+    if (liveDate && liveDate > latest && (!date || date === latest) && (!viewDate || viewDate === latest)) d = liveDate;
+    var B = oneDayBlock(d);
+    function nn(a) { return (a || []).filter(isNum); }
+    var vT = nn(B.y.T), vD = nn(B.y.D), vZt = nn(B.y.zt), vDt = nn(B.y.dt), vS = nn(B.y.sh);
+    var vBars = amtBarsFromDay(B);
+    var vBarColors = shBarColorsDay(d, B.slots, B.y.sh);
+    var miss = '当日分时未采集';
     elT.innerHTML = vT.length ? spark(vT, TNC.blue, null, 'none') : emptyPlot(miss);
-    elD.innerHTML = vD.length ? spark(vD, TNC.yellow, null, 'none') : emptyPlot('暂无分时');
+    elD.innerHTML = vD.length ? spark(vD, TNC.yellow, null, 'none') : emptyPlot(miss);
     elZ.innerHTML = (vZt.length || vDt.length) ? spark(vZt, TNC.red, vDt, 'none') : emptyPlot(miss);
-    if (elA) elA.innerHTML = vBars.some(function (v) { return isNum(v) && v > 0; }) ? sparkBars(vBars, TNC.flat, vBarColors) : emptyPlot('暂无分时');
-    if (elS) elS.innerHTML = vS.length ? spark(vS, TNC.white, null, 'none') : emptyPlot('暂无分时');
+    if (elA) elA.innerHTML = vBars.some(function (v) { return isNum(v) && v > 0; }) ? sparkBars(vBars, TNC.flat, vBarColors) : emptyPlot(miss);
+    if (elS) elS.innerHTML = vS.length ? spark(vS, TNC.white, null, 'none') : emptyPlot(miss);
   }
 
   // ---------- 阶段卡：把注释文字改成图形（参照桃哥：环境/群体/位置/量能/修复） ----------
@@ -578,7 +619,7 @@
       if (isHist) {
         hLive.innerHTML = '<b>回看 ' + esc(viewDate) + ' 收盘</b> · 点日期条最近一天返回实时';
       } else {
-        hLive.textContent = '数据截至 ' + latest + ' 收盘 · 缩略为近5日分时（09:30–15:00，成交额为5分钟柱）· 点模块看叠加历史';
+        hLive.textContent = '数据截至 ' + latest + ' 收盘 · 缩略为当日分时（09:30–15:00，成交额为5分钟柱）· 点模块看5日/20日/60日历史';
       }
     }
     var pts = [];
@@ -605,7 +646,7 @@
       + '<button type="button" class="tld-c tld-w" data-hist="AMT" aria-label="两市成交额，查看图形历史"><span class="k">两市成交额</span><span class="v" id="tldVAmt" style="color:' + DIM + '">—</span><span class="tld-plot" id="tldPlotA"></span></button>'
       + '<button type="button" class="tld-c tld-w" data-hist="SH" aria-label="上证指数，查看图形历史"><span class="k">上证指数</span><span class="v" id="tldVS" style="color:' + DIM + '">—</span><span class="tld-plot" id="tldPlotS"></span></button>'
       + '</div>'
-      + '<div class="tld-live" id="tldLive">数据截至 ' + esc(histLatest()) + ' 收盘 · 缩略为近5日分时（09:30–15:00，成交额为5分钟柱）· 点模块看叠加历史</div>';
+      + '<div class="tld-live" id="tldLive">数据截至 ' + esc(histLatest()) + ' 收盘 · 缩略为当日分时（09:30–15:00，成交额为5分钟柱）· 点模块看5日/20日/60日历史</div>';
 
     var el = document.createElement('div');
     el.className = 'tldcard';
@@ -655,21 +696,35 @@
       }
     }
     if (hLive) hLive.innerHTML = liveLine(live);
-    // 分时点：同一天内追加/覆盖；页面是前一交易日 build 的话从空开始
+    // 分时点：同一天内追加/覆盖；页面是前一交易日 build 的话从空开始；持久化到 localStorage 防刷新丢失
     var today = ymdNow(), at = live.at || '';
     if (liveDate !== today) {
       liveDate = today;
-      livePts = (window.INTRADAY && window.INTRADAY.date === today && Array.isArray(window.INTRADAY.points)) ? window.INTRADAY.points.slice() : [];
+      livePts = [];
+      var seedPts = (window.INTRADAY && window.INTRADAY.date === today && Array.isArray(window.INTRADAY.points)) ? window.INTRADAY.points.slice() : [];
+      seedPts = seedPts.concat(loadStoredLive(today));
+      seedPts.forEach(function (q) { if (q) addLivePoint(livePts, q); });
     }
     var pt = [at, live.T, live.D, live.zt, live.dt, live.amt != null ? live.amt : null, live.sh != null ? live.sh : null];
-    if (livePts.length && livePts[livePts.length - 1][0] === at) livePts[livePts.length - 1] = pt;
-    else livePts.push(pt);
-    paintSparks(livePts, latest);
+    addLivePoint(livePts, pt);
+    saveStoredLive(today, livePts);
+    paintSparks(null, today);
     // 阶段卡：连续冰点天数按前一交易日的 streak 顺延
     var base = +(metaStreak() || 0);
     var liveN = live.T < 20 ? (base > 0 ? base + 1 : 1) : 0;
     var ph = $('#tldPhase');
     if (ph) renderPhase(phaseHtml(live.T, liveN, { rate: live.rate, zt: live.zt, dt: live.dt, D: live.D, amt: live.amt, sh: live.sh, shChg: live.shPct }, '盘中市场阶段 · 实时估算', live));
+  }
+  function addLivePoint(pts, q) {
+    if (!q) return;
+    var at = String(q[0] || '').replace(':', '');
+    if (!at) return;
+    var row = [at, isNum(q[1]) ? q[1] : null, isNum(q[2]) ? q[2] : null, isNum(q[3]) ? q[3] : null, isNum(q[4]) ? q[4] : null, isNum(q[5]) ? q[5] : null, isNum(q[6]) ? q[6] : null];
+    for (var i = 0; i < pts.length; i++) {
+      if (String(pts[i] && pts[i][0] || '').replace(':', '') === at) { pts[i] = row; return; }
+    }
+    pts.push(row);
+    pts.sort(function (a, b) { return String(a[0]).localeCompare(String(b[0])); });
   }
   function metaStreak() { return (window.TEMP_META && window.TEMP_META.streak && +window.TEMP_META.streak.today) || 0; }
 
@@ -825,7 +880,7 @@
   function drawActiveChart() {
     var rows = window.TEMP_HIST || [];
     var latest = histLatest();
-    var date = (viewDate && histIndex(viewDate) >= 0) ? viewDate : latest;
+    var date = (viewDate && viewDate !== latest && histIndex(viewDate) >= 0) ? viewDate : ((liveDate && liveDate > latest) ? liveDate : latest);
     var tabs = chartTabList(chWhich, date);
     if (!tabs.some(function (t) { return t[0] === chTab; })) chTab = tabs[0][0];
     var tabEl = $('#chartTabs', chMask);
@@ -838,12 +893,12 @@
     var intra = chTab === '分时';
     var raw = intra ? intradayData(chActive, date) : dailyData(chActive, date, chTab);
     var svg = $('#chartSvg', chMask), sub = $('#chartSub', chMask), leg = $('#chartLegend', chMask), recent = $('#chartRecent', chMask);
-    $('#chartTitle', chMask).textContent = CH_TITLES[chWhich] + (date !== latest ? ' · 回看 ' + date : ' · ' + date);
+    $('#chartTitle', chMask).textContent = CH_TITLES[chWhich] + ((date !== latest && date !== liveDate) ? ' · 回看 ' + date : ' · ' + date);
     if (!raw.series.length) {
       chModel = null;
       $('#chartVal', chMask).textContent = '—';
       sub.textContent = intra
-        ? '暂无5日分时（温度 T / 涨停 / 跌停 明早 9:30 起每5分钟记录，满5日后补齐）· 可切换 20日 / 60日 看收盘历史'
+        ? '所选范围暂无分时数据（未采集的日期留空，不会用收盘值冒充分时）· 可切换 20日 / 60日 看收盘历史'
         : '暂无数据';
       svg.innerHTML = '<text x="170" y="105" text-anchor="middle" fill="var(--dim,#7b8698)" font-size="12">暂无5日分时</text>';
       leg.innerHTML = ''; recent.innerHTML = '';
@@ -874,13 +929,13 @@
       valEl.style.color = 'var(--fg,#e6ebf5)';
     }
     var clickedMissing = intra && (chWhich === 'T' || chWhich === 'ZT') && raw.series.length && !raw.series.some(function (s) { return s.key === chWhich; });
-    var tipMissing = clickedMissing ? '（' + CH_TITLES[chWhich] + ' 暂无5日分时，明早9:30起记录）' : '';
+    var tipMissing = clickedMissing ? '（' + CH_TITLES[chWhich] + ' 在所选范围内暂无分时：缺采日留空）' : '';
     var proxyNote = (intra && chActive.indexOf('D') >= 0) ? ' · D 分时用中证2000ETF(563300)代理，收盘已对齐官方 D' : '';
     var amtNote = raw.series.some(function (s) { return s.key === 'AMT'; })
       ? (intra ? ' · 成交额为柱状图（红涨绿跌，每5分钟成交额增量；顶部/图例为当日累计）' : ' · 成交额为每日成交额柱状图（红涨绿跌）')
       : '';
     sub.textContent = intra
-      ? '5日分时 · ' + raw.F.d5.length + ' 个交易日 × 50 档（09:30–15:00）· ' + (nz.norm ? '叠加 ' + raw.series.length + ' 项，各自归一化（起点=0，按各自最大波动缩放，只看相对走势）· 触摸显示真实值' : '原始数值 · 触摸/移动查看时刻数值') + tipMissing + proxyNote + amtNote + ' · 下滑或边缘滑动返回'
+      ? '5日分时 · ' + raw.F.d5.length + ' 个交易日 × 50 档（09:30–15:00）· ' + (nz.norm ? '叠加 ' + raw.series.length + ' 项，各自归一化（起点=0，按各自最大波动缩放，只看相对走势）· 触摸显示真实值' : '原始数值 · 触摸/移动查看时刻数值') + ' · 缺采日留空' + tipMissing + proxyNote + amtNote + ' · 下滑或边缘滑动返回'
       : '收盘口径 · 近 ' + raw.labels.length + ' 个交易日 · ' + (nz.norm ? '叠加 ' + raw.series.length + ' 项，各自归一化（只看相对走势）· 触摸显示真实值' : '触摸/移动查看当日数值') + amtNote + ' · 下滑或边缘滑动返回';
     leg.innerHTML = nz.series.map(function (s) {
       var lv = lastNum(s.raw);
@@ -952,11 +1007,12 @@
     });
     m.series.forEach(function (ser) {
       if (ser.bar) return;
-      var pts = [], dpath = '';
+      var pts = [], dpath = '', move = true;
       ser.vals.forEach(function (v, i) {
-        if (!isNum(v)) { dpath += ''; return; }
+        if (!isNum(v)) { move = true; return; }
         pts.push([i, v]);
-        dpath += (dpath && dpath.slice(-1) !== ' ' ? 'L' : 'M') + xOf(i).toFixed(1) + ' ' + yOf(v).toFixed(1);
+        dpath += (move ? 'M' : 'L') + xOf(i).toFixed(1) + ' ' + yOf(v).toFixed(1);
+        move = false;
       });
       if (!pts.length) return;
       s += '<path d="' + dpath + '" fill="none" stroke="' + ser.color + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>';

@@ -47,7 +47,8 @@ function dayOf(node, date) {
   const m = new Map();
   (day.data || []).forEach((row) => {
     const p = String(row).split(/\s+/);
-    const t = p[0], px = +p[1], amt = +p[3];
+    let t = p[0], px = +p[1], amt = +p[3];
+    if (/^\d{4}$/.test(t)) t = t.slice(0, 2) + ':' + t.slice(2);
     if (t && isFinite(px)) m.set(t, { px, amt: isFinite(amt) ? amt : 0 });
   });
   return { prec: +day.prec || 0, map: m };
@@ -67,13 +68,15 @@ const rnd = (v, n = 3) => Math.round(v * Math.pow(10, n)) / Math.pow(10, n);
 async function main() {
   const dl = JSON.parse(readFileSync('daily-long.json', 'utf8'));
   const bars = (dl.series && dl.series.sh && dl.series.sh.bars) || [];
-  const dates = bars.slice(-5).map((b) => b.d).filter(Boolean);
-  if (dates.length < 5) throw new Error('daily-long 上证不足 5 个交易日');
   const nodes = {};
   for (const [k, code] of Object.entries(CODES)) {
     nodes[k] = await fetchTx(code);
     await sleep(250);
   }
+  // 交易日窗以腾讯实际返回的 5 个交易日为准（盘后还没跑 daily-long 时也能含今天）
+  const dates = ((nodes.sh && nodes.sh.data) || []).map((d) => d && d.date).filter(Boolean)
+    .map((s) => s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6)).sort().slice(-5);
+  if (dates.length < 5) throw new Error('腾讯节点不足 5 个交易日');
   const out = {
     generatedAt: new Date().toISOString(),
     source: '腾讯 day/query 5日1分钟分时（抽样5分钟档）',
@@ -103,9 +106,10 @@ async function main() {
   // 与收盘口径核对（只打印，不阻止写入）
   const last = dates[dates.length - 1];
   const lf = out.days[last];
-  const lb = bars[bars.length - 1];
+  const lb = bars.find((b) => b.d === last) || bars[bars.length - 1];
   console.log('回填 ' + dates[0] + ' ~ ' + last + '，每日 ' + SLOTS.length + ' 档');
-  console.log('  ' + last + ' 15:00 上证 ' + lf.sh[SLOTS.length - 1] + ' / 日线收盘 ' + lb.c + '；成交额 ' + lf.amtYi[SLOTS.length - 1] + ' 亿 / 日线合计 ' + rnd((lb.amt + ((dl.series.szcz?.bars?.at(-1)?.amt) || 0)) / 1e8, 2) + ' 亿');
+  const szb = (dl.series.szcz?.bars || []).find((b) => b.d === last) || (dl.series.szcz?.bars || []).at(-1) || {};
+  console.log('  ' + last + ' 15:00 上证 ' + lf.sh[SLOTS.length - 1] + ' / 日线收盘 ' + lb.c + '；成交额 ' + lf.amtYi[SLOTS.length - 1] + ' 亿 / 日线合计 ' + rnd(((lb.amt || 0) + (szb.amt || 0)) / 1e8, 2) + ' 亿');
   try {
     const t = JSON.parse(readFileSync('temperature.json', 'utf8'));
     const row = (t.daily || []).find((r) => r.d === last);
