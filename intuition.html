@@ -837,14 +837,21 @@ window.__astockBackPage = function () {
 el('modal').addEventListener('click', (e) => { if (e.target === el('modal')) closeModal(); });
 
 // ---------- 个股切换（右上角下拉）----------
+// 当天盘中数据只到最新一根：切股时不要把时点停在全天 15:00（否则状态判成中性、相似日也按收盘画）
+function latestSlot() {
+  const d = DAYS[N - 1];
+  if (!d || d.d !== bjDayStr()) return G - 1;
+  for (let t = G - 1; t >= 0; t--) if ((d.v[t] || 0) > 0) return t;
+  return G - 1;
+}
 function applyStock(key, save) {
   if (!STOCKS[key]) return;
   STOCK_KEY = key;
   STOCK = STOCKS[key];
   DATA = STOCK.data; CASES = STOCK.cases; KL = STOCK.kl; SYM = STOCK.symbol;
   TIMES = DATA.times; DAYS = DATA.days; G = 48; N = DAYS.length;
-  curDi = N - 1; curK = 47;
-  const ks = el('kSlider'); if (ks) ks.value = 47;
+  curDi = N - 1; curK = latestSlot();
+  const ks = el('kSlider'); if (ks) ks.value = curK;
   DIF = []; DEA = []; HIST = [];
   calcMacd();
   rebuildKL();
